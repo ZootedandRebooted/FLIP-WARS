@@ -102,7 +102,7 @@ static void street_stop(Game *g){
     }
     if(spot==8&&p->champion&&n==4){g->from=5;page(g,MEET);return;}
     if(spot==8){page(g,MARKET);g->row=p->machine;return;}
-    if(spot==9||spot==10){page(g,spot==10?CHANGE:SHOP);return;}
+    if(spot==9||spot==10){page(g,spot==10?CHANGE:SHOP);g->sub=spot==10;return;}
     if(a->y>=1080){
         if(abs(a->x-470)<160){
             if(n==7&&!(p->flags&CONTRACT)){p->flags|=CONTRACT;say(g,60,EXPLORE);}

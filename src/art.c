@@ -188,6 +188,7 @@ static Game *active;
 static SDL_Renderer *rr;
 static SDL_Texture *squares,*floor_art,*show1,*show2;
 static void club_scene(Game *g);
+static void room_people(const District *d);
 static SDL_Texture *stage,*performer,*private_perf,*private_walk,*cast,*party,*fade,*bob;
 static SDL_Texture *flex,*apartment,*records,*font_atlas;
 #include "skin.inc"
@@ -478,14 +479,12 @@ int draw_scene(SDL_Renderer *r,const Actor *a,const Hud *ui,const District *d){
     else if(active&&d->room>=PLAZA)club_scene(active);
     else if(d->room==HOME||d->room==WAX){
         blit(r,d->room==HOME?apartment:records,0,0,1024,768);
-        const Actor *b=&d->inside;
-        hero(r,b,b->x,b->y,140);
+        room_people(d);
     }
     else {
         SDL_Rect src={0,(d->room-1)*768,1024,768};
         if(SDL_RenderCopy(r,rooms,&src,NULL))return -1;
-        const Actor *b=&d->inside;
-        hero(r,b,b->x,b->y,105+(b->y-380)/6);
+        room_people(d);
         if(d->room==STUDIO)lamp(r,516,128,70,80+abs((int)(d->tick%80)-40));
     }
     if(!active&&blit(r,status,13,13,252,63))return -1;

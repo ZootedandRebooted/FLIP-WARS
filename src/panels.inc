@@ -5,6 +5,7 @@ static const char *labels[]={"HAIR","CAP","HEADPHONES","SKIN","JACKET","PANTS","
 static const char *part(Career *p,int j){
     int v=p->outfit[j];return !j?looks[v]:j==3?tones[v]:((const char *[]){"ORIGINAL","BLUE","RED","GOLD"})[v%4];
 }
+#include "shops.inc"
 static void panels(Game *g){
     Career *p=&g->p;int i=g->row;
     card(69,68,886,622);
@@ -45,7 +46,7 @@ static void panels(Game *g){
         else if(p->bike)print_at(xp,600,2,GOLD,"MISS VEE / %s IN %s",venues[p->medals].name,venues[p->medals].area);
         else print_at(xp,600,2,GOLD,p->job?"MISS VEE / NORTH TO NEEDLE DROP":"MISS VEE / MEET ME OUTSIDE");
     }else if(g->page==CHANGE){
-        print_at(xp,109,4,GOLD,g->d->room==PLAZA&&abs(g->d->inside.x-512)<110?"BARBERSHOP":"WARDROBE");avatar(g);
+        print_at(xp,109,4,GOLD,"WARDROBE");avatar(g);
         for(int j=0;j<12;j++){
             int y=165+35*j;
             if(j==i)box(435,y-6,456,30,GOLD);
@@ -53,29 +54,6 @@ static void panels(Game *g){
             print_at(703,y,2,j==i?INK:MINT,"%s",part(p,j));
         }
         print_at(xp,617,2,LILAC,"LEFT / RIGHT  CHANGE   A  DONE    MORE COLORS AT BODEGA");
-    }else if(g->page==MARKET){
-        print_at(xp,118,4,GOLD,"MACHINE EXCHANGE");
-        print_at(650,118,3,MINT,"CASH %d",p->cash);
-        int start=i<5?0:i-4;
-        for(int j=start;j<rigcount&&j<start+5;j++){
-            int y=216+52*(j-start);select_bar(xp,y,430,rigs[j].name,i==j);
-            if(p->machines&(1<<j))print_at(466,y+14,2,i==j?INK:MINT,p->machine==j?"IN USE":"OWNED");
-            else print_at(466,y+14,2,i==j?INK:PAPER,"%d",rigs[j].price);
-        }
-        machine(596,210,222,i,g->tick/6);
-        print_at(xp,509,2,MINT,"%s / %s",rigs[i].type,rigs[i].hint);
-        print_at(xp,586,2,PAPER,(p->machines&(1<<i))?"A  EQUIP            B  LEAVE":"A  BUY AND EQUIP    B  LEAVE");
-    }else if(g->page==SHOP){
-        int shop=g->d->room==PLAZA?2:g->d->room==WAX;
-        print_at(xp,118,4,GOLD,shop==2?"THREAD HOUSE":shop?"NEEDLE DROP":"BODEGA");
-        print_at(650,118,3,MINT,"CASH %d",p->cash);
-        for(int j=0;j<4;j++){
-            int id=stock[shop][j];
-            select_bar(xp,210+52*j,756,items[id].name,i==j);
-            print_at(723,222+52*j,2,i==j?INK:GOLD,"%d",id==1&&p->gear<5?costs[p->gear+1]:items[id].price);
-        }
-        para(xp,467,3,40,PAPER,items[stock[shop][i]].desc);
-        print_at(xp,592,2,MINT,"A  BUY      B  LEAVE");
     }else if(g->page==LEARN){
         print_at(xp,118,3,GOLD,"EQUIP %s",tracks[g->selected].name);
         print_at(xp,188,2,MINT,"CHOOSE A SLOT TO REPLACE");

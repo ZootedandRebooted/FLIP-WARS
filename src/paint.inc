@@ -234,9 +234,6 @@ static void field(Game *g){
         }
         return;
     }
-    if(d->room==STUDIO&&p->won&&!g->menu.active){
-        SDL_RenderCopyEx(rr,locals,&(SDL_Rect){395,326,157,293},&(SDL_Rect){661,312,83,155},0,NULL,SDL_FLIP_HORIZONTAL);
-    }
     if(d->room==HOME&&p->machine>=0)machine(381,234,64,p->machine,g->tick/7);
     if(g->menu.active&&g->menu.detail&&g->menu.row==PRODUCER){
         card(45,178,571,380);
@@ -254,8 +251,9 @@ static void field(Game *g){
     int door=entrance(g);
     if(door)msg=door<0?"A  TO STREET":door==HOME?"A  APARTMENT":door==STUDIO?"A  STUDIO":door==WAX?"A  RECORD STORE":"A  BODEGA";
     else if(d->room==HOME&&d->inside.y<460)msg=p->machine<0?"A  VOICE MAIL":"A  USE YOUR MACHINE";
-    else if((d->room==WAX||d->room==DELI)&&d->inside.y<=510)msg=d->room==WAX&&p->job?"A  DELIVER THE PRESSING":"A  SHOP";
-    else if(at_console(d))msg=p->won?"A  ASK MISS VEE":"A  STUDIO DESK";
+    else if(beside_customer(d))msg=d->room==WAX?"A  TALK TO DEZ":"A  TALK TO TAM";
+    else if((d->room==WAX||d->room==DELI)&&d->inside.y<=510)msg=d->room==WAX?(p->job?"A  GIVE JUNE THE PRESSING":"A  TALK TO JUNE"):(p->bag[6]&&!p->extra?"A  TRADE VINYL WITH LEN":"A  TALK TO LEN");
+    else if(at_console(d)||(d->room==STUDIO&&p->won&&d->inside.y<460))msg=p->won?"A  ASK MISS VEE":"A  STUDIO DESK";
     else if(talk(d,g->a))msg="A  TALK";
     if(p->chapter==-1&&d->room==HOME&&!msg)msg="WALK DOWN TO THE DOOR";
     if(p->chapter==-1&&!d->room)msg="HEAD RIGHT ALONG THE BLOCK";
@@ -279,10 +277,11 @@ void game_draw(SDL_Renderer *r,Game *g){
     if(g->page==FIGHT||g->page==RESULT){arena(g);active=NULL;return;}
     if(g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
     else if(g->page==TITLE)title(g);
+    else if(g->page==SHOP||g->page==MARKET||(g->page==CHANGE&&g->sub)){shop_view(g);active=NULL;return;}
     else{street_scene(r,g->a,g->d,true);fill(0,0,1024,768,INK,155);}
     switch(g->page){
     case TOUR:case MEET:case CHAPTER:case FINALE:tour_ui(g);break;
-    case PACK:case LIBRARY:case MARKET:case SHOP:case LEARN:case CHANGE:case PROFILE:case JOB:panels(g);break;
+    case PACK:case LIBRARY:case LEARN:case CHANGE:case PROFILE:case JOB:panels(g);break;
     case NAME:case LOOK:case RIVAL:editor(g);break;
     case CREDITS:case SETTINGS:case REPLACE:setup_screen(g);break;
     case WORDS:

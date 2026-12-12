@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <SDL.h>
 #include "act.h"
+#include "pad.h"
 #include "sound.h"
 #include "world.h"
 #include <errno.h>
@@ -9,10 +10,6 @@
 #include <string.h>
 #include <sys/stat.h>
 
-typedef struct {
-    SDL_Joystick *device;
-    unsigned hat,buttons;
-} Pad;
 static double draw_ticks,swap_ticks;
 static int join(char *p,const char *dir,const char *file){
     int n=snprintf(p,1024,"%s/%s",dir,file);return n>0&&n<1024;
@@ -46,28 +43,6 @@ static int capture(SDL_Renderer *r,const char *dir,const char *name){
     SDL_FreeSurface(s);
     return ok;
 }
-static unsigned decode(Pad *p,const Config *c,unsigned h,uint32_t keys){
-    unsigned u=0;
-    if(h&SDL_HAT_LEFT)u|=LEFT;
-    if(h&SDL_HAT_RIGHT)u|=RIGHT;
-    if(h&SDL_HAT_UP)u|=UP;
-    if(h&SDL_HAT_DOWN)u|=DOWN;
-    if(keys&(1u<<c->sound))u|=PLAY;
-    if(keys&(1u<<c->dash))u|=RUN;
-    if(keys&(1u<<c->save))u|=SAVE;
-    if(keys&(1u<<c->load))u|=LOAD;
-    if(keys&(1u<<c->exit))u|=EXIT;
-    p->hat|=h;p->buttons|=u&~15u;
-    return u;
-}
-static unsigned read_pad(Pad *p,const Config *c){
-    if(!p->device||!SDL_JoystickGetAttached(p->device))return 0;
-    SDL_Joystick *d=p->device;
-    uint32_t keys=0;
-    int n=SDL_JoystickNumButtons(d);
-    for(int i=0;i<n&&i<32;i++)if(SDL_JoystickGetButton(d,i))keys|=1u<<i;
-    return decode(p,c,SDL_JoystickGetHat(d,0),keys);
-}
 static unsigned keyboard(void){
     const Uint8 *k=SDL_GetKeyboardState(NULL);
     return (k[SDL_SCANCODE_LEFT]?LEFT:0)|(k[SDL_SCANCODE_RIGHT]?RIGHT:0)|
@@ -79,12 +54,14 @@ static unsigned keyboard(void){
 static void open_pad(Pad *p){
     if(p->device&&SDL_JoystickGetAttached(p->device))return;
     if(p->device){SDL_JoystickClose(p->device);p->device=NULL;}
+    p->stick=0;p->has_stick=false;
     for(int i=0;i<SDL_NumJoysticks();i++){
         if(SDL_JoystickIsVirtual(i))continue;
         SDL_Joystick *d=SDL_JoystickOpen(i);
         if(!d)continue;
         if(SDL_JoystickNumHats(d)<1){SDL_JoystickClose(d);continue;}
-        p->device=d;
+        p->device=d;p->has_stick=SDL_JoystickNumAxes(d)>=2;
+        printf("left_stick=%s\n",p->has_stick?"axes 0,1":"unavailable");
         printf("physical=%s axes=%d hats=%d buttons=%d attached=%d\n",
             SDL_JoystickName(d),SDL_JoystickNumAxes(d),SDL_JoystickNumHats(d),
             SDL_JoystickNumButtons(d),SDL_JoystickGetAttached(d));
@@ -192,7 +169,7 @@ int main(int argc,char **argv){
     }
     int result=3;
     SDL_Window *window=NULL;SDL_Renderer *renderer=NULL;
-    Sound sound={0};Pad real={0},test={0};Hud ui={0};
+    Sound sound={0};Pad real={0},test={0},analog={0};Hud ui={0};
     Uint32 flags=SDL_WINDOW_SHOWN;
 #ifdef __linux__
     if(strcmp(SDL_GetCurrentVideoDriver(),"dummy")!=0)flags|=SDL_WINDOW_FULLSCREEN_DESKTOP;
@@ -249,10 +226,19 @@ int main(int argc,char **argv){
             if(e.type==SDL_JOYDEVICEADDED||e.type==SDL_JOYDEVICEREMOVED)open_pad(&real);
         }
         if(quit)break;
-        unsigned physical=read_pad(&real,&c);
-        physical|=decode(&real,&c,0,down);
+        unsigned physical=read_pad(&real,&c,down);
         if(real.device&&SDL_JoystickGetAttached(real.device))readings++;
-        unsigned held=verify?decode(&test,&c,test_hat,test_keys):reload?0:physical|keyboard();
+        unsigned held=reload?0:physical|keyboard();
+        if(verify){
+            // Drive the replay with the left stick. Cross-check the original
+            // hat path on every frame, including changes while buttons are down.
+            Sint16 x=test_hat&SDL_HAT_LEFT?-25000:test_hat&SDL_HAT_RIGHT?25000:0;
+            Sint16 y=test_hat&SDL_HAT_UP?-25000:test_hat&SDL_HAT_DOWN?25000:0;
+            held=decode(&analog,&c,0,test_keys,x,y);
+            if(held!=decode(&test,&c,test_hat,test_keys,0,0)){
+                SDL_SetError("Stick and hat mismatch at frame %u",loops);goto done;
+            }
+        }
         if(benchmark){
             unsigned n=loops%344;
             held=(n<45?UP:n<115?RIGHT:n<255?LEFT:n<325?RIGHT:DOWN);
@@ -338,14 +324,15 @@ int main(int argc,char **argv){
         }
         double swap_begin=SDL_GetPerformanceCounter();
         SDL_RenderPresent(renderer);
-        if(starting&&!loops)printf("new_game=1 screen=%s level=%d wins=%d saved_story=%d\n",
-            story.page==EXPLORE&&city.room==HOME?"home":"other",story.p.level,story.p.won,story.saved);
+        if(starting&&!loops)printf("new_game=1 screen=%s level=%d wins=%d saved_story=%d machine=%d medals=%d bike=%d named=%d\n",
+            story.page==EXPLORE&&city.room==HOME?"home":"other",story.p.level,story.p.won,story.saved,
+            story.p.machine,story.p.medals,story.p.bike,!!story.p.name[0]);
         swap_ticks+=SDL_GetPerformanceCounter()-swap_begin;
         frames++;loops++;
         if(loops==75)steady=SDL_GetPerformanceCounter();
         if(!verify&&!benchmark&&!reload&&loops%600==0&&loops<=3600){
-            printf("live frames=%u fps=%.2f physical_hat_mask=%u physical_actions=%u x=%d y=%d\n",
-                loops,(loops-75)*hz/(SDL_GetPerformanceCounter()-steady),real.hat,real.buttons,a.x,a.y);
+            printf("live frames=%u fps=%.2f physical_hat_mask=%u physical_actions=%u x=%d y=%d physical_stick_mask=%u\n",
+                loops,(loops-75)*hz/(SDL_GetPerformanceCounter()-steady),real.hat,real.buttons,a.x,a.y,real.stick_mask);
         }
         if(reload&&loops>=30)quit=true;
         if(benchmark&&loops>=675)quit=true;
@@ -371,10 +358,11 @@ int main(int argc,char **argv){
         }
         printf("physical_ready=%d polls=%u physical_hat_mask=%u physical_actions=%u scripted_hat_mask=%u scripted_actions=%u\n",
             attached,readings,real.hat,real.buttons,test.hat,test.buttons);
+        printf("physical_stick_mask=%u scripted_stick_mask=%u\n",real.stick_mask,analog.stick_mask);
         printf("pcm_frames=%llu nonzero_frames=%llu\n",sound.emitted,sound.nonzero);
         bool venues=!verify||location_checks(renderer,&m,data);
         bool passed=campaign&&venues&&collided&&saved&&loaded&&walked&&a.x==save_x&&a.y==save_y&&
-                   max_pan>150&&max_vertical>20&&snapshots==4&&test.hat==15&&test.buttons==496&&
+                   max_pan>150&&max_vertical>20&&snapshots==4&&test.hat==15&&test.buttons==496&&analog.stick_mask==15&&analog.buttons==test.buttons&&
                    audio_ok&&sound.nonzero>48000&&quit_prompt&&loops==416&&quit;
         result=verify&&!passed?4:0;
         if(verify)printf("automated=%s\n",passed?"PASS":"FAIL");

@@ -56,7 +56,7 @@ static void buy(Game *g){
     if(id==0)p->juice++;
     if(id==1){p->gear++;p->hp=artist(p->name,p->machine,p->level,p->gear).max;}
     if(id==4){unlock(g,9);learn_next(g);return;}
-    tell(g,"BOUGHT %s",items[id].name);
+    tell(g,"%s / %s IS YOURS",g->d->room==WAX?"JUNE":g->d->room==DELI?"LEN":"SOL",items[id].name);
 }
 static void use_bike(Game *g){
     Career *p=&g->p;
@@ -64,6 +64,14 @@ static void use_bike(Game *g){
     if(g->d->room&&g->d->room!=PLAZA){tell(g,"TAKE IT OUTSIDE FIRST");return;}
     p->riding=!p->riding;g->menu.active=false;
     page(g,EXPLORE);tell(g,p->riding?"DIRT BIKE / HOLD B FOR A WHEELIE":"ON FOOT");
+}
+const Actor *customer(int room){
+    static const Actor dez={.x=323,.y=433},tam={.x=272,.y=409};
+    return room==WAX?&dez:room==DELI?&tam:NULL;
+}
+bool beside_customer(const District *d){
+    const Actor *c=customer(d->room);
+    return c&&abs(d->inside.x-c->x)<97&&abs(d->inside.y-c->y)<89;
 }
 bool interact(Game *g,unsigned k){
     Career *p=&g->p;District *d=g->d;
@@ -84,11 +92,17 @@ bool interact(Game *g,unsigned k){
         p->bag[2]--;int pay=p->bag[3]?155:85;p->cash+=pay;p->rep+=2;p->sales++;
         tell(g,"BEAT SOLD / PLUS %d CASH",pay);phrase(g->audio,phrases[0],0);return true;
     }
+    if(beside_customer(d)){
+        if(d->room==WAX)tell(g,p->job?"DEZ / JUNE'S BY THE TURNTABLE. SHOW HER THAT RECORD.":"DEZ / LEN COLLECTS RARE VINYL. ASK HIM ABOUT LAST TRAIN.");
+        else tell(g,p->bag[2]?"TAM / TRY THAT SAMPLE PACK ON YOUR MACHINE AT HOME.":"TAM / I SOLD MY FIRST BEAT WITH ONE OF LEN'S SAMPLE PACKS.");
+        return true;
+    }
     if((d->room==DELI||d->room==WAX)&&d->inside.y<=510){
         if(d->room==WAX&&p->job&&!p->bike){
             p->bike=1;p->job=0;p->cash+=75;p->rep+=3;say(g,6,EXPLORE);
         }else if(d->room==DELI&&p->bag[6]&&!p->extra){
             p->bag[6]--;p->extra=1;unlock(g,19);learn_next(g);
+            tell(g,"LEN / FOR THAT VINYL? TAKE MY LAST TRAIN CUT.");
         }else page(g,SHOP);
         return true;
     }
@@ -158,7 +172,7 @@ bool system_input(Game *g,unsigned k){
             }
             p->machine=id;
             p->hp=artist(p->name,id,p->level,p->gear).max;
-            page(g,EXPLORE);tell(g,"EQUIPPED %s",rigs[id].name);
+            page(g,EXPLORE);tell(g,"KIT / YOUR %s IS READY",rigs[id].name);
         }
         break;
     }
@@ -178,7 +192,10 @@ bool system_input(Game *g,unsigned k){
             else p->outfit[row]=step_index(p->outfit[row],row<4||p->bag[5]?4:2,k&(LEFT|RIGHT));
         }
         if((k&SAVE)&&owner_available())p->outfit[0]=4;
-        if(k&(RUN|PLAY))page(g,EXPLORE);
+        if(k&(RUN|PLAY)){
+            bool cut=g->sub&&(k&PLAY);page(g,EXPLORE);
+            if(cut)tell(g,"DRE / SEE YOU AT THE NEXT SHOW.");
+        }
         break;
     default:return false;
     }

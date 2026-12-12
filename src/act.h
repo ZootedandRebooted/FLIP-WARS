@@ -70,6 +70,8 @@ void reward(Game *g);
 void learn_next(Game *g);
 bool system_input(Game *g,unsigned k);
 bool interact(Game *g,unsigned k);
+const Actor *customer(int room);
+bool beside_customer(const District *d);
 bool owner_available(void);
 void owner_open(const char *path);
 bool load_tour(void);

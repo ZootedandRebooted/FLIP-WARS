@@ -4,7 +4,7 @@ ZIG ?= zig
 VERSION := $(shell cat VERSION)
 COMMON = -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc -D_POSIX_C_SOURCE=200809L -DFW_VERSION='"$(VERSION)"'
 SOURCES = src/main.c src/world.c src/art.c src/sound.c src/district.c src/menu.c src/act.c src/walkthrough.c src/duel.c src/round.c src/systems.c src/tour.c
-HEADERS = src/route.inc src/city.inc src/traffic.inc src/venue.inc  src/skin.inc  src/panels.inc  src/duel.h src/match.inc  src/act.h src/paint.inc src/rigs.inc  src/world.h src/art.h src/sound.h src/district.h src/menu.h
+HEADERS = src/pad.h src/route.inc src/city.inc src/traffic.inc src/venue.inc  src/skin.inc  src/panels.inc src/shops.inc  src/duel.h src/match.inc  src/act.h src/paint.inc src/rigs.inc  src/world.h src/art.h src/sound.h src/district.h src/menu.h
 PNG_PREFIX ?= $(shell sdl2-config --prefix)
 HOSTFLAGS = -DHOST_PNG -I$(PNG_PREFIX)/include $(shell sdl2-config --cflags)
 HOSTLIBS = -L$(PNG_PREFIX)/lib -lpng $(shell sdl2-config --libs)
@@ -28,7 +28,10 @@ $(BUILD)/duel-test: tests/duel_test.c src/duel.c $(HEADERS) | $(BUILD)
 	$(CC) $(COMMON) -O2 tests/duel_test.c src/duel.c $(HOSTFLAGS) -o "$@"
 $(BUILD)/traffic-test: tests/traffic_test.c src/district.c src/world.c $(HEADERS) | $(BUILD)
 	$(CC) $(COMMON) -O2 tests/traffic_test.c src/district.c src/world.c -o "$@"
-test: host $(BUILD)/traffic-test $(BUILD)/duel-test $(BUILD)/world-test $(BUILD)/district-test $(BUILD)/block-test
+$(BUILD)/pad-test: tests/pad_test.c src/pad.h src/world.h | $(BUILD)
+	$(CC) $(COMMON) -O2 $(HOSTFLAGS) tests/pad_test.c $(HOSTLIBS) -o "$@"
+test: host $(BUILD)/pad-test $(BUILD)/traffic-test $(BUILD)/duel-test $(BUILD)/world-test $(BUILD)/district-test $(BUILD)/block-test
+	"$(BUILD)/pad-test"
 	"$(BUILD)/duel-test"
 	"$(BUILD)/traffic-test"
 	"$(BUILD)/block-test"

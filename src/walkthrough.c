@@ -1,10 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "act.h"
+#include "pad.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #define CHECK(x) do{if(!(x)){printf("campaign failure line %d page %d\n",__LINE__,g.page);return false;}}while(0)
-#define TAP(x) CHECK(!game_tick(&g,x,x))
+// Convert every scripted direction to a left-stick deflection, including
+// menu and battle commands. Each TAP represents a separate press.
+static bool tap(Game *g,unsigned input){
+    Pad pad={0};const Config config={6,5,7,8,14,50};
+    Sint16 x=input&LEFT?-23000:input&RIGHT?23000:0;
+    Sint16 y=input&UP?-23000:input&DOWN?23000:0;
+    unsigned action=(input&~15u)|decode(&pad,&config,0,0,x,y);
+    return action==input&&!game_tick(g,action,action);
+}
+#define TAP(x) CHECK(tap(&g,(x)))
 #define SHOT(x) do {game_draw(r,&g);CHECK(cap(r,data,x ".bmp"));}while(0)
 // Pick the most effective playable track with controller inputs only.
 static bool play_set(Game *game){
@@ -86,7 +96,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(peak>1000);printf("PASS battle phrase peak %d\n",peak);
     CHECK(g.page==RESULT&&g.match.result==1&&g.p.level==2);for(int j=0;j<68;j++){TAP(0);}SHOT("victory");
     printf("PASS rival battle and level up in %d turns\n",g.match.turn);
-    TAP(PLAY);CHECK(g.page==WORDS&&g.line==5);
+    TAP(PLAY);CHECK(g.page==WORDS&&g.line==5);SHOT("studio-vee");
     TAP(PLAY);CHECK(g.page==EXPLORE);for(int j=0;j<50;j++){TAP(DOWN);}
     TAP(PLAY);CHECK(d.room==STREET);
     for(int j=0;j<1800&&a.y>501;j++){TAP(UP);}
@@ -113,9 +123,24 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(store_game(&g));g.p.machine=0;CHECK(resume_game(&g)&&g.p.machine==1&&d.room==HOME);SHOT("home-rig");
     switch_room(&d,WAX);SHOT("records");
     CHECK(!g.p.bike&&g.p.job);
-    for(int n=0;n<45;n++){TAP(UP);}TAP(PLAY);CHECK(g.p.bike&&g.page==WORDS);
+    for(int n=0;n<45;n++){TAP(UP);}TAP(PLAY);CHECK(g.p.bike&&g.page==WORDS);SHOT("june");
     TAP(PLAY);TAP(PLAY);CHECK(g.page==EXPLORE);TAP(PLAY);CHECK(g.page==SHOP);
-    TAP(PLAY);CHECK(g.p.gear==1);TAP(RUN);
+    SHOT("needle-drop");TAP(PLAY);CHECK(g.p.gear==1);TAP(RUN);
+    {
+        District temp=d;Game shop=g;
+        d.inside.x=399;d.inside.y=433;TAP(PLAY);CHECK(g.page==EXPLORE&&strstr(g.toast,"DEZ"));
+        for(int j=0;j<18;j++){TAP(LEFT);}CHECK(d.inside.x>=381);
+        switch_room(&d,DELI);d.inside.x=342;d.inside.y=413;
+        TAP(PLAY);CHECK(g.page==EXPLORE&&strstr(g.toast,"TAM"));
+        d.inside.x=755;d.inside.y=481;g.notice=0;
+        SHOT("clerk");TAP(PLAY);CHECK(g.page==SHOP);SHOT("bodega-menu");
+        int cash=g.p.cash;TAP(PLAY);
+        CHECK(g.p.juice==shop.p.juice+1&&g.p.cash==cash-items[0].price);
+        g.p.cash=0;TAP(PLAY);CHECK(g.p.juice==shop.p.juice+1&&!g.p.cash);TAP(RUN);
+        g.p.bag[6]=1;TAP(PLAY);CHECK(g.p.extra&&g.p.bag[6]==0&&g.page==LEARN);
+        TAP(RUN);TAP(PLAY);CHECK(g.page==SHOP);TAP(RUN);
+        g=shop;d=temp;
+    }
     for(int n=0;n<47;n++){TAP(DOWN);}TAP(PLAY);CHECK(d.room==STREET);
     TAP(EXIT);TAP(DOWN);TAP(DOWN);TAP(PLAY);CHECK(g.page==PACK);SHOT("bike-bag");
     TAP(PLAY);CHECK(g.p.riding);int x=a.x;TAP(LEFT);CHECK(a.x==x-12);
@@ -239,8 +264,12 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(g.p.machine==0&&g.p.cash==money-rigs[0].price&&g.p.gear==tier&&g.p.level==rank);
     CHECK(store_game(&g)&&resume_game(&g));TAP(PLAY);TAP(RIGHT);TAP(PLAY);
     CHECK(g.p.machine==1&&g.p.cash==money-rigs[0].price);
-    g.p.station=2;TAP(PLAY);CHECK(g.page==SHOP);TAP(PLAY);TAP(RUN);CHECK(g.p.bag[5]);
-    d.inside.x=512;TAP(PLAY);CHECK(g.page==CHANGE);TAP(LEFT);TAP(PLAY);CHECK(g.p.outfit[0]==1);
+    g.p.station=2;TAP(PLAY);CHECK(g.page==SHOP);SHOT("threads");TAP(PLAY);TAP(RUN);CHECK(g.p.bag[5]);
+    d.inside.x=512;TAP(PLAY);CHECK(g.page==CHANGE&&g.sub);SHOT("barber");TAP(LEFT);TAP(PLAY);CHECK(g.p.outfit[0]==1);
+    CHECK(g.page==EXPLORE&&!g.sub);
+    arrive(&g,5,1280,480);TAP(PLAY);CHECK(g.page==CHANGE&&g.sub);TAP(RUN);
+    CHECK(g.page==EXPLORE&&!g.sub);
+    printf("PASS shop crew, trade, insufficient cash and two barbershop locations\n");
     printf("PASS exchange, ownership reload, free re-equip, clothing and barber\n");
     TAP(EXIT);TAP(UP);TAP(UP);CHECK(g.menu.row==NEW_STORY);SHOT("new-menu");
     TAP(PLAY);CHECK(g.menu.detail&&g.menu.choice==1);TAP(PLAY);CHECK(g.p.champion&&g.menu.active);
@@ -248,6 +277,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(g.p.level==1&&g.p.machine==-1&&!g.p.bike&&!g.p.medals&&!g.p.won&&!g.p.champion);
     CHECK(g.page==EXPLORE&&d.room==HOME&&g.p.level==1);
     CHECK(resume_game(&g)&&g.p.champion&&g.p.medals==8);
+    printf("PASS scripted left stick through walking, menus, bike, battle commands and travel\n");
     printf("PASS Start / New Game, cancel, clean journey, apartment and old save preserved\n");
     printf("PASS 8 residents, 8 champions, 3 rival returns, 4 finals and ending / %d bouts\n",attempts);
     return true;

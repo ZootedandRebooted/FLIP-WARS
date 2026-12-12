@@ -94,3 +94,13 @@ The desktop replay passed the apartment, street escort, shop, each starter, riva
 ### Brick Pro verification
 
 The initial device readbacks exposed opaque boxes behind street props. The new sprites now explicitly enable SDL alpha blending. The corrected device readback showed pavement in all 110 sampled pixels of the hydrant's transparent corner. The automated playthrough captured 51 frames at 1024 × 768, completed the championship, restored the saved champion and started a fresh game without replacing the previous slot. A second process restored the test coordinates. The street benchmark recorded 675 frames in 11.344 seconds, 59.50 FPS overall and 59.95 FPS over the final 600 frames. The attached controller was polled. ALSA ran at 48 kHz stereo with 538,530 nonzero frames in the benchmark. These are scripted tests and digital output measurements. The normal session then launched in the apartment at level one.
+
+## Left stick · 0.7.0-rc5
+
+The Brick Pro reports four stick axes. The game reads axes 0 and 1 for the left stick. The D-pad retains priority. A threshold of 11,000 starts a direction, 7,500 releases it and a 3,000-unit margin stabilizes changes near diagonals. Both inputs pass through the same held and pressed action rules. The right stick has no movement binding.
+
+The desktop controller test passed direction and button comparisons, centering, reversal, disconnect and SDL virtual-device polling. Device verification compares the scripted stick and hat frame by frame. Physical movement is logged separately from scripted input. The save format, mappings file, launcher and installation layout are unchanged.
+
+### Shop scenes
+
+`src/shops.inc` shares character poses between walkable rooms and close-ups. Draw shoppers in foot-position order around the player. `customer()` in `src/systems.c` is the source of their room coordinates for drawing, conversations and collision. `src/route.inc` marks the barbershop on entry. The marker is transient so using the wardrobe from Start at a shop address still opens the regular wardrobe. All shop state uses the existing save format.

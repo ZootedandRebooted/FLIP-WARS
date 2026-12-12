@@ -219,6 +219,10 @@ static void explore(Game *g,unsigned k,unsigned held){
         g->spin=!!((held&RUN)&&(held&15));
     }
     int x=d->inside.x,y=d->inside.y;
+    const Actor *c=customer(d->room);
+    // Let older saves walk clear if they load on a new bystander's tile.
+    if(c&&abs(x-c->x)<58&&abs(y-c->y)<36&&
+       (abs(b.x-c->x)>=58||abs(b.y-c->y)>=36))d->inside=b;
     if((d->room==HOME&&((x<303&&y<503)||(x>833&&y<589)))||
        (d->room==WAX&&(x<213||x>811)))d->inside=b;
 }

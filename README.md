@@ -1,12 +1,12 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc4 · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc5 · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
 FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on the handheld. It needs no account, extra music program or firmware change.
 
-[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc4) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
+[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc5) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
 
 | Crossroads | First rival battle |
 |---|---|
@@ -19,7 +19,7 @@ FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on th
 ## First session
 
 1. Choose **Start New Game** or use **Start → New Game → Yes** during exploration. This opens at home. Walk down through the doorway and go right on the sidewalk. Miss Vee hears your beat, stops you and leads you to The Sound Factory. Press A to advance her dialogue.
-2. In the shop, use the D-pad and A to enter your producer name. Press Start to accept. Choose your appearance, your rival's look and a starter machine. A confirms, B backs up. Name your rival or keep Kilo with Start.
+2. In the shop, use the D-pad or left stick and A to enter your producer name. Press Start to accept. Choose your appearance, your rival's look and a starter machine. A confirms, B backs up. Name your rival or keep Kilo with Start.
 3. Your rival chooses the type that beats yours. Open **Tracks** for power, accuracy, plays and matchup. Pick a track with A, follow the performance and press A for the response. **Inventory** restores Hype with Juice. **Gear** swaps owned machines for a turn. **Retreat** requires confirmation and is unavailable at official shows.
 4. After the first win, go down and press A to leave the studio. Head north under the train. Press A to enter Needle Drop and bring the pressing to June at the counter.
 5. Go outside and head east under the train to Route 01. Walk or select **Start → Bag → Dirt Bike** to ride. Repeat to dismount. Hold B for a wheelie while riding sideways. Club doors dismount automatically.
@@ -51,14 +51,29 @@ These affinities belong to the game. Fire beats Earth, Earth beats Water, and Wa
 
 | Brick Pro | Desktop | Action |
 |---|---|---|
-| D-pad | Arrows | Walk or move the cursor |
+| Left stick or D-pad | Arrows | Walk, ride or move the cursor |
 | Start | Escape | Accept a name or toggle the RPG menu |
 | A | C | Talk, enter, select, confirm or advance dialogue |
 | B | Z | Back out, hold to run or lift the bike's front wheel |
 | X | S | Quick save while exploring or audition a track in Tracks |
 | Y | L | Quick load while exploring or use an equipped field track in Tracks |
 
+Tilt the left stick to move one way. Center it to stop or to prepare another menu press. B works the same with either control. The D-pad takes priority while pressed.
+
 **Start → Tracks** holds your collection. A plays or stops Curbside on the first row. On another track A assigns it to one of four slots. Declined tracks remain in the collection. Some field effects require medallions. **Start → Bag → Missions** gives leads for side jobs. Buy samples at the bodega and use them at the apartment machine to sell beats. Trade rare vinyl at the bodega for a hidden recording.
+
+### Meet the shop crew
+
+Walk up to the counter and press **A**. Change the selection to hear what the worker recommends. Press **A** to buy and **B** to leave. Tam by the drink cooler and Dez by the record bins have tips if you stop to talk.
+
+| Shop | Who to find |
+|---|---|
+| The Sound Factory | Miss Vee gets you started. Return to her after a set for directions. |
+| Needle Drop | June takes your pressing, tunes your machine and sells rare vinyl. |
+| Bodega | Len stocks Juice and samples. He trades a recording for a rare record. |
+| Machine Exchange | Kit sells machines and switches your gear for free if you own it. |
+| Thread House | Sol has new colors for your outfit and backpack. |
+| Barbershop | Dre lets you preview your new look. Changes apply as you browse. |
 
 **Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight medallions, return to The Stoop for four championship sets. Save after the broadcast for rematches and a secret encounter.
 
@@ -70,7 +85,7 @@ These affinities belong to the game. Fire beats Earth, Earth beats Water, and Wa
 The handheld build runs on a Knulli TrimUI Brick Pro. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. From its extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc4.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc5.zip
 ```
 
 The same command on the handheld uses `/userdata` as the destination. Refresh the games list if the entry has not appeared, then open **Ports → FLIP WARS**. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.
