@@ -1,0 +1,80 @@
+# Development log · 12 December 2026
+
+## Target confirmed live
+
+The existing device reported board trimui-brick-pro, Knulli build date 20261016, Batocera.linux 42, Buildroot 2024.11, Linux 4.9.191 on AArch64 and glibc 2.40. The stock display mode is 1024 × 768 at 60 Hz. The working music environment was inspected read-only. It uses Python 3.12.8, pygame 2.5.2, SDL 2.32.8, SDL2_image, SDL2_mixer, SDL2_ttf, EGL and GLESv2. FLIP WARS is native C using the system SDL2 mali driver, OpenGL ES 2 renderer and SDL2_image. The tested audio path is SDL ALSA into PipeWire 1.4.6 and the SUNXI-CODEC, signed 16-bit stereo at 48 kHz. The program requests 512 audio frames per callback.
+
+The integrated controller is reported as TRIMUI Brick Pro Controller, 045e:028e, four axes, one hat and 18 buttons. It exposes evdev event3 and js0 on this boot. The Knulli device entry reports A 6, B 5, X 7, Y 8, Start 14. The game opens SDL joystick devices without depending on fixed event node numbers.
+
+## Work and evidence
+
+* A separate Git repository, native executable, tile collision system, camera, synthesizer, per-game configuration, save slot and version selector were created. No firmware changes were made. The SHA-256 checks of the Pocket Rocket port directory contents, BrickLab launcher, board marker and Knulli configuration matched before and after the initial tests.
+* The first test stopped because this Knulli SDL build omits virtual joysticks. The final replay uses application-local SDL events and a shared decoder. It cannot stand in for fingers on the buttons.
+* The initial rooftop fixture was retired at the developer's request. The active build and its rollback both use the supplied street. The checked-in player and environmental art are separate. The current street is intentionally empty of the live residents, vehicles and train due in Phase 2.
+* Version 0.1.0-dev4 installed on the device. Its separate audio monitor captured about 3.75 seconds from the game stream, with a peak of −9.8 dBFS. No microphone or volume setting was used. This confirms digital playback. The initial simultaneous menu and game test measured 30.20 FPS. During a separate test with a temporary menu pause, the frontend process ID changed. The frontend was running again when checked. Subsequent runs used the normal menu launcher.
+* Version 0.1.0-dev5 installed with dev4 retained. Host tests and offline update, restore and corruption tests passed. The Knulli menu indexed FLIP WARS and launched the actual port. The 675-frame foreground run took 11.249 seconds, averaging 60.01 FPS. The last 600 frames averaged 60.07 FPS. A separate diagnostic run including two synchronous 1024 × 768 readbacks and save I/O averaged 47.94 FPS. That run reported 356,799 nonzero PCM frames. No frame-rate guarantee is made for capture mode.
+* The automated street run started at (776, 840), hit a blocking edge at y=582, panned 179 by 29 artwork pixels and saved (1172, 682). It then moved to (968, 794), restored the save and exited. A separate launch reloaded (1172, 682) facing down. The normal slot started independently at the crosswalk.
+* The QA and benchmark sessions polled the physical controller while the scripted state exercised all directions and actions. Their physical input masks remained zero. Hardware sign-off is pending a complete physical control pass and audible speaker confirmation. No Phase 2 gameplay, public upload or release was performed.
+* A fresh normal launch through Ports reached 3,600 frames. The live log reported 60.02 FPS after warm-up with the player stationary. Independent read-only Linux js0 initialization returned 13 button and six axis events, including hat axes. This kernel interface uses different indexing from SDL's 18 buttons, four axes and hat. The game uses the SDL indices. No button press was observed in that minute.
+
+## Phase 1 passed on the installed dev5 street build
+
+The player subsequently used the controller during the normal session. The full exit log supersedes the initial no-input snapshot. All directions and all five actions registered with zero scripted input. The developer reported audible playback, and the separate current-version stream and persistence tests passed. See [the dated acceptance record](PHASE-1.md). The original dev5 package is retained unchanged.
+
+## Phase 2 in progress · 0.2.0-dev1
+
+The first Crossroads build keeps the approved street composition and the original map checksum. Twenty-one scheduled residents and an extra crossing pedestrian use separate sprites. Vehicles spawn, yield, turn or leave along authored routes. The street has rider groups, wheelies, traffic signals, a train, rain and a day cycle. Positional sound mixes traffic, a passing train, crowd noise and bass from the recording studio. The bodega and the studio have walkable interiors.
+
+The requested control change replaces the help card with an eight-entry RPG menu. Start opens the menu. A interacts or confirms. B cancels or runs. The original beat is available through Tracks or the studio console. X and Y retain their immediate save and load behavior. A long Start press now opens Quit Game with No selected, preventing accidental exits. See the [controls and installation guide](../README.md).
+
+### Checks on 12 December 2026
+
+* The host tests exercised all menu rows, cancellation, both audio and weather options, studio playback selection, the two-room return trip, scheduled actors, two day cycles, stereo levels, collisions and dynamic traffic. A separate test used only movement inputs from the normal spawn, reached a conversation, the bodega and the studio without any blocked steps. The original world test still stops at y=582. The new replay encounters a vehicle earlier at y=692.
+* The local installer test upgraded the actual dev5 archive in a temporary volume, rolled back to dev5, then restored dev1 and compared the saved bytes. A host process loaded an earlier dev5 position at (891,906). A deliberately damaged archive failed validation without changing the selected version.
+* The Brick Pro offers only the mali video driver. An attempted isolated SDL dummy video check stopped at initialization. After the developer authorized a restart, the prior session closed cleanly. The measured runs below used the normal Ports launcher and the real OpenGL ES 2 display.
+* The automated menu replay passed on the handheld. It pressed Start, selected Tracks, played Curbside, backed out, returned to the street, walked, ran, saved, moved, restored and confirmed the long-press quit prompt. It logged scripted masks 15 and 496. The timed 416-frame diagnostic, including four synchronous readbacks and save I/O, averaged 55.31 FPS. Four more readbacks covered both interiors, rainy night and Options after timing stopped.
+* The QA save at (1109,778) loaded correctly in another process. The normal slot retained its exact checksum through installation, testing and the normal restart. The normal launch restored the developer's last save at (827,794), facing right. The first 3,600 frames of live play registered physical masks 15 and 496, including Start followed by navigation, A and B at a stationary position. Two manual saves and three loads succeeded. The final first-minute reading after warm-up was 59.64 FPS.
+* The 675-frame benchmark averaged 59.95 FPS at 1024 × 768 with the sound stream active and no render captures. The final 600 frames averaged 60.18 FPS. An isolated PipeWire monitor captured 5.120 seconds of the game's 48 kHz stereo output at −10.03 dBFS peak. This measures digital audio. Listening confirmation for the earlier dev5 build is recorded separately.
+* The installed ARM64 executable SHA-256 is 1fbd092d3015ef4717edb79206ed16549eae2685a341ec0783b8fcf6b59843e2. The previous build is 0.1.0-dev5. The earlier Pocket Rocket directory digest, BrickLab launcher, board file and Knulli configuration checksums all matched after the update. The installer writes only FLIP WARS content and its launcher.
+
+### Open work
+
+The street has two enterable buildings. The studio entrance uses the east gate on the lower sidewalk. Interior saves resume at the street entrance. Street audio and weather choices apply only to the current session. Producer values are fixed, the Bag is empty and Tracks has one original loop. The game clock and traffic restart each session.
+
+Longer hardware play, listening to positional effects, crowded crossing behavior, more storefronts and neighborhood interactions remain to be checked or expanded. Phase 2 has not been signed off. The opening storyline, battles, progression, additional districts and public release remain gated.
+
+## Phase 2 acceptance
+
+The completed normal session on the Brick Pro ran for 8,513 frames over 142.662 seconds at 59.67 FPS with all physical controls and no scripted buttons. The original device captures, deterministic walk to both buildings and menu checks were supplemented with a 108,000-tick traffic test. Thirty simulated minutes produced 1,875 arrivals, 1,863 departures and 120 walk intervals with a passable crossing. Both riders shared the visible area in 22,877 ticks. The train gain rose near the bridge and fell as it left. The gameplay, environmental simulation, entry and playback checks for the first playable district passed. More venues and additional long-session tuning belong to later work. These measurements do not constitute a subjective listening review.
+
+## Phase 3 opening acceptance
+
+The host replay rendered the animated title, accepted a local appearance preset, typed a new rival name, walked through the redesigned apartment and reached the mentor's studio from the street. It browsed the three data-defined starters, canceled a choice, accepted the SP-404 and received Water. This earlier build mistakenly picked the weaker type. Phase 7 corrects it. The save round trip restored the room and matching machine on the desk. The handoff to the rival round passed. The ARM build and package regression passed. These checks cover the opening through machine selection. The intermediate package is for regression testing and was not installed.
+
+## Phase 4 battle acceptance
+
+The first scripted player chose an unfavorable Fire attack against Water and lost. With an Earth track the same player won in two turns, earned XP and reached level 2. The phrase rendered a peak sample of 7,684. Direct tests covered the three-way type chart, immunity, minimum damage behavior, variance, misses, critical hits, knockouts, charging, timed conditions and distinct music data. A priority tie correctly went to the faster opponent. A higher priority play then moved first against that opponent. The championship retreat check, full regression and ARM packaging passed.
+
+The title has no named performer. Personal art was removed from the distributable files. Public character creation begins with a blank player name. The club background and performers use separate layers.
+
+## Phase 5 system acceptance
+
+The host test delivered the pressing to June, obtained the bike, bought a machine upgrade, rode at 12 pixels per tick, rendered the wheelie, saved, reloaded and dismounted through the Bag. It declined a fifth track then equipped it, used its field lighting effect and changed hairstyle and skin separately. The tests passed alongside the previous movement and rival checks. Upgrades, outfit parts, credits, tracks, gear, delivery progress and the bike live in the separate story save. The position-only save stays available for the former build. The configurable advanced travel and collectible effects need further playtesting alongside the new medallions.
+
+## Phase 6 circuit acceptance
+
+A host control replay reached all eight distinct venues via four additional outdoor maps, including the requested Full Court and The Stoop. It won eight resident sets, three rival returns, eight headliners, and the four final matches. The test checked the gate before the first medallion, saved and resumed after each stop, finished the broadcast and accessed the hidden postgame opponent after restoring the championship. Each venue awards its own signing bonus, track and medallion. This was an accelerated simulated playthrough with an automatically chosen counterattack. It measures reachability and state transitions, not human difficulty.
+
+## Phase 7 release candidate 2
+
+The hardware path was retested using the Knulli Ports launcher. The gameplay binary SHA-256 is `52e43bab20cc853e5372c7a0e06c1b1e15b48d622819cc33f7edabb4d525d32c`. The previous campaign build remains available for rollback. The original position-only save had the same checksum before and after the automated tests and was detected by a normal launch.
+
+- **Traffic.** Westbound riders now use the westbound lane. A four-angle atlas keeps the same model and color during a turn. Drivers look ahead, slow into queues, wait for a gap and accelerate from rest. Blocked lanes stop accepting new traffic. The game keeps queued cars until they drive off-screen. A pedestrian crossing opens only when the stripes are clear. The first clearance test exposed an edge of a turning SUV near the parked car. After moving that parking space, 108,000 ordinary ticks and eight obstruction scenarios passed 3,906,641 pair checks with no projected overlaps. The regular simulation had 1,207 arrivals, 1,201 departures and 362 completed turns.
+- **Campaign.** Corrected the weaker rival counterpick on all three routes. The MPC uses silver, cool pad LEDs and blue selection. The EP uses orange controls. Added the machine exchange, barber and clothing counter. The new tests retain machine ownership, experience and gear when re-equipping. A sample replacement data pack built in isolation and passed the host suite.
+- **Device verification.** The scripted replay saved 31 successful 1024 × 768 renderer captures. It exercised three counterpicks, the rival win, delivery, bike, track equipment, clothing, eight medallions, the four finals, the secret encounter and 3,300 additional traffic ticks. A separate process reloaded the test position. The script measured 54.92 FPS during its timed diagnostic portion with synchronous readbacks. Its audio callback reported 352,193 nonzero frames.
+- **Performance.** A separate street benchmark drew 675 frames in 11.331 seconds at 59.57 FPS overall. The last 600 frames averaged 60.00 FPS. The integrated controller was attached and polled. The benchmark emitted 537,506 nonzero PCM frames. This short street run cannot establish sustained performance for every scene.
+- **Installation.** Offline tests covered a fresh install, repeated install, rejected corruption and switching back and forth. The real 0.2.0-dev1 archive also passed a local upgrade and restore test. The game is independent of other ports and their configuration.
+
+### Scope and remaining checks
+
+The campaign uses a route menu between four compact plazas. The barber and clothing counter share a plaza. The bike uses one rider design. Some accessories and poses use simplified overlays. Story events, venue count and item effects have fixed engine hooks. Source-level packs replace data and images. Extended human playtesting of difficulty, appearance combinations, traffic timing and audio on this candidate remains open. Automated movement and battle choices do not demonstrate a full manual playthrough.

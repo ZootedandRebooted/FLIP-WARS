@@ -1,0 +1,31 @@
+# FLIP WARS checks
+
+## Desktop
+
+Run `make test`. The C tests cover map and configuration validation, world bounds, obstruction handling, camera clamps, round-trip persistence, bad saves, invalid map IDs and an unwritable save target. The district test covers all eight menu pages, confirmation choices, the studio console, both entrances, interior bounds, two simulated days, movement around vehicles, the crossing signal, NPC schedules, stereo panning and train proximity. The Python runner uses a temporary directory. It also verifies a scripted SDL event sequence, rendering, callback output, save-slot isolation and a second-process load. The dummy audio sink cannot establish whether the speakers work.
+
+Use `make package SDK=/path/to/sdk` for the ARM64 package. The installer test stages a synthetic earlier version, updates twice, swaps the two versions twice, rejects a damaged executable and checks that unrelated files and a mock save survive. Do not publish a failed package.
+
+## Handheld
+
+Launch through Knulli Ports. Running an extra renderer over the Knulli menu distorts frame timings. The menu's own launch route lets the game have the display. There is no need to stop a process or edit system settings. The local device tests used EmulationStation's [game launcher](https://wiki.batocera.org/es-webserver) with the FLIP WARS port path.
+
+To request a one-shot check, run the following command on the handheld and then open FLIP WARS from Ports. Each request is consumed before game startup and exits to the menu when done. Use one request at a time.
+
+```sh
+mkdir -p /userdata/system/flip-wars/qa
+touch /userdata/system/flip-wars/qa/verify.once
+```
+
+1. **verify** replays the raw controller values through the decoder inside FLIP WARS. The real controller is opened and polled independently. Inspect menu-verify.log for the rendered dimensions, collision event, panning, nonzero PCM frames, stored coordinates and automated result. Inspect the BMP readbacks in qa including the turn, crosswalk, three starter choices, rival, bike and championship scenes. The street, menu, Tracks and pan captures are from the replay. A separate check after the replay captures the bodega, studio, rainy night and Options. They are renderer readbacks before the display swap.
+2. **reload** reads qa/position.fw on another launch. Compare the coordinates in menu-reload.log to the verify log. The normal player slot must be unaffected.
+3. **benchmark** runs 675 scripted frames with audio, without saving or capturing screenshots. Use menu-benchmark.log for the full run and the last 600 frames. A short test does not establish long-session stability.
+4. **Physical controls** require an unscripted run. Check all four directions and B to run. Press Start and browse all rows. A opens Tracks, a second A plays Curbside, and B backs out. Cancel a load and a quit. Talk to a pedestrian, enter both venues, try the console and walk back to the doors. Check X save, walking away, Y restore, the menu save and load dialogs, holding Start for the quit prompt, exiting with confirmation and a fresh launch. Check the physical masks in play.log and confirm the sound at the speakers. In the first minute the game logs action masks and positions periodically. No system input is injected or recorded outside this game.
+
+## Campaign and traffic regression
+
+The host script and device verification share the campaign driver in `src/walkthrough.c`. It feeds game actions, tries each starter, checks counter types, tests a complete first set and verifies progress through the championship. It places the player directly in several locations, selects favorable tracks and uses accelerated timing. The replay checks reachability, persistence and rendering. It cannot measure human difficulty, subjective audio quality or every possible outfit.
+
+Run `make test` for the traffic suite. It checks on-screen extents, direction, clearances, maximum per-tick movement, turning paths, acceleration after a stop, sidewalks and the pedestrian signal. It holds an obstacle in eight parts of the road for 80 seconds apiece and verifies queues move again. Handheld verification repeats 3,300 ticks and saves the turning and walk scenes. Benchmark timing covers just the street loop.
+
+The raw hat mask for all four directions is 15. The five decoded action bits are 16 for run or back, 32 for interaction or confirmation, 64 for save, 128 for load and 256 for Start. The automated mask is separate. An automated pass alone does not sign off the hardware phase.

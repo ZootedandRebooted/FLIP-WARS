@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "act.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+Item items[8];int stock[3][4],costs[6];
+char jobs[3][3][90],tiers[6][20];
+bool load_items(void){
+    FILE *f=fopen("content/items.tbl","r");if(!f)return false;
+    for(int i=0;i<8;i++)if(fscanf(f," %20[^|]|%5d|%79[^\n]",items[i].name,&items[i].price,items[i].desc)!=3||items[i].price<0)goto fail;
+    fclose(f);f=fopen("content/shops.tbl","r");if(!f)return false;
+    for(int i=0;i<3;i++){
+        int *p=stock[i];
+        if(fscanf(f," %*[^|]|%1d %1d %1d %1d",p,p+1,p+2,p+3)!=4)goto fail;
+        for(int j=0;j<4;j++)if(p[j]>=8)goto fail;
+    }
+    fclose(f);f=fopen("content/equipment.tbl","r");if(!f)return false;
+    for(int i=0;i<6;i++)if(fscanf(f," %19[^|]|%5d",tiers[i],costs+i)!=2||costs[i]<0)goto fail;
+    fclose(f);f=fopen("content/missions.tbl","r");if(!f)return false;
+    for(int i=0;i<3;i++)if(fscanf(f," %89[^|]|%89[^|]|%89[^\n]",jobs[i][0],jobs[i][1],jobs[i][2])!=3)goto fail;
+    fclose(f);return true;
+fail:fclose(f);return false;
+}
+int library_id(Career *p,int row){
+    for(int i=0;i<track_count;i++)if((p->known&(1u<<i))&&row--==0)return i;
+    return 0;
+}
+int library_size(Career *p){
+    int count=0;
+    for(int i=0;i<track_count;i++)if(p->known&(1u<<i))count++;
+    return count;
+}
+void unlock(Game *g,int id){
+    unsigned bit=1u<<id;
+    if(!(g->p.known&bit)){g->p.known|=bit;g->p.pending|=bit;}
+}
+void reward(Game *g){
+    Career *p=&g->p;
+    for(int i=4;i<10;i++)if(p->level>=tracks[i].level)unlock(g,i);
+    if(!p->bike)p->job=1;
+}
+void learn_next(Game *g){
+    for(int i=0;i<track_count;i++)if(g->p.pending&(1u<<i)){
+        g->p.pending&=~(1u<<i);g->selected=i;page(g,LEARN);return;
+    }
+    page(g,EXPLORE);
+}
+static void buy(Game *g){
+    Career *p=&g->p;int id=stock[g->d->room==PLAZA?2:g->d->room==WAX][g->row];
+    if(id==1&&p->gear>=5){tell(g,"MACHINE FULLY UPGRADED");return;}
+    int price=id==1?costs[p->gear+1]:items[id].price;
+    if(p->cash<price){tell(g,"NEED %d MORE CASH",price-p->cash);return;}
+    if((id==3||id==4||id==5||id==7)&&p->bag[id]){tell(g,"ALREADY OWNED");return;}
+    if(id==1&&p->machine<0){tell(g,"VISIT VEE FIRST");return;}
+    p->cash-=price;p->bag[id]++;
+    if(id==0)p->juice++;
+    if(id==1){p->gear++;p->hp=artist(p->name,p->machine,p->level,p->gear).max;}
+    if(id==4){unlock(g,9);learn_next(g);return;}
+    tell(g,"BOUGHT %s",items[id].name);
+}
+static void use_bike(Game *g){
+    Career *p=&g->p;
+    if(!p->bike){tell(g,p->job?"DELIVER THE PRESSING AT THE RECORD STORE":"WIN THE RIVAL BATTLE FIRST");return;}
+    if(g->d->room&&g->d->room!=PLAZA){tell(g,"TAKE IT OUTSIDE FIRST");return;}
+    p->riding=!p->riding;g->menu.active=false;
+    page(g,EXPLORE);tell(g,p->riding?"DIRT BIKE / HOLD B FOR A WHEELIE":"ON FOOT");
+}
+bool interact(Game *g,unsigned k){
+    Career *p=&g->p;District *d=g->d;
+    if(g->menu.active){
+        if(!g->menu.detail&&(k&PLAY)){
+            int row=g->menu.row;
+            if(row==BAG||row==TRACKS||row==PRODUCER){
+                g->menu.active=false;page(g,row==BAG?PACK:row==TRACKS?LIBRARY:PROFILE);return true;
+            }
+        }
+        return false;
+    }
+    if(!(k&PLAY))return false;
+    if(d->room>=PLAZA)return true;
+    if(d->room==STUDIO&&p->machine>=0&&!p->won&&!entrance(g)){page(g,READY);return true;}
+    if(d->room==HOME&&d->inside.y<460&&p->machine>=0&&p->bag[2]){
+        p->bag[2]--;int pay=p->bag[3]?155:85;p->cash+=pay;p->rep+=2;p->sales++;
+        tell(g,"BEAT SOLD / PLUS %d CASH",pay);phrase(g->audio,phrases[0],0);return true;
+    }
+    if((d->room==DELI||d->room==WAX)&&d->inside.y<=510){
+        if(d->room==WAX&&p->job&&!p->bike){
+            p->bike=1;p->job=0;p->cash+=75;p->rep+=3;say(g,6,EXPLORE);
+        }else if(d->room==DELI&&p->bag[6]&&!p->extra){
+            p->bag[6]--;p->extra=1;unlock(g,19);learn_next(g);
+        }else page(g,SHOP);
+        return true;
+    }
+    return false;
+}
+bool system_input(Game *g,unsigned k){
+    Career *p=&g->p;
+    switch(g->page){
+    case PROFILE:case LIBRARY:case PACK:
+        if(k&(RUN|EXIT)){
+            g->menu.active=!(k&EXIT);page(g,EXPLORE);return true;
+        }
+        if(g->page==PROFILE){
+            if(k&PLAY)page(g,CHANGE);
+        }else if(g->page==PACK){
+            g->row=step_index(g->row,4,k);
+            if(k&PLAY){
+                if(!g->row)use_bike(g);
+                else if(g->row==1)page(g,CHANGE);
+                else if(g->row==2)page(g,JOB);
+                else tell(g,"USE JUICE DURING A BATTLE");
+            }
+        }else{
+            g->row=step_index(g->row,library_size(p)+1,k);
+            if(!g->row&&(k&PLAY)&&g->audio)toggle_sound(g->audio);
+            if(g->row){
+                int id=library_id(p,g->row-1);
+                if(k&LOAD){
+                    bool equipped=false;
+                    for(int j=0;j<4;j++)if(p->kit[j]==id)equipped=true;
+                    int ability=tracks[id].field;
+                    if(!equipped||!ability){tell(g,"EQUIP A FIELD TRACK FIRST");return true;}
+                    if(p->medals<ability-1){tell(g,"NEED %d MEDALLIONS",ability-1);return true;}
+                    page(g,EXPLORE);
+                    if(ability==1){p->flags^=1;tell(g,"STREET LIGHTS %s",p->flags&1?"UP":"NORMAL");}
+                    else if(ability==2||ability==4||ability==6){
+                        spawn(g->a,g->map);switch_room(g->d,STREET);p->riding=0;
+                        if(ability==2)switch_room(g->d,HOME);
+                        if(ability==6)switch_room(g->d,STUDIO);
+                        tell(g,"FAST TRAVEL / %s",tracks[id].name);
+                    }else if(!(p->flags&(1<<ability))){
+                        p->flags|=1<<ability;p->bag[2]+=2;p->cash+=90;tell(g,"FOUND TWO SAMPLES AND 90 CASH");
+                    }else tell(g,"CACHE ALREADY FOUND");
+                    phrase(g->audio,phrases[tracks[id].clip],1);return true;
+                }
+                if(k&SAVE)phrase(g->audio,phrases[tracks[id].clip],0);
+                if(k&PLAY){g->selected=id;page(g,LEARN);}
+            }
+        }
+        break;
+    case LEARN:
+        g->row=step_index(g->row,4,k);
+        if(k&PLAY){
+            int slot=g->row;
+            for(int j=0;j<4;j++)if(p->kit[j]==g->selected)p->kit[j]=p->kit[slot];
+            p->kit[slot]=g->selected;learn_next(g);
+        }else if(k&RUN)learn_next(g);
+        break;
+    case MARKET:{
+        if(k&RUN){page(g,EXPLORE);break;}
+        g->row=step_index(g->row,rigcount,k);
+        int id=g->row;
+        if(k&PLAY){
+            if(!(p->machines&(1<<id))){
+                if(p->cash<rigs[id].price){tell(g,"NEED %d MORE CASH",rigs[id].price-p->cash);break;}
+                p->cash-=rigs[id].price;p->machines|=1<<id;
+            }
+            p->machine=id;
+            p->hp=artist(p->name,id,p->level,p->gear).max;
+            page(g,EXPLORE);tell(g,"EQUIPPED %s",rigs[id].name);
+        }
+        break;
+    }
+    case SHOP:
+        g->row=step_index(g->row,4,k);
+        if(k&RUN)page(g,EXPLORE);
+        if(k&PLAY)buy(g);
+        break;
+    case JOB:
+        if(k&(RUN|PLAY))page(g,PACK);
+        break;
+    case CHANGE:
+        g->row=step_index(g->row,12,k&(UP|DOWN));
+        if(k&(LEFT|RIGHT)){
+            int row=g->row;
+            if(row==11&&!p->bag[7])tell(g,"BACKPACK / BODEGA");
+            else p->outfit[row]=step_index(p->outfit[row],row<4||p->bag[5]?4:2,k&(LEFT|RIGHT));
+        }
+        if((k&SAVE)&&owner_available())p->outfit[0]=4;
+        if(k&(RUN|PLAY))page(g,EXPLORE);
+        break;
+    default:return false;
+    }
+    return true;
+}

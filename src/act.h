@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#ifndef ACT_H
+#define ACT_H
+#include "art.h"
+#include "sound.h"
+#include "duel.h"
+enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,REPLACE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET};
+enum {HOME=3,WAX=4,PLAZA,CLUB};
+typedef struct {
+    char area[20],name[20],boss[20],genre[20],medal[16],local[16],story[158];
+    int district,level,rig,track,prize;
+} Venue;
+extern Venue venues[9];
+typedef struct {char name[20];int portrait,rig,level;} Finalist;
+extern Finalist finalists[4];
+typedef struct {char name[21],type[13],hint[39];int counter,stat[6],price;} Machine;
+typedef struct {
+    char name[17],rival[17];
+    int outfit[12],machine,enemy,chapter,level,hp,xp,cash,rep;
+    int room,x,y,dir,ix,iy;
+    int kit[4],gear,juice,won,opponent;
+    unsigned known,pending;
+    int bag[8],bike,riding,job,extra,medals,station,wins,final,flags;
+    int resident,rivals,elite,champion,secret;
+    int machines,sales;
+} Career;
+typedef struct {
+    Career p;
+    int page,row,sub,tick,line,next,clock,notice,hold;
+    bool saved,legacy,silent,quiet,dry,muted;
+    int speed,selected,from,fast,spin;
+    char toast[100];
+    Menu menu;
+    Duel match;
+    const char *dir;
+    const Map *map;
+    Actor *a;
+    District *d;
+    Sound *audio;
+} Game;
+extern Machine rigs[16];
+extern int rigcount;
+extern char lines[64][2][192];
+bool game_open(Game *g,Actor *a,District *d,const Map *m,Sound *s,const char *path,bool legacy);
+bool game_tick(Game *g,unsigned key,unsigned held);
+int entrance(Game *g);
+void challenge(Game *g,int kind,int id,const char *name,int level,int rig,bool official);
+void fight_input(Game *g,unsigned k);
+typedef struct {char name[21],desc[80];int price;} Item;
+extern Item items[8];extern int stock[3][4],costs[6];
+extern char jobs[3][3][90],tiers[6][20];
+bool load_items(void);
+int library_id(Career *p,int row);
+int library_size(Career *p);
+void unlock(Game *g,int id);
+void reward(Game *g);
+void learn_next(Game *g);
+bool system_input(Game *g,unsigned k);
+bool interact(Game *g,unsigned k);
+bool owner_available(void);
+void owner_open(const char *path);
+bool load_tour(void);
+void tour_reward(Game *g);
+bool tour_controls(Game *g,unsigned k);
+bool visit(Game *g,unsigned k);
+void walk_plaza(Game *g,unsigned held);
+const char *tour_prompt(Game *g);
+void game_draw(SDL_Renderer *r,Game *g);
+bool game_art(SDL_Renderer *r);
+void game_free(void);
+void tell(Game *g,const char *fmt,...);
+void page(Game *g,int id);
+int step_index(int index,int n,unsigned key);
+void say(Game *g,int line,int next);
+bool store_game(Game *g);
+bool resume_game(Game *g);
+bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*cap)(SDL_Renderer*,const char*,const char*));
+#endif

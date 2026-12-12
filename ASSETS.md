@@ -1,0 +1,23 @@
+# Credits and asset guide
+
+The Sound Factory NJ created the FLIP WARS concept and provided the reference for the street and the first producer design. The game is distributed under GPL-3.0-only for the original code and project content to the extent the project holds rights. See [LICENSE](LICENSE). Product names identify the inspirations for the machines. The game has no manufacturer sponsorship or affiliation.
+
+## Visuals
+
+OpenAI image generation was used to produce the pixel-art scenery, vehicle sheets, residents and character poses for this game. The street is adapted from the supplied urban concept. The foreground, camera, people, traffic, trains, lighting, crowds, battle timing and interface are composed by the game at runtime.
+
+| Files in content | Role |
+|---|---|
+| street.png, traffic.png, turns.png, avenue.png, crowd.png | Crossroads backdrop, vehicle directions, rail cars, parked car and residents |
+| inside.png, records.png, home.png | Bodega, studio, record store and apartment |
+| floor.png, club.png, districts.png, venues1.png, block.png | Performance spaces, district plazas, outdoor court and porch |
+| producer.png, alternate.png, bob.png, fade.png, perform.png, rider.png | Player bases, performance poses and riding |
+| party.png, cast.png | Crowd, rivals and local producers |
+
+The machine images are programmatic pixel drawings in `src/rigs.inc`. Their inspiration comes from the supplied views of the [MPC Sample](https://support.akaipro.com/en/support/solutions/articles/69000876967-mpc-sample-frequently-asked-questions), [SP-404MKII](https://static.roland.com/assets/media/pdf/SP-404MK2_v4_reference_eng02_W.pdf#page=11) and [EP-133 K.O. II](https://teenage.engineering/products/ep-133). The source photographs, raw street reference, personal recordings and local custom appearance files are excluded.
+
+## Music and dependencies
+
+Curbside, the battle phrases and the ambient sounds are synthesized from the project's scores and code. No commercial samples, ROMs, extracted game assets or Pocket Rocket files are included.
+
+The handheld supplies SDL2 and SDL2_image under the zlib license, and glibc and libm under LGPL terms. The host renderer uses libpng under the libpng license. The package does not distribute those shared libraries. Zig, Python, GNU Make and the SDL development files are build tools. Knulli supplies its own graphics drivers and audio stack.

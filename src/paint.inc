@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Shared SDL atlas, HUD and dialogue. All coordinates are native 1024 by 768.
+enum { MINT=0x76ede0, LILAC=0xc1b4e1, HOT=0xff6060, PLUM=0x231d36 };
+
+static const Color tint[]={PAPER,0x3ab2ff,0xff5770,GOLD};
+static void fill(int x,int y,int w,int h,Color c,int alpha){
+    SDL_SetRenderDrawBlendMode(rr,SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(rr,c>>16,c>>8,c,alpha);
+    SDL_RenderFillRect(rr,&(SDL_Rect){x,y,w,h});
+}
+static void box(int x,int y,int w,int h,Color c){fill(x,y,w,h,c,255);}
+static void card(int x,int y,int w,int h){
+    fill(x+5,y+6,w,h,0x080614,210);
+    box(x,y,w,h,INK);box(x+3,y+3,w-6,h-6,PAPER);box(x+6,y+6,w-12,h-12,INK);
+    box(x+10,y+10,w-20,h-20,PLUM);
+}
+static void print_at(int x,int y,int s,Color c,const char *fmt,...){
+    char buf[300];va_list ap;va_start(ap,fmt);vsnprintf(buf,sizeof buf,fmt,ap);va_end(ap);
+    SDL_SetTextureColorMod(font_atlas,c>>16,c>>8,c);
+    for(char *p=buf;*p;p++,x+=6*s){
+        int i=toupper((unsigned char)*p);
+        if(i<33||i>126)continue;
+        SDL_RenderCopy(rr,font_atlas,&(SDL_Rect){(i-32)*6,0,5,7},&(SDL_Rect){x,y,s*5,s*7});
+    }
+}
+static void para(int x,int y,int s,int cols,Color c,const char *str){
+    char buf[106];size_t len=strlen(str);
+    while(len){
+        int n=len>(unsigned)cols?cols:(int)len;
+        if(len>(unsigned)n)while(n>1&&str[n]!=' ')n--;
+        if(n==1&&len>1)n=cols;
+        memcpy(buf,str,n);buf[n]=0;print_at(x,y,s,c,"%s",buf);
+        str+=n;while(*str==' ')str++;
+        len=strlen(str);y+=s*10;
+    }
+}
+static void select_bar(int x,int y,int w,const char *name,bool on){
+    if(on)box(x,y,w,40,GOLD);
+    print_at(x+13,y+10,3,on?INK:PAPER,"%s",name);
+}
+static void costume(SDL_Renderer *r,int x,int y,int h,int dir){
+    (void)r;
+    Career *p=&active->p;
+    int u=h/24;if(u<2)u=2;
+    if(p->outfit[7]&&dir==DOWN)box(x-2*u,y-h+10*u,4*u,u,INK);
+    if(p->outfit[8]&&dir!=UP){
+        box(x-2*u,y-h+13*u,4*u,u,GOLD);box(x-u,y-h+14*u,2*u,u,GOLD);
+    }
+    if(p->outfit[10])box(x-4*u,y-h+10*u,8*u,u,tint[p->outfit[10]]);
+    if(p->outfit[11]&&dir==UP){
+        box(x-3*u,y-h+12*u,6*u,5*u,INK);box(x-2*u,y-h+13*u,4*u,3*u,tint[p->outfit[11]]);
+    }
+    if(p->outfit[1]){
+        box(x-u*5,y-h+u*2,u*10,u*2,tint[p->outfit[1]]);
+        box(x-u*4,y-h+u,u*8,u,tint[p->outfit[1]]);
+        if(dir!=UP)box(x-(dir==LEFT?8:dir==RIGHT?3:5)*u,y-h+4*u,11*u,u,INK);
+    }
+    if(p->outfit[2]){
+        Color c=tint[p->outfit[2]];
+        box(x-5*u,y-h+6*u,u*2,u*4,c);box(x+3*u,y-h+6*u,u*2,u*4,c);
+        box(x-4*u,y-h+2*u,u,5*u,c);box(x+3*u,y-h+2*u,u,5*u,c);box(x-4*u,y-h+u,8*u,u,c);
+    }
+}
+bool game_art(SDL_Renderer *r){
+    rr=r;
+    flex=asset(r,"content/alternate.png",1254,1254,NULL);
+    apartment=asset(r,"content/home.png",1448,1086,NULL);
+    records=asset(r,"content/records.png",1448,1086,NULL);
+    squares=asset(r,"content/districts.png",1448,1086,NULL);
+    floor_art=asset(r,"content/floor.png",1448,1086,NULL);
+    show1=asset(r,"content/venues1.png",1448,1086,NULL);
+    show2=asset(r,"content/block.png",1448,1086,NULL);
+    if(!squares||!floor_art||!show1||!show2)return false;
+    rider=asset(r,"content/rider.png",1254,1254,NULL);
+    stage=asset(r,"content/club.png",1448,1086,NULL);
+    performer=asset(r,"content/perform.png",1254,1254,NULL);
+    cast=asset(r,"content/cast.png",1254,1254,NULL);
+    party=asset(r,"content/party.png",1254,1254,NULL);
+    fade=asset(r,"content/fade.png",1254,1254,NULL);
+    bob=asset(r,"content/bob.png",1254,1254,NULL);
+    if(!rider||!stage||!performer||!cast||!party||!fade||!bob)return false;
+    if(!flex||!apartment||!records||!begin(96*6,7))return false;
+    for(int a=32;a<=126;a++){
+        char b[]={(char)a,0};int x=(a-32)*6;
+        text(x,0,b,1,0xffffff);
+        if(a=='.'||a=='!'||a=='?'||a==',')rect(x+2,6,1,1,0xffffff);
+        if(a=='!')rect(x+2,0,1,5,0xffffff);
+        if(a==','||a=='\'')rect(x+3,a==','?5:0,1,2,0xffffff);
+        if(a=='?'){rect(x+1,0,3,1,0xffffff);rect(x+4,1,1,2,0xffffff);rect(x+2,3,2,1,0xffffff);rect(x+2,4,1,1,0xffffff);}
+    }
+    font_atlas=finish(r);return font_atlas!=NULL;
+}
+void game_free(void){
+    SDL_Texture *extra[]={squares,floor_art,show1,show2,rider,styled,styled_perf,stage,performer,cast,party,private_perf,private_walk,fade,bob};
+    for(size_t i=0;i<sizeof extra/sizeof *extra;i++)SDL_DestroyTexture(extra[i]);
+    SDL_DestroyTexture(flex);SDL_DestroyTexture(apartment);SDL_DestroyTexture(records);SDL_DestroyTexture(font_atlas);
+}
+#include "rigs.inc"
+static void dialogue(const char *speaker,const char *words){
+    card(31,527,962,216);print_at(60,553,3,GOLD,"%s",speaker);
+    para(60,598,3,49,PAPER,words);print_at(877,706,2,MINT,"A  NEXT");
+}
+static void title(Game *g){
+    street_scene(rr,g->a,g->d,true);
+    fill(0,0,1024,768,0x0b081b,78);
+    int y=73+abs(g->tick%116-58)/9;
+    fill(39,y-23,500,284,INK,222);
+    for(int j=3;j>=0;j--){
+        print_at(69+j*3,y+j*4,18,j==0?PAPER:j==1?HOT:INK,"FLIP");
+        print_at(69+j*3,y+132+j*4,18,j==0?GOLD:j==1?HOT:INK,"WARS");
+    }
+    for(int i=0;i<11;i++)box(68+i*39,y+285-(g->tick/5+i*13)%22,32,6+(g->tick/5+i*13)%22,MINT);
+    card(47,412,372,293);
+    const char *items[]={"NEW GAME","CONTINUE","SETTINGS","CREDITS","EXIT"};
+    for(int i=0;i<5;i++)select_bar(70,437+i*50,326,items[i],i==g->row);
+    if(g->page==TITLE){
+        fill(628,698,363,42,INK,234);print_at(649,711,2,MINT,"THE SOUND FACTORY NJ / 2026");
+    }
+}
+static void avatar(Game *g){
+    Actor b={.dir=DOWN,.walk=(g->tick/14%4)*20};
+    hero(rr,&b,259,505,300);
+}
+static void fan(SDL_Texture *,int,int,int,int,int);
+#include "panels.inc"
+static void editor(Game *g){
+    card(67,75,890,605);print_at(111,114,4,GOLD,g->page==NAME?"YOUR PRODUCER NAME":g->page==RIVAL?"NAME YOUR RIVAL":"YOUR LOOK");
+    if(g->page==LOOK){
+        avatar(g);
+        fan(cast,g->p.opponent,362,552,119,0);
+        for(int i=0;i<5;i++){
+            print_at(451,174+77*i,2,MINT,"%s",i==4?"RIVAL":labels[i]);
+            select_bar(442,195+i*77,393,i==4?"RIVAL LOOK":part(&g->p,i),g->row==i);
+            if(i==4)print_at(741,205+77*i,2,GOLD,"%d",g->p.opponent+1);
+        }
+        print_at(110,585,3,PAPER,"LEFT / RIGHT   CHANGE     A   DONE");
+        if(owner_available())print_at(110,628,2,MINT,"X  USE LOCAL LOOK");
+        return;
+    }
+    print_at(114,188,4,MINT,"%s",g->page==NAME?g->p.name:g->p.rival);
+    for(int j=0;j<40;j++){
+        int x=111+j%10*80,y=269+j/10*64;
+        if(j==g->row)box(x,y,72,50,GOLD);
+        Color c=j==g->row?INK:PAPER;
+        if(j>=36)print_at(x+10,y+18,2,c,"%s",((const char *[]){"DEL","CLR","OK","OK"})[j-36]);
+        else print_at(x+28,y+14,3,c,"%c","ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[j]);
+    }
+    print_at(110,565,3,PAPER,"A  TYPE    B  ERASE    START  ACCEPT");
+    print_at(110,615,2,LILAC,"FIRST LETTER REPLACES DEFAULT / 16 CHARACTERS");
+}
+static void setup_screen(Game *g){
+    card(148,172,728,405);
+    if(g->page==SETTINGS){
+        print_at(193,213,4,GOLD,"SETTINGS");
+        for(int i=0;i<4;i++){
+            select_bar(191,281+52*i,640,((const char *[]){"TITLE BEAT","STREET AUDIO","WEATHER","BATTLE SPEED"})[i],g->row==i);
+            bool on=i==0?g->audio&&g->audio->playing:i==1?!g->quiet:!g->dry;
+            print_at(651,291+i*52,3,i==g->row?INK:MINT,"%s",i==3?((const char *[]){"NORMAL","FAST","SKIP"})[g->speed]:on?"ON":"OFF");
+        }
+        print_at(204,515,2,LILAC,"LEFT / RIGHT  CHANGE                 B  BACK");
+    }else{
+        print_at(195,222,4,GOLD,g->page==CREDITS?"CREDITS":"NEW GAME");
+        para(195,314,3,34,PAPER,g->page==CREDITS?"FLIP WARS / THE SOUND FACTORY NJ     ORIGINAL MUSIC / CURBSIDE          CODE / GPL-3.0":"Your old story stays saved until you make a manual save in this one. Start over?");
+        print_at(194,508,2,MINT,"A  CONTINUE       B  BACK");
+    }
+}
+static void desk(Game *g){
+    card(54,132,916,485);print_at(98,171,4,PAPER,"VEE / PICK YOUR MACHINE");
+    for(int i=0;i<3;i++){
+        int x=89+i*286;
+        Color led=(Color[]){0x88d8ff,0xeeeef6,0xff7133}[i];
+        if(g->row==i){box(x,244,273,194,0x403951);box(x,435,273,4,led);}
+        machine(x+42,267,192,i,g->row==i?g->tick/6:1);
+        print_at(x+(273-12*(int)strlen(rigs[i].name))/2,401,2,g->row==i?led:PAPER,"%s",rigs[i].name);
+    }
+    Machine *m=&rigs[g->row];
+    print_at(95,477,3,MINT,"%s / %s",m->type,m->hint);
+    print_at(95,550,3,GOLD,g->page==CONFIRM?"A  TAKE IT        B  KEEP LOOKING":"LEFT / RIGHT  INSPECT     A  CHOOSE");
+}
+static void field(Game *g){
+    Career *p=&g->p;District *d=g->d;
+    Hud h={.menu=g->menu,.music=g->audio&&g->audio->playing,.pad=true};
+    draw_scene(rr,g->a,&h,d);
+    if(d->room==HOME&&p->machine>=0)machine(381,234,64,p->machine,g->tick/7);
+    if(g->menu.active&&g->menu.detail&&g->menu.row==PRODUCER){
+        card(45,178,571,380);
+        print_at(80,214,4,GOLD,"%s",p->name);
+        print_at(80,288,3,PAPER,"LEVEL %d    REP %d",p->level,p->rep);
+        print_at(80,341,3,MINT,"%s",p->machine<0?"VISIT THE EAST STUDIO":rigs[p->machine].name);
+        print_at(80,400,3,PAPER,"XP %d     CASH %d",p->xp,p->cash);
+    }
+    if(g->menu.active)return;
+    card(17,15,379,84);
+    print_at(38,35,3,PAPER,"%s",p->name);
+    print_at(39,68,2,MINT,"LV %d  /  HYPE %d",p->level,p->hp);
+    if(g->page!=EXPLORE)return;
+    const char *msg=NULL;
+    int door=entrance(g);
+    if(door)msg=door<0?"A  TO STREET":door==HOME?"A  APARTMENT":door==STUDIO?"A  STUDIO":door==WAX?"A  RECORD STORE":"A  BODEGA";
+    else if(d->room==HOME&&d->inside.y<460)msg=p->machine<0?"A  VOICE MAIL":"A  USE YOUR MACHINE";
+    else if((d->room==WAX||d->room==DELI)&&d->inside.y<=510)msg=d->room==WAX&&p->job?"A  DELIVER THE PRESSING":"A  SHOP";
+    else if(at_console(d))msg="A  STUDIO DESK";
+    else if(talk(d,g->a))msg="A  TALK";
+    if(!msg&&!d->room&&p->job)msg="PRESSING / RECORD STORE NORTH";
+    if(!msg&&!d->room&&p->machine<0)msg="STUDIO / LOWER SIDEWALK EAST";
+    if(d->room>=PLAZA)msg=tour_prompt(g);
+    else if(!msg&&p->bike&&!d->room)msg="START / MAP   VENUE CIRCUIT";
+    if(msg&&!g->notice){int w=(int)strlen(msg)*12+40;fill(512-w/2,695,w,42,INK,240);print_at(532-w/2,708,2,GOLD,"%s",msg);}
+}
+#include "venue.inc"
+#include "match.inc"
+void game_draw(SDL_Renderer *r,Game *g){
+    active=g;rr=r;SDL_SetRenderDrawColor(rr,14,10,24,255);SDL_RenderClear(rr);
+    style_update(&g->p);
+    if(g->page==FIGHT||g->page==RESULT){arena(g);active=NULL;return;}
+    if(g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
+    else if(g->page==TITLE)title(g);
+    else{street_scene(r,g->a,g->d,true);fill(0,0,1024,768,INK,155);}
+    switch(g->page){
+    case TOUR:case MEET:case FINALE:tour_ui(g);break;
+    case PACK:case LIBRARY:case MARKET:case SHOP:case LEARN:case CHANGE:case PROFILE:case JOB:panels(g);break;
+    case NAME:case LOOK:case RIVAL:editor(g);break;
+    case CREDITS:case SETTINGS:case REPLACE:setup_screen(g);break;
+    case WORDS:
+        if(g->line==4){
+            char msg[160];snprintf(msg,sizeof msg,"%s takes the %s. %s against your %s. Ready for the first round?",g->p.rival,rigs[g->p.enemy].name,rigs[g->p.enemy].type,rigs[g->p.machine].type);
+            dialogue(lines[4][0],msg);
+        }else dialogue(lines[g->line][0],lines[g->line][1]);
+        break;
+    case DESK:case CONFIRM:desk(g);break;
+    default:break;
+    }
+    if(g->notice){int w=(int)strlen(g->toast)*12+38;fill(512-w/2,645,w,45,INK,251);print_at(531-w/2,661,2,GOLD,"%s",g->toast);}
+    active=NULL;
+}

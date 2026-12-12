@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-3.0-only
+BUILD ?= build
+ZIG ?= zig
+VERSION := $(shell cat VERSION)
+COMMON = -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc -D_POSIX_C_SOURCE=200809L -DFW_VERSION='"$(VERSION)"'
+SOURCES = src/main.c src/world.c src/art.c src/sound.c src/district.c src/menu.c src/act.c src/walkthrough.c src/duel.c src/round.c src/systems.c src/tour.c
+HEADERS = src/traffic.inc src/venue.inc  src/skin.inc  src/panels.inc  src/duel.h src/match.inc  src/act.h src/paint.inc src/rigs.inc  src/world.h src/art.h src/sound.h src/district.h src/menu.h
+PNG_PREFIX ?= $(shell sdl2-config --prefix)
+HOSTFLAGS = -DHOST_PNG -I$(PNG_PREFIX)/include $(shell sdl2-config --cflags)
+HOSTLIBS = -L$(PNG_PREFIX)/lib -lpng $(shell sdl2-config --libs)
+.PHONY: host brick test package
+host: $(BUILD)/flipwars-host
+brick: $(BUILD)/flipwars
+$(BUILD):
+	mkdir -p "$@"
+$(BUILD)/flipwars-host: $(SOURCES) $(HEADERS) VERSION Makefile | $(BUILD)
+	$(CC) $(COMMON) -O2 $(HOSTFLAGS) $(SOURCES) $(HOSTLIBS) -lm -o "$@"
+$(BUILD)/flipwars: $(SOURCES) $(HEADERS) VERSION Makefile | $(BUILD)
+	test -f "$(SDK)/SDL2/SDL.h" && test -f "$(SDK)/libSDL2.so"
+	"$(ZIG)" cc -target aarch64-linux-gnu.2.31 -mcpu=cortex_a53 -O2 -s $(COMMON) -I"$(SDK)/SDL2" -I"$(SDK)" $(SOURCES) "$(SDK)/libSDL2.so" -lm -o "$@"
+$(BUILD)/world-test: tests/world_test.c src/world.c src/world.h | $(BUILD)
+	$(CC) $(COMMON) -O2 tests/world_test.c src/world.c -o "$@"
+$(BUILD)/district-test: tests/district_test.c src/district.c src/menu.c src/world.c $(HEADERS) | $(BUILD)
+	$(CC) $(COMMON) -O2 tests/district_test.c src/district.c src/menu.c src/world.c -o "$@"
+$(BUILD)/block-test: tests/block_test.c src/district.c src/world.c $(HEADERS) | $(BUILD)
+	$(CC) $(COMMON) -O2 tests/block_test.c src/district.c src/world.c -o "$@"
+$(BUILD)/duel-test: tests/duel_test.c src/duel.c $(HEADERS) | $(BUILD)
+	$(CC) $(COMMON) -O2 tests/duel_test.c src/duel.c $(HOSTFLAGS) -o "$@"
+$(BUILD)/traffic-test: tests/traffic_test.c src/district.c src/world.c $(HEADERS) | $(BUILD)
+	$(CC) $(COMMON) -O2 tests/traffic_test.c src/district.c src/world.c -o "$@"
+test: host $(BUILD)/traffic-test $(BUILD)/duel-test $(BUILD)/world-test $(BUILD)/district-test $(BUILD)/block-test
+	"$(BUILD)/duel-test"
+	"$(BUILD)/traffic-test"
+	"$(BUILD)/block-test"
+	"$(BUILD)/district-test"
+	python3 tests/run.py "$(BUILD)"
+package: test brick
+	python3 tools/package.py "$(BUILD)"
+	python3 -B tests/update.py "$(BUILD)/FLIP-WARS-$(VERSION).zip"
