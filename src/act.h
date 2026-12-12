@@ -4,8 +4,16 @@
 #include "art.h"
 #include "sound.h"
 #include "duel.h"
-enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,REPLACE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET};
+enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,REPLACE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER};
 enum {HOME=3,WAX=4,PLAZA,CLUB};
+enum {CITY_W=2560,CITY_TOP=460,CITY_BOTTOM=1480,ROUTE_Y=656};
+enum {CLEAN_CUT=1<<9, CONTRACT=1<<10, REACHED=1<<12, FOUND=1<<21};
+int detour(int n);
+int city_lot(int n,int slot);
+int city_door(int n);
+int footbridge(int n,int i);
+bool city_ground(int n,int x,int y);
+
 typedef struct {
     char area[20],name[20],boss[20],genre[20],medal[16],local[16],story[158];
     int district,level,rig,track,prize;
@@ -26,6 +34,8 @@ typedef struct {
 } Career;
 typedef struct {
     Career p;
+    Actor mentor;
+    bool new_medal;
     int page,row,sub,tick,line,next,clock,notice,hold;
     bool saved,legacy,silent,quiet,dry,muted;
     int speed,selected,from,fast,spin;
@@ -38,9 +48,12 @@ typedef struct {
     District *d;
     Sound *audio;
 } Game;
+void arrive(Game *g,int n,int x,int y);
+void advice(Game *g);
 extern Machine rigs[16];
 extern int rigcount;
 extern char lines[64][2][192];
+void new_story(Game *g);
 bool game_open(Game *g,Actor *a,District *d,const Map *m,Sound *s,const char *path,bool legacy);
 bool game_tick(Game *g,unsigned key,unsigned held);
 int entrance(Game *g);

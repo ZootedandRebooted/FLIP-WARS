@@ -78,6 +78,7 @@ bool interact(Game *g,unsigned k){
     }
     if(!(k&PLAY))return false;
     if(d->room>=PLAZA)return true;
+    if(d->room==STUDIO&&p->won&&d->inside.y<460){advice(g);return true;}
     if(d->room==STUDIO&&p->machine>=0&&!p->won&&!entrance(g)){page(g,READY);return true;}
     if(d->room==HOME&&d->inside.y<460&&p->machine>=0&&p->bag[2]){
         p->bag[2]--;int pay=p->bag[3]?155:85;p->cash+=pay;p->rep+=2;p->sales++;

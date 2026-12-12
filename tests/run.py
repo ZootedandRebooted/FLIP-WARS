@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
         if mode=='--verify':
             assert 'automated=PASS' in r.stdout
             assert re.search(r"collision_count=[1-9]\d* blocked_y=\d+",r.stdout)
-            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['street','pan','turn','walk','exchange','menu','tracks','studio','bodega','night','options','title','style','home','desk','desk-ep','mpc','ep','records','home-rig','riding','bike-bag','battle','clothes','circuit','crowd','court','porch','champion'])
+            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['street','pan','turn','walk','exchange','menu','tracks','studio','bodega','night','options','title','name','new-menu','style','home','outside','mentor','escort','shop','call','desk','desk-ep','mpc','ep','records','home-rig','riding','bike-bag','challenge','battle','track-choice','action','report','knockout','victory','battle-gear','clothes','route','bank','rail-yard','lantern','park','quay','east','neon','circuit','crowd','court','porch','champion'])
             pos=re.search(r'save=1 (x=\d+ y=\d+)',r.stdout).group(1)
             assert 'scripted_hat_mask=15 scripted_actions=496' in r.stdout
             assert (root/'qa/street.bmp').read_bytes()!=(root/'qa/pan.bmp').read_bytes()

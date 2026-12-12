@@ -53,7 +53,7 @@ int main(void){
         menu=(Menu){.active=true,.row=i};
         decide(&menu,PLAY,&d,&a);if(menu.choice)decide(&menu,UP,&d,&a);
         int r=decide(&menu,PLAY,&d,&a);assert(!menu.active);
-        assert(r==(i==SLOT?WRITE_SLOT:i==RESTORE?READ_SLOT:LEAVE));
+        assert(r==(i==SLOT?WRITE_SLOT:i==RESTORE?READ_SLOT:i==NEW_STORY?BEGIN_STORY:LEAVE));
     }
     assert(decide(&menu,PLAY,&d,&a)==NOTHING);
     for(int i=DELI;i<=STUDIO;i++){

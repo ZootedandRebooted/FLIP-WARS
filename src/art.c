@@ -345,7 +345,7 @@ static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool w
     for(int i=0;i<total;i++){
         int n=layers[i].id;
         switch(layers[i].kind){
-        case 0:if(active&&active->page!=EXPLORE&&active->page!=WORDS)break;hero(r,a,vx(a,a->x),vy(a,a->y),55+(a->y-448)*57/392);break;
+        case 0:if(active&&active->page!=EXPLORE&&active->page!=WORDS&&active->page!=APPROACH&&active->page!=INVITE&&active->page!=ESCORT)break;hero(r,a,vx(a,a->x),vy(a,a->y),55+(a->y-448)*57/392);break;
         case 1:pedestrian(r,a,&d->people[n],d->tick);break;
         case 2:vehicle(r,a,&d->fleet[n],d->tick,d->night);break;
         case 3:{
@@ -394,13 +394,13 @@ static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool w
 static void pointer(int x,int y,Color c){
     for(int j=-8;j<=8;j++)rect(x,y+j,10-abs(j),1,c);
 }
-static const char *titles[]={"PRODUCER","TRACKS","BAG","MAP","SAVE","LOAD","OPTIONS","QUIT GAME"};
+static const char *titles[]={"PRODUCER","TRACKS","BAG","MAP","SAVE","LOAD","OPTIONS","NEW GAME","QUIT GAME"};
 static void icon(int x,int y,int n,Color c){
     const Uint8 marks[][9]={
         {28,62,62,28,0,62,127,127,65},{3,31,31,17,17,23,119,112,0},
         {28,34,127,65,127,73,65,127,0},{17,59,109,73,73,73,91,110,68},
         {126,83,83,67,127,65,93,65,127},{28,34,65,72,76,65,34,28,0},
-        {34,28,127,99,99,127,28,34,0},{62,34,32,47,47,32,34,62,0}};
+        {34,28,127,99,99,127,28,34,0},{8,8,8,127,8,8,8,0,0},{62,34,32,47,47,32,34,62,0}};
     for(int j=0;j<9;j++)for(int i=0;i<7;i++)if(marks[n][j]&(64>>i))rect(x+i*3,y+j*3,3,3,c);
 }
 static void window_frame(int x,int y,int width,int height){
@@ -419,9 +419,9 @@ static SDL_Texture *make_menu(SDL_Renderer *r,const Hud *ui,int location){
     for(int i=0;i<5;i++)rect(845+i*9,62-(i%3+1)*9,5,(i%3+1)*9,0x5be4e9);
     for(int i=0;i<MENU_SIZE;i++){
         bool selected=i==m->row;
-        int y=91+51*i;
+        int y=88+46*i;
         if(selected){
-            panel(638,y,280,46,GOLD);
+            panel(638,y,280,43,GOLD);
             pointer(650,y+23,INK);
         }
         icon(678,y+10,i,selected?INK:0x76dfde);
@@ -458,8 +458,11 @@ static SDL_Texture *make_menu(SDL_Renderer *r,const Hud *ui,int location){
             }
             text(75,366,"LEFT / RIGHT TO CHANGE",2,GOLD);break;
         default:
-            text(75,229,m->row==SLOT?(active?"SAVE YOUR STORY":"SAVE YOUR POSITION"):m->row==RESTORE?"LOAD LAST SAVE":"EXIT TO PORTS",3,PAPER);
-            if(m->row!=SLOT)text(75,279,"UNSAVED MOVES WILL BE LOST",2,0xf8a689);
+            text(75,229,m->row==SLOT?(active?"SAVE YOUR STORY":"SAVE YOUR POSITION"):m->row==RESTORE?"LOAD LAST SAVE":m->row==NEW_STORY?"START NEW GAME?":"EXIT TO PORTS",3,PAPER);
+            if(m->row==NEW_STORY){
+                text(75,267,"UNSAVED PROGRESS WILL BE LOST",2,0xf8a689);
+                text(75,297,"OLD SAVE STAYS UNTIL YOU SAVE",2,0x87e5df);
+            }else if(m->row!=SLOT)text(75,279,"UNSAVED MOVES WILL BE LOST",2,0xf8a689);
             else text(75,279,active?"OVERWRITES YOUR STORY SLOT":location?"SAVES AT THE ENTRANCE":"OVERWRITES THE CURRENT SLOT",2,0x87e5df);
             pointer(m->choice?288:89,355,GOLD);
             text(121,345,"YES",3,PAPER);text(320,345,"NO",3,PAPER);
@@ -516,8 +519,8 @@ int draw_scene(SDL_Renderer *r,const Actor *a,const Hud *ui,const District *d){
     }
     if(ui->menu.active){
         const Menu *m=&ui->menu;
-        int code=m->row+8*m->detail+16*m->choice+32*m->quiet+64*m->no_weather+
-                 128*ui->music+256*ui->pad+512*d->room;
+        int code=m->row+16*m->detail+32*m->choice+64*m->quiet+128*m->no_weather+
+                 256*ui->music+512*ui->pad+1024*d->room+8192*(active!=NULL);
         if(!menu_panel||menu_code!=code){
             if(menu_panel)SDL_DestroyTexture(menu_panel);
             menu_panel=make_menu(r,ui,d->room);menu_code=code;

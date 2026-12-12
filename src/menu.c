@@ -23,7 +23,7 @@ int decide(Menu *m,unsigned pressed,const District *d,const Actor *a){
     if(!m->detail){
         if(pressed&UP)m->row=(m->row+MENU_SIZE-1)%MENU_SIZE;
         if(pressed&DOWN)m->row=(m->row+1)%MENU_SIZE;
-        if(pressed&PLAY){m->detail=true;m->choice=m->row==QUIT||m->row==RESTORE?1:0;}
+        if(pressed&PLAY){m->detail=true;m->choice=m->row==QUIT||m->row==NEW_STORY||m->row==RESTORE?1:0;}
         return NOTHING;
     }
     bool arrow=pressed&(UP|DOWN|LEFT|RIGHT);
@@ -33,13 +33,13 @@ int decide(Menu *m,unsigned pressed,const District *d,const Actor *a){
             if(m->choice)m->no_weather=!m->no_weather;else m->quiet=!m->quiet;
         }
     }else if(m->row==TRACKS&&(pressed&PLAY))return TOGGLE;
-    else if(m->row==QUIT||m->row==SLOT||m->row==RESTORE){
+    else if(m->row==NEW_STORY||m->row==QUIT||m->row==SLOT||m->row==RESTORE){
         if(arrow)m->choice^=1;
         if(pressed&PLAY){
             m->detail=false;
             if(m->choice)return NOTHING;
             m->active=false;
-            return m->row==SLOT?WRITE_SLOT:m->row==RESTORE?READ_SLOT:LEAVE;
+            return m->row==NEW_STORY?BEGIN_STORY:m->row==SLOT?WRITE_SLOT:m->row==RESTORE?READ_SLOT:LEAVE;
         }
     }
     return NOTHING;

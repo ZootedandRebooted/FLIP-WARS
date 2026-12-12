@@ -3,6 +3,7 @@
 #define DUEL_H
 #include <stdbool.h>
 enum {MAX_TRACKS=32};
+enum {COMMAND,TRACK_LIST,BATTLE_BAG,BATTLE_GEAR,PERFORMING,FACE_OFF,REPORT,FADE_OUT,RETREAT_CHECK};
 typedef struct {char name[20];int type,power,accuracy,limit,crit,kind,effect,chance,level,visual,clip,priority,field;} Track;
 typedef struct {
     char name[21];int rig,level,hp,max,style,presence,creative,calm,tempo;
@@ -12,7 +13,8 @@ typedef struct {
     Producer side[2];unsigned rng;
     int kind,id,mode,pos,turn,second,pending,actor,clip,timer,damage,result;
     bool critical,miss,official;
-    char message[144];
+    int duration,last_slot,gear_choice,spent,before[2],start_xp;
+    char message[192],announce[96];
 } Duel;
 extern Track tracks[MAX_TRACKS];
 extern int track_count;

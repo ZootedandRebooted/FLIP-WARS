@@ -1,26 +1,43 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc2 · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc4 · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
 FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on the handheld. It needs no account, extra music program or firmware change.
 
-[Download the Brick Pro build](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc2) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
+[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc4) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
 
 | Crossroads | First rival battle |
 |---|---|
 | ![The street at sunset](docs/title.png) | ![The MPC Sample and EP-133 face off](docs/mpc.png) |
+| **At the shop** | **East bridge** |
+| ![Meeting Miss Vee](docs/shop.png) | ![Riding to Switch End](docs/east.png) |
 | **Full Court** | **The Stoop** |
 | ![The crowd on the basketball court](docs/court.png) | ![The championship on the porch](docs/porch.png) |
 
 ## First session
 
-1. Choose **New Game**. Use the D-pad and A to enter your producer name. Press Start to accept. Choose your appearance, pick a rival look and name your rival.
-2. Walk down to the apartment door and press A. Follow the lower sidewalk right to the east studio. Talk to Miss Vee. Browse the three machines and press A twice to choose.
-3. Your rival chooses the type that beats yours. All three attack types are already in your first set. Choose **Tracks** and play the counter below. Watch the remaining plays and Hype meters.
-4. After winning, leave the studio by the lower exit. Follow the avenue north under the train. Deliver the test pressing to June at the record counter.
-5. Outside, open **Start → Bag → Dirt Bike**. Repeat to get off. Hold B while riding sideways for a wheelie. **Start → Map** opens the circuit. In each plaza walk north and press A. Take the center aisle through the crowd and challenge the resident, then the headliner.
+1. Choose **Start New Game** or use **Start → New Game → Yes** during exploration. This opens at home. Walk down through the doorway and go right on the sidewalk. Miss Vee hears your beat, stops you and leads you to The Sound Factory. Press A to advance her dialogue.
+2. In the shop, use the D-pad and A to enter your producer name. Press Start to accept. Choose your appearance, your rival's look and a starter machine. A confirms, B backs up. Name your rival or keep Kilo with Start.
+3. Your rival chooses the type that beats yours. Open **Tracks** for power, accuracy, plays and matchup. Pick a track with A, follow the performance and press A for the response. **Inventory** restores Hype with Juice. **Gear** swaps owned machines for a turn. **Retreat** requires confirmation and is unavailable at official shows.
+4. After the first win, go down and press A to leave the studio. Head north under the train. Press A to enter Needle Drop and bring the pressing to June at the counter.
+5. Go outside and head east under the train to Route 01. Walk or select **Start → Bag → Dirt Bike** to ride. Repeat to dismount. Hold B for a wheelie while riding sideways. Club doors dismount automatically.
+6. The gold mark on the local map shows the club. Enter with A. Approach the resident in the center aisle, win the set, then move up to the headliner. Read the clue and Vee's message. Walk down and press A at the exit. Each medallion opens the east crossing to the next city. **Start → Map** returns to visited stops.
+
+| Stop | Venue | What to look for |
+|---|---|---|
+| Rail Yard | Crown Room | The glowing crown above the central entrance |
+| Switch End | Low Line | The station clock, then a detour across both footbridges |
+| Lantern Row | Second Spin | Red lanterns, the rival's offer and a vinyl sign |
+| Prism Hill | Afterimage | Take the south bank around the barricade to the theater |
+| Salt Quay | Wave Deck | Search the southeast crates for the ferry song |
+| Court Park | Full Court | The western hoop and a recording from the court |
+| Cinder Point | Kiln | Play Soot at the boombox on the south bank |
+| Neon Ward | Grand Arc | Collect Vee's letter from the southwest mailbox |
+| Crossroads | The Stoop | Take the east bridge home and press A by the steps |
+
+The blue mailboxes carry messages from Miss Vee. Each south bank also has a street set and crates with two samples and cash. At home, the studio console lets you consult Vee again.
 
 | Your starter | Type | Rival | Try this move |
 |---|---|---|---|
@@ -53,7 +70,7 @@ These affinities belong to the game. Fire beats Earth, Earth beats Water, and Wa
 The handheld build runs on a Knulli TrimUI Brick Pro. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. From its extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc2.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc4.zip
 ```
 
 The same command on the handheld uses `/userdata` as the destination. Refresh the games list if the entry has not appeared, then open **Ports → FLIP WARS**. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.

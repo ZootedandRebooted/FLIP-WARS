@@ -24,7 +24,7 @@ Use ASCII text, one record per line. The pipe character separates fields. Most n
 | types.tbl | Type name, then one multiplier per defending type in tenths. Row = attacking type. 20 doubles damage, 5 halves it, 0 is immunity. |
 | tracks.tbl | Name, then type, power, accuracy, uses, critical chance, category, effect, effect chance, required level, animation, phrase ID, priority and field ability |
 | phrases.tbl | BPM from 65 through 150, root note, eight semitone offsets. Use a unique tempo and root pair per track. |
-| opening.tbl | Speaker, dialogue. The order maps to story events in src/act.c and src/venue.inc. |
+| opening.tbl | Speaker, dialogue. Keep all 62 rows in order. See src/act.c, src/route.inc and src/venue.inc. The first 13 rows handle setup and ending. Residents, rivals, finalists and mentor calls follow, then local conversations and quests. |
 | items.tbl | Item, price, description. Effects use fixed IDs. |
 | shops.tbl | Counter name, four item IDs. Keep the order bodega, record store, clothing counter. |
 | equipment.tbl | Tier name, cost. Keep six rows including stock. |
@@ -35,6 +35,8 @@ Use ASCII text, one record per line. The pipe character separates fields. Most n
 The first three machine IDs are the starters. The exchange reads up to 16 machines. Art cycles through the three hardware designs unless you add a drawing. Types support up to eight rows. Use attack category 0 for style, 1 for creativity and 2 for support. Effects 0 through 7 mean plain, recover, boost, slow, echo, stun, charge and drain. Field effect 0 disables outdoor use. Values 1 through 7 mean lighting, home travel, cache, street travel, cache, studio travel and cache. Each requires one fewer medallion than its ID. Use the corresponding track slot as the phrase ID for regression compatibility.
 
 Track IDs 0–3 are starters, 4–9 unlock with levels, 10–17 belong to the venues, 18 and 19 are special encounters. Up to 32 tracks can be defined. Assign additional tracks to rewards if players should earn them. Venue IDs 0–7 are the eight medallions and 8 is the championship. Extending the number of venues or adding a new effect requires C changes.
+
+The 1448 × 1086 cities.png sheet uses four columns and three rows. The 1247 × 1261 objects.png sheet uses four columns and four rows. The indigo background is keyed at load. The 1448 × 1086 shop.png backs the first meeting. Edit src/route.inc and src/city.inc together when relocating objects.
 
 Player sheets use the dimensions checked by `game_art`. A pair of optional 1254 × 1254 PNGs called `owner.png` and `owner-perform.png` in the local save directory enables X in the appearance editor. Match the walking and performance templates. Keep personal files out of shared builds. The bike uses a shared sheet. The four turn columns in `turns.png` follow the paths in `src/traffic.inc`. The renderer samples one of four orientations per model.
 

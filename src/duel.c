@@ -61,12 +61,13 @@ int damage_roll(Producer *a,Producer *b,Track *t,bool critical,int variance){
 }
 int perform(Duel *d,int who,int slot){
     Producer *a=d->side+who,*b=d->side+1-who;
-    d->actor=who;d->critical=d->miss=false;d->clip=-1;d->damage=0;
-    if(a->echo>0){a->echo--;a->hp-=a->max/10;if(a->hp<=0){a->hp=0;snprintf(d->message,144,"Echo knocked out %s!",a->name);return 1;}}
-    if(a->stun){a->stun--;snprintf(d->message,144,"%s lost the beat this turn.",a->name);return 1;}
+    d->actor=who;d->critical=d->miss=false;d->clip=-1;d->damage=d->spent=0;
+    if(a->echo>0){a->echo--;a->hp-=a->max/10;if(a->hp<=0){a->hp=0;snprintf(d->message,sizeof d->message,"Echo knocked out %s!",a->name);return 1;}}
+    if(a->stun){a->stun--;snprintf(d->message,sizeof d->message,"%s lost the beat this turn.",a->name);return 1;}
     if(slot==4){
+        d->spent=1;
         a->hp+=a->max/2;if(a->hp>a->max)a->hp=a->max;
-        snprintf(d->message,144,"%s used a juice. Hype restored!",a->name);return 1;
+        snprintf(d->message,sizeof d->message,"%s used a juice. Hype restored!",a->name);return 1;
     }
     bool charged=a->charge>=0;
     if(charged){slot=a->charge;a->charge=-1;}
@@ -74,9 +75,9 @@ int perform(Duel *d,int who,int slot){
     if(!charged&&a->left[slot]<=0)return 0;
     if(!charged)a->left[slot]--;
     d->clip=id;
-    if(!charged&&t->effect==6){a->charge=slot;snprintf(d->message,144,"%s is building %s for next turn.",a->name,t->name);return 1;}
+    if(!charged&&t->effect==6){a->charge=slot;snprintf(d->message,sizeof d->message,"%s is building %s for next turn.",a->name,t->name);return 1;}
     if(a->slow)a->slow--;
-    if(roll(d,100)>=(unsigned)t->accuracy){d->miss=true;snprintf(d->message,144,"%s / %s missed!",a->name,t->name);return 1;}
+    if(roll(d,100)>=(unsigned)t->accuracy){d->miss=true;snprintf(d->message,sizeof d->message,"%s / %s missed!",a->name,t->name);return 1;}
     d->critical=t->power&&roll(d,100)<(unsigned)t->crit;
     d->damage=damage_roll(a,b,t,d->critical,85+(int)roll(d,16));
     if(a->boost)a->boost--;
@@ -94,6 +95,8 @@ int perform(Duel *d,int who,int slot){
         }
     }
     const char *eff=!t->power?"":!factor?" Immune.":factor>10?" Super effective!":factor<10?" Not very effective.":"";
-    snprintf(d->message,144,"%s / %s.%s%s%s%s",a->name,t->name,d->critical?" Critical hit!":"",eff,extra,!b->hp?" Knockout!":"");
+    if(d->damage){
+        snprintf(d->message,sizeof d->message,"%s lost %d Hype.%s%s%s",b->name,d->damage,d->critical?" Critical hit!":"",eff,extra);
+    }else snprintf(d->message,sizeof d->message,"%s%s",a->name,extra[0]?extra:!factor?" found no opening. Immune!":" could not land the effect.");
     return 1;
 }

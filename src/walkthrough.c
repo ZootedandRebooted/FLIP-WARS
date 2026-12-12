@@ -2,56 +2,113 @@
 #include "act.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #define CHECK(x) do{if(!(x)){printf("campaign failure line %d page %d\n",__LINE__,g.page);return false;}}while(0)
 #define TAP(x) CHECK(!game_tick(&g,x,x))
 #define SHOT(x) do {game_draw(r,&g);CHECK(cap(r,data,x ".bmp"));}while(0)
+// Pick the most effective playable track with controller inputs only.
+static bool play_set(Game *game){
+    Game g=*game;
+    for(int j=0;j<150&&g.page==FIGHT;j++){
+        Duel *b=&g.match;
+        if(!b->mode){TAP(PLAY);}
+        if(b->mode==1){
+            int best=-1,slot=0;
+            for(int z=0;z<4;z++){
+                Track *t=tracks+b->side[0].moves[z];
+                int weight=damage_roll(b->side,b->side+1,t,false,92)*t->accuracy;
+                if(b->side[0].left[z]&&weight>best){slot=z;best=weight;}
+            }
+            if((slot^b->pos)&1){TAP(RIGHT);}if((slot^b->pos)&2){TAP(DOWN);}
+        }
+        TAP(PLAY);
+    }
+    CHECK(g.page==RESULT);TAP(PLAY);
+    *game=g;return true;
+}
+#define HORIZONTAL(target) do{int to=(target);for(int count=0;count<660&&abs(d.inside.x-to)>6;count++){TAP(d.inside.x<to?RIGHT:LEFT);} CHECK(abs(d.inside.x-to)<=6);}while(0)
+#define VERTICAL(target) do{int to=(target);for(int count=0;count<330&&abs(d.inside.y-to)>6;count++){TAP(d.inside.y<to?DOWN:UP);} CHECK(abs(d.inside.y-to)<=6);}while(0)
 bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*cap)(SDL_Renderer*,const char*,const char*)){
     Game g={0};District d;Actor a;spawn(&a,m);
     CHECK(open_district(&d,"content/people.tbl"));
     CHECK(game_open(&g,&a,&d,m,s,data,false));g.row=0;
     TAP(0);SHOT("title");TAP(PLAY);if(g.page==REPLACE){TAP(PLAY);}
-    CHECK(g.page==NAME);TAP(PLAY);TAP(RIGHT);TAP(RIGHT);TAP(PLAY);TAP(RIGHT);TAP(RIGHT);TAP(PLAY);TAP(EXIT);SHOT("style");
-    if(owner_available()){TAP(SAVE);CHECK(g.p.outfit[0]==4);SHOT("local-look");TAP(RIGHT);TAP(LEFT);CHECK(g.p.outfit[0]==0);}
-    TAP(PLAY);
-    CHECK(g.page==RIVAL);TAP(PLAY);TAP(RIGHT);TAP(PLAY);TAP(EXIT);CHECK(!strcmp(g.p.rival,"AB"));
-    TAP(PLAY);TAP(PLAY);TAP(PLAY);CHECK(d.room==HOME&&g.page==EXPLORE);
-    SHOT("home");
-    for(int j=0;j<35;j++){TAP(DOWN);}
-    TAP(PLAY);CHECK(d.room==STREET);
-    for(int j=0;j<10;j++){TAP(DOWN);}
-    for(int j=0;j<47;j++){TAP(RIGHT);}
-    CHECK(entrance(&g)==STUDIO);TAP(PLAY);TAP(PLAY);CHECK(g.page==DESK);SHOT("desk");
+    CHECK(g.page==EXPLORE&&d.room==HOME&&!g.p.name[0]&&g.p.machine==-1);SHOT("home");
+    for(int j=0;j<57&&d.room==HOME;j++){TAP(DOWN);}
+    CHECK(d.room==STREET);SHOT("outside");
+    for(int j=0;j<98&&g.page==EXPLORE;j++){TAP(RIGHT);}
+    CHECK(g.page==APPROACH);
+    for(int j=0;j<95&&g.page==APPROACH;j++){TAP(0);}
+    CHECK(g.page==INVITE);SHOT("mentor");TAP(PLAY);TAP(PLAY);CHECK(g.page==ESCORT);
+    for(int j=0;j<20;j++){TAP(0);}SHOT("escort");
+    for(int j=0;j<120&&g.page==ESCORT;j++){TAP(0);}
+    CHECK(d.room==STUDIO&&g.page==WORDS&&!g.p.name[0]);SHOT("shop");TAP(PLAY);
+    CHECK(g.page==NAME);SHOT("name");TAP(PLAY);TAP(RIGHT);TAP(RIGHT);TAP(PLAY);TAP(RIGHT);TAP(RIGHT);TAP(PLAY);TAP(EXIT);SHOT("style");
+    if(owner_available()){TAP(SAVE);CHECK(g.p.outfit[0]==4);TAP(RIGHT);}
+    else{TAP(LEFT);}
+    TAP(PLAY);CHECK(g.page==DESK);SHOT("desk");
     Game at_desk=g;
     for(int i=0;i<3;i++){
         g=at_desk;
         for(int j=0;j<i;j++){TAP(RIGHT);}
         TAP(PLAY);TAP(PLAY);
+        TAP(PLAY);CHECK(g.page==RIVAL);TAP(EXIT);
         CHECK(g.p.machine==i&&matrix[rigs[g.p.enemy].stat[5]][rigs[i].stat[5]]>10);
         TAP(PLAY);TAP(0);CHECK(g.page==FIGHT&&g.match.side[0].rig==i&&g.match.side[1].rig==g.p.enemy);
+        CHECK(g.match.mode==FACE_OFF);TAP(PLAY);
         if(i==0){SHOT("mpc");}
         if(i==2){SHOT("ep");}
     }
     printf("PASS all three starter matchups and rival type advantage\n");
     g=at_desk;TAP(RIGHT);TAP(RIGHT);SHOT("desk-ep");TAP(PLAY);TAP(RUN);TAP(LEFT);TAP(PLAY);TAP(PLAY);
-    CHECK(g.p.machine==1&&g.p.enemy==0);
+    CHECK(g.p.machine==1&&g.p.enemy==0);TAP(PLAY);
+    CHECK(g.page==RIVAL);TAP(PLAY);TAP(RIGHT);TAP(PLAY);TAP(EXIT);CHECK(!strcmp(g.p.rival,"AB"));
     TAP(PLAY);CHECK(g.page==READY);
-    TAP(0);CHECK(g.page==FIGHT);SHOT("battle");TAP(PLAY);SHOT("track-choice");
+    TAP(0);CHECK(g.page==FIGHT&&g.match.mode==FACE_OFF);
+    for(int i=0;i<26;i++){TAP(0);}SHOT("challenge");
+    TAP(PLAY);CHECK(g.match.mode==COMMAND);SHOT("battle");
+    TAP(PLAY);TAP(DOWN);CHECK(g.match.mode==TRACK_LIST&&g.match.pos==2);SHOT("track-choice");
+    TAP(PLAY);CHECK(g.match.mode==PERFORMING&&g.match.actor==0);
+    for(int j=0;j<37;j++){TAP(0);}
+    CHECK(g.match.side[1].shown>=g.match.side[1].hp);SHOT("action");
+    for(int j=0;j<110;j++){TAP(0);}
+    CHECK(g.match.mode==REPORT&&g.match.actor==0&&g.match.turn==1);SHOT("report");
+    TAP(PLAY);CHECK(g.match.mode==PERFORMING&&g.match.actor==1);TAP(PLAY);TAP(PLAY);
+    CHECK(g.match.mode==COMMAND&&g.match.turn==1);
+    TAP(PLAY);CHECK(g.match.mode==TRACK_LIST&&g.match.pos==2);
     for(int n=0;n<100&&g.page==FIGHT;n++){
-        if(g.match.mode==1)g.match.pos=2;
+        if(g.match.mode==TRACK_LIST)g.match.pos=2;
+        if(g.match.mode==FADE_OUT){for(int j=0;j<19;j++){TAP(0);}SHOT("knockout");}
         TAP(PLAY);
     }
     CHECK(s->length>0&&s->phrase);
     int peak=0;for(int j=0;j<s->length;j++)if(s->phrase[j]>peak)peak=s->phrase[j];
     CHECK(peak>1000);printf("PASS battle phrase peak %d\n",peak);
-    CHECK(g.page==RESULT&&g.match.result==1&&g.p.level==2);SHOT("victory");
+    CHECK(g.page==RESULT&&g.match.result==1&&g.p.level==2);for(int j=0;j<68;j++){TAP(0);}SHOT("victory");
     printf("PASS rival battle and level up in %d turns\n",g.match.turn);
-    challenge(&g,1,2,"CHAMP",2,0,true);g.match.pos=3;TAP(PLAY);
+    TAP(PLAY);CHECK(g.page==WORDS&&g.line==5);
+    TAP(PLAY);CHECK(g.page==EXPLORE);for(int j=0;j<50;j++){TAP(DOWN);}
+    TAP(PLAY);CHECK(d.room==STREET);
+    for(int j=0;j<1800&&a.y>501;j++){TAP(UP);}
+    CHECK(entrance(&g)==WAX);TAP(PLAY);CHECK(d.room==WAX);
+    printf("PASS studio to record store via the street\n");
+    challenge(&g,1,2,"CHAMP",2,0,true);TAP(PLAY);g.match.pos=3;TAP(PLAY);
     CHECK(g.page==FIGHT&&g.match.official);
     g.match.pos=0;TAP(PLAY);g.match.pos=2;TAP(PLAY);
     CHECK(g.match.mode==4&&g.match.actor==1);
     challenge(&g,1,1,"CHAMP",2,0,true);
-    TAP(PLAY);g.match.pos=2;TAP(PLAY);
+    TAP(PLAY);TAP(PLAY);g.match.pos=2;TAP(PLAY);
     CHECK(g.match.mode==4&&g.match.actor==0);
+    challenge(&g,0,0,"RIVAL",1,0,false);TAP(PLAY);TAP(DOWN);TAP(RIGHT);TAP(PLAY);
+    CHECK(g.match.mode==RETREAT_CHECK&&g.match.pos==1);TAP(RUN);CHECK(!g.match.turn);
+    int drinks=g.p.juice;TAP(RIGHT);TAP(PLAY);TAP(PLAY);CHECK(!g.match.turn&&g.p.juice==drinks);
+    g.match.side[0].hp=g.match.side[0].shown=7;TAP(RIGHT);TAP(PLAY);TAP(PLAY);
+    CHECK(g.match.side[0].hp>7&&g.p.juice==drinks-1&&g.match.actor==0);g.p.juice=drinks;
+    g.p.machines|=1;challenge(&g,0,0,"RIVAL",1,0,false);TAP(PLAY);TAP(DOWN);TAP(PLAY);TAP(LEFT);
+    CHECK(g.match.gear_choice==0);SHOT("battle-gear");TAP(PLAY);
+    CHECK(g.match.side[0].rig==0&&g.match.turn==1&&g.p.machine==1&&g.match.side[0].hp==33);
+    TAP(PLAY);TAP(PLAY);CHECK(g.match.actor==1);g.p.machines=2;
+    printf("PASS challenger, Hype, results, retained cursor, cancel, Juice and in-battle machine swap\n");
     switch_room(&d,HOME);d.inside.y=533;page(&g,EXPLORE);
     CHECK(store_game(&g));g.p.machine=0;CHECK(resume_game(&g)&&g.p.machine==1&&d.room==HOME);SHOT("home-rig");
     switch_room(&d,WAX);SHOT("records");
@@ -76,10 +133,55 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     g.speed=2;g.audio=NULL;
     TAP(EXIT);TAP(DOWN);TAP(PLAY);CHECK(g.page==TOUR);
     SHOT("circuit");TAP(UP);TAP(UP);TAP(PLAY);CHECK(g.page==TOUR);TAP(DOWN);TAP(DOWN);
+    TAP(PLAY);CHECK(g.page==TOUR);TAP(RUN);
+    for(int j=0;j<65&&d.room==STREET;j++){TAP(RIGHT);}
+    CHECK(d.room==PLAZA&&!g.p.station);
+    for(int j=0;j<126;j++){TAP(RIGHT);}
+    CHECK(d.inside.x==508);SHOT("route");
+    for(int j=0;j<124;j++){TAP(DOWN);}
+    CHECK(d.inside.y>1054);SHOT("bank");TAP(PLAY);CHECK(g.page==WORDS&&g.line==36);TAP(PLAY);
+    for(int j=0;j<193;j++){TAP(RIGHT);}
+    TAP(PLAY);CHECK(g.page==MEET&&g.from==6);TAP(RUN);
+    for(int j=0;j<192;j++){TAP(RIGHT);}
+    int samples=g.p.bag[2];TAP(PLAY);TAP(PLAY);CHECK(g.p.bag[2]==samples+2);
+    for(int j=0;j<124;j++){TAP(UP);}
+    for(int j=0;j<144;j++){TAP(RIGHT);}
+    CHECK(!g.p.station&&d.inside.x>=2555);
+    for(int j=0;j<342;j++){TAP(LEFT);}
+    g.notice=0;
+    printf("PASS first route, locked crossing, mentor, sample cache and street set\n");
     int attempts=0;
     for(int venue=0;venue<=8;venue++){
-        CHECK(g.page==TOUR&&g.row==venue+1);TAP(PLAY);CHECK(d.room==PLAZA);
-        for(int i=0;i<70;i++){TAP(UP);}
+        CHECK(g.page==EXPLORE&&g.p.station==venue);
+        if(venue<8){
+            CHECK(d.room==PLAZA);
+            if(venue==3){
+                HORIZONTAL(footbridge(venue,0));VERTICAL(1150);
+                HORIZONTAL(footbridge(venue,1));VERTICAL(ROUTE_Y);
+            }
+            HORIZONTAL(city_door(venue));
+            CHECK(abs(d.inside.x-city_door(venue))<12);
+            if(!venue){SHOT("rail-yard");}
+            if(venue==2){SHOT("lantern");}
+            if(venue==4){SHOT("quay");}
+            if(venue==5){SHOT("park");}
+            if(venue==7){SHOT("neon");}
+            if(venue==4||venue==6||venue==7){
+                VERTICAL(505);TAP(PLAY);CHECK(g.page==WORDS);TAP(PLAY);
+                VERTICAL(ROUTE_Y);HORIZONTAL(footbridge(venue,venue==7?0:1));VERTICAL(1150);
+                HORIZONTAL(venue==4?2080:venue==6?1280:470);
+                TAP(PLAY);
+                if(venue==6){
+                    CHECK(g.page==MEET);TAP(PLAY);CHECK(g.page==FIGHT);
+                    CHECK(play_set(&g));CHECK(g.page==WORDS&&(g.p.flags&CLEAN_CUT));
+                }else CHECK(g.page==WORDS);
+                TAP(PLAY);while(g.page==LEARN){TAP(RUN);}
+                CHECK(g.page==EXPLORE);
+                HORIZONTAL(footbridge(venue,venue==7?0:1));VERTICAL(ROUTE_Y);
+                HORIZONTAL(city_door(venue));
+            }
+            for(int i=0;i<70;i++){TAP(UP);}
+        }else CHECK(d.room==STREET);
         TAP(PLAY);CHECK(d.room==CLUB);
         if(!venue){SHOT("crowd");}
         if(venue==5){SHOT("court");}
@@ -88,21 +190,8 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
             for(int i=0;i<80;i++){TAP(UP);}
             TAP(PLAY);CHECK(g.page==MEET);TAP(PLAY);CHECK(g.page==FIGHT);
             attempts++;
-            for(int j=0;j<150&&g.page==FIGHT;j++){
-                Duel *b=&g.match;
-                if(!b->mode){TAP(PLAY);}
-                if(b->mode==1){
-                    int best=-1,slot=0;
-                    for(int z=0;z<4;z++){
-                        Track *t=tracks+b->side[0].moves[z];
-                        int weight=damage_roll(b->side,b->side+1,t,false,92)*t->accuracy;
-                        if(b->side[0].left[z]&&weight>best){slot=z;best=weight;}
-                    }
-                    if(slot&1){TAP(RIGHT);}if(slot&2){TAP(DOWN);}
-                }
-                TAP(PLAY);
-            }
-            CHECK(g.page==RESULT);TAP(PLAY);
+            CHECK(play_set(&g));
+            if(g.page==CHAPTER){TAP(PLAY);if(!venue){SHOT("call");}TAP(PLAY);}
             if(g.page==FINALE){SHOT("champion");for(int i=0;i<4;i++){TAP(PLAY);}}
             while(g.page==LEARN){
                 int replace=-1;
@@ -117,25 +206,49 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
         printf("tour %d medals=%d wins=%d level=%d finals=%d\n",venue,g.p.medals,g.p.won,g.p.level,g.p.elite);
         CHECK(venue==8?g.p.champion:g.p.medals==venue+1);
         CHECK(store_game(&g)&&resume_game(&g));
-        TAP(EXIT);TAP(DOWN);TAP(DOWN);TAP(DOWN);TAP(PLAY);CHECK(g.page==TOUR);
+        if(venue<8){
+            for(int i=0;i<126;i++){TAP(DOWN);}
+            TAP(PLAY);CHECK(d.room==PLAZA);
+            for(int i=0;i<32;i++){TAP(DOWN);}
+            if(!(venue%2)){
+                TAP(EXIT);TAP(DOWN);TAP(DOWN);TAP(PLAY);CHECK(g.page==PACK);
+                TAP(PLAY);CHECK(g.p.riding);
+            }
+            if(venue==1){
+                HORIZONTAL(footbridge(venue,0));VERTICAL(1150);
+                HORIZONTAL(footbridge(venue,1));VERTICAL(ROUTE_Y);
+            }
+            for(int j=0;j<650&&g.p.station==venue;j++){TAP(RIGHT);}
+            CHECK(g.p.station==venue+1);
+            if(!venue){SHOT("east");CHECK(g.p.riding&&store_game(&g)&&resume_game(&g)&&g.p.riding);}
+        }else{TAP(EXIT);TAP(DOWN);TAP(DOWN);TAP(DOWN);TAP(PLAY);CHECK(g.page==TOUR);}
     }
     CHECK(g.p.elite==4&&g.p.medals==8&&g.p.resident==255);
+    CHECK((g.p.flags&CONTRACT)&&(g.p.flags&CLEAN_CUT)&&(g.p.flags&(FOUND<<4)));
+    printf("PASS eight connected cities, two detours, ferry reel, Soot, contract and return home\n");
     for(int i=0;i<4;i++){TAP(UP);}
     TAP(PLAY);CHECK(d.room==PLAZA&&g.p.station==4);
-    for(int i=0;i<65;i++){TAP(LEFT);}
+    for(int i=0;i<192;i++){TAP(LEFT);}for(int i=0;i<40;i++){TAP(UP);}
     TAP(PLAY);CHECK(g.page==MEET&&g.from==5);
     TAP(PLAY);CHECK(g.page==FIGHT&&g.match.kind==5);
     CHECK(resume_game(&g)&&g.p.champion&&g.p.medals==8&&g.p.station==8);
     printf("PASS champion save and hidden producer encounter\n");
     int money=g.p.cash,rank=g.p.level,tier=g.p.gear;
-    switch_room(&d,PLAZA);g.p.station=0;d.inside.x=800;d.inside.y=480;
+    arrive(&g,0,2048,480);
     TAP(PLAY);CHECK(g.page==MARKET);TAP(LEFT);SHOT("exchange");TAP(PLAY);
     CHECK(g.p.machine==0&&g.p.cash==money-rigs[0].price&&g.p.gear==tier&&g.p.level==rank);
     CHECK(store_game(&g)&&resume_game(&g));TAP(PLAY);TAP(RIGHT);TAP(PLAY);
     CHECK(g.p.machine==1&&g.p.cash==money-rigs[0].price);
     g.p.station=2;TAP(PLAY);CHECK(g.page==SHOP);TAP(PLAY);TAP(RUN);CHECK(g.p.bag[5]);
-    d.inside.x=176;TAP(PLAY);CHECK(g.page==CHANGE);TAP(LEFT);TAP(PLAY);CHECK(g.p.outfit[0]==1);
+    d.inside.x=512;TAP(PLAY);CHECK(g.page==CHANGE);TAP(LEFT);TAP(PLAY);CHECK(g.p.outfit[0]==1);
     printf("PASS exchange, ownership reload, free re-equip, clothing and barber\n");
+    TAP(EXIT);TAP(UP);TAP(UP);CHECK(g.menu.row==NEW_STORY);SHOT("new-menu");
+    TAP(PLAY);CHECK(g.menu.detail&&g.menu.choice==1);TAP(PLAY);CHECK(g.p.champion&&g.menu.active);
+    TAP(PLAY);TAP(LEFT);TAP(PLAY);CHECK(g.page==EXPLORE&&d.room==HOME&&!g.menu.active&&!g.p.name[0]);
+    CHECK(g.p.level==1&&g.p.machine==-1&&!g.p.bike&&!g.p.medals&&!g.p.won&&!g.p.champion);
+    CHECK(g.page==EXPLORE&&d.room==HOME&&g.p.level==1);
+    CHECK(resume_game(&g)&&g.p.champion&&g.p.medals==8);
+    printf("PASS Start / New Game, cancel, clean journey, apartment and old save preserved\n");
     printf("PASS 8 residents, 8 champions, 3 rival returns, 4 finals and ending / %d bouts\n",attempts);
     return true;
 }

@@ -78,3 +78,19 @@ The hardware path was retested using the Knulli Ports launcher. The gameplay bin
 ### Scope and remaining checks
 
 The campaign uses a route menu between four compact plazas. The barber and clothing counter share a plaza. The bike uses one rider design. Some accessories and poses use simplified overlays. Story events, venue count and item effects have fixed engine hooks. Source-level packs replace data and images. Extended human playtesting of difficulty, appearance combinations, traffic timing and audio on this candidate remains open. Automated movement and battle choices do not demonstrate a full manual playthrough.
+
+## New journey update · 0.7.0-rc3
+
+The title now explicitly says Start New Game. During exploration the Start menu includes a New Game action with No highlighted first. Confirming begins at producer naming with level 1 and no equipment, medallions or inherited wins. A host replay canceled a restart, then started over from the championship, entered the apartment and restored the untouched champion save. A one-time new-game.once request in the local save folder opens the name screen directly on a normal launch. The request leaves both manual save files intact. A later manual save in the fresh story replaces the story slot.
+
+## The trip home · 0.7.0-rc4
+
+New Game starts with a controllable player in the apartment. Miss Vee meets the player outdoors, guides them to the shop, checks in between local shows and appears at the final broadcast. The shop handles naming, appearance, machine selection and the rival. The earlier one-shot launch now opens at home. Manual saves and the previous version stay separate from the test slot.
+
+The circuit connects eight scrolling cities with walkable bridges, two-bank maps and optional fast travel to places already visited. Route-specific obstacles include the night crew's barricades, the ferry singer's missing recording, Soot's mix and a letter from Vee. The story resolves on the original block. The first resident, leader, three rival returns and four finalists have distinct encounters. Four core battle commands, track details, turn reports, in-set machine changes, knockout and reward animations use the same combat rules in the replay. The far booth shows the rear of the machine.
+
+The desktop replay passed the apartment, street escort, shop, each starter, rival battle, delivery, locked and unlocked crossings, bike save and reload, eight city wins, route objectives, four finals, rematches and old-save preservation. The replay uses controller commands and deterministic choices. Some checks jump directly to rooms or inventory states to isolate specific features. City layouts share building and ground art, the bike uses one rider design and battle balance still needs long-form player feedback.
+
+### Brick Pro verification
+
+The initial device readbacks exposed opaque boxes behind street props. The new sprites now explicitly enable SDL alpha blending. The corrected device readback showed pavement in all 110 sampled pixels of the hydrant's transparent corner. The automated playthrough captured 51 frames at 1024 × 768, completed the championship, restored the saved champion and started a fresh game without replacing the previous slot. A second process restored the test coordinates. The street benchmark recorded 675 frames in 11.344 seconds, 59.50 FPS overall and 59.95 FPS over the final 600 frames. The attached controller was polled. ALSA ran at 48 kHz stereo with 538,530 nonzero frames in the benchmark. These are scripted tests and digital output measurements. The normal session then launched in the apartment at level one.

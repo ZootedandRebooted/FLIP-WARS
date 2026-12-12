@@ -29,6 +29,17 @@ static int capture(SDL_Renderer *r,const char *dir,const char *name){
             Uint32 c=*(Uint32*)((char*)s->pixels+s->pitch*j+i*4);
             light+=((c>>16)&255)>180;dark+=((c>>16)&255)<60;
         }
+        // In Rail Yard the top corners of the hydrant cell should reveal
+        // blue pavement. Catch an opaque indigo background in GPU readbacks.
+        if(!strcmp(name,"rail-yard.bmp")&&w==1024&&h==768){
+            int pavement=0;
+            for(int y=570;y<581;y++)for(int x=475;x<485;x++){
+                Uint32 c=*(Uint32*)((char*)s->pixels+s->pitch*y+x*4);
+                if((c&255)>68&&((c>>8)&255)>40)pavement++;
+            }
+            printf("hydrant transparent corner pavement=%d / 110\n",pavement);
+            if(pavement<80)light=0;
+        }
         ok=light>120&&dark>120&&!SDL_SaveBMP(s,path);
         printf("capture=%s output=%dx%d light=%d dark=%d ok=%d\n",name,w,h,light,dark,ok);
     }
@@ -210,6 +221,9 @@ int main(int argc,char **argv){
     Game story={0};
     bool normal=!verify&&!benchmark&&!reload;
     if(normal&&!game_open(&story,&a,&city,&m,&sound,data,restored)){SDL_SetError("Story data invalid");goto done;}
+    char request[1024];
+    bool starting=normal&&join(request,data,"new-game.once")&&remove(request)==0;
+    if(starting)new_story(&story);
     const char *note=restored?"POSITION LOADED":NULL;
     int ttl=restored?90:0;
     unsigned old=0,loops=0,frames=0,readings=0;
@@ -324,6 +338,8 @@ int main(int argc,char **argv){
         }
         double swap_begin=SDL_GetPerformanceCounter();
         SDL_RenderPresent(renderer);
+        if(starting&&!loops)printf("new_game=1 screen=%s level=%d wins=%d saved_story=%d\n",
+            story.page==EXPLORE&&city.room==HOME?"home":"other",story.p.level,story.p.won,story.saved);
         swap_ticks+=SDL_GetPerformanceCounter()-swap_begin;
         frames++;loops++;
         if(loops==75)steady=SDL_GetPerformanceCounter();

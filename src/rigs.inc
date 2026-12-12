@@ -86,3 +86,58 @@ static void machine(int cx,int cy,int width,int index,int beat){
     }
 #undef PIX
 }
+
+// The far booth faces the artist. Coordinates in this view run from the
+// wrist edge (far) down to the sockets (near). Keep menus face-up.
+static void rear_machine(int x,int y,int width,int index,int beat){
+    enum {black=0x100f1a,steel=0x74727f,lip=0xeceae6,orange=0xff6126,gray=0xb0abb1};
+    int id=index%3,w=width*(id==1?77:id==2?91:100)/100;
+    int h=width*(id==1?61:id==2?42:50)/100;
+    x+=(width-w)/2;y-=h;
+#define R(X,Y,W,H,C) box(x+(X)*w/96,y+(Y)*h/52,((X)+(W))*w/96-(X)*w/96,((Y)+(H))*h/52-(Y)*h/52,C)
+#define JACK(X,Y,S) do{R((X)-(S)/2,(Y)-(S)/2,S,S,steel);R((X)-(S)/2+1,(Y)-(S)/2+1,(S)-2,(S)-2,black);}while(0)
+    R(3,49,90,5,black);R(0,2,96,48,black);R(2,0,92,51,black);
+    R(2,2,92,27,id==1?0x676675:id?0xc1bcbc:0xcad0d7);
+    if(id==0){
+        R(3,2,90,3,steel);R(23,6,50,14,black);
+        for(int i=0;i<16;i++){
+            Color c=(Color[]){0xfa94c8,0x69cafd,0x9d94f9,0xd6a3ff}[i%4];
+            R(24+i%4*12,7+i/4*3,11,2,i==beat%16?lip:c);
+        }
+        R(6,8,9,6,gray);R(7,7,7,4,lip);R(83,6,2,9,black);R(81,8,6,3,lip);
+        for(int i=0;i<3;i++){R(27+18*i,18,8,5,steel);R(28+18*i,17,6,4,lip);}
+        R(3,23,90,6,black);R(37,24,22,4,steel);R(39,25,17,2,GOLD);
+        R(1,29,94,18,0xd8d4cf);R(1,29,94,1,lip);R(4,36,88,10,0xb5b2b4);
+        print_at(x+w/17,y+30*h/52,1,0x862432,"AKAI");
+        print_at(x+w*2/3,y+30*h/52,1,0x862432,w>=116?"SAMPLE":"MPC");
+        for(int i=0;i<4;i++){JACK(9+6*i,41,5);JACK(34+i*9,41,7);}
+        R(67,37,6,8,black);R(69,37,2,4,lip);R(76,40,6,3,black);JACK(87,41,7);
+        R(2,47,92,2,steel);
+    }else if(id==1){
+        for(int i=0;i<20;i++){
+            R(6+i%5*17,3+i/5*4,15,3,black);
+            R(8+i%5*17,4+i/5*4,6,1,i==beat%20?lip:orange);
+        }
+        R(5,20,86,7,0x383643);R(33,17,30,10,black);R(36,20,24,3,steel);
+        for(int i=0;i<4;i++){R(15+i*20,23,8,7,black);R(18+i*20,23,2,5,lip);}
+        R(2,29,92,19,0x242432);R(3,29,90,1,steel);R(4,46,88,2,0x41404a);
+        print_at(x+w/12,y+31*h/52,1,lip,w>=90?"ROLAND SP-404":"SP-404");
+        JACK(10,42,6);R(16,40,7,4,gray);R(19,40,4,4,black);
+        R(26,39,8,4,steel);R(27,40,6,2,black);JACK(39,42,5);JACK(46,42,5);
+        for(int i=0;i<4;i++){JACK(55+i*10,42,8);}
+    }else{
+        for(int i=0;i<24;i++){
+            R(5+i%6*13,3+i/6*4,10,3,i==1||i==beat%24?orange:i%6==5?lip:black);
+        }
+        R(83,4,3,13,black);R(80,7,9,4,lip);R(3,20,90,9,black);
+        for(int i=0;i<9;i++)R(11+i*9,22,5,3,i%3==1?lip:orange);
+        R(1,29,94,18,0xd5d2ce);R(1,37,94,10,gray);
+        R(5,26,5,10,steel);R(5,26,5,3,black);R(19,26,5,10,gray);
+        R(19,26,5,3,orange);R(85,26,5,10,lip);
+        R(5,40,7,5,orange);R(17,36,9,11,steel);R(18,41,7,3,black);
+        R(39,36,22,11,0x262433);for(int i=0;i<4;i++){JACK(43+5*i,42,5);}
+        R(65,36,9,11,orange);R(83,36,9,11,lip);JACK(70,42,5);JACK(88,42,5);
+    }
+#undef JACK
+#undef R
+}

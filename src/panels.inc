@@ -41,9 +41,11 @@ static void panels(Game *g){
             print_at(xp,205+135*j,3,MINT,"%s / %s",jobs[j][0],(j==0?p->bike:j==1?p->extra:p->sales)?"DONE":jobs[j][2]);
             para(xp,251+135*j,2,61,PAPER,jobs[j][1]);
         }
-        print_at(xp,612,2,GOLD,"B  BACK");
+        if(p->champion)print_at(xp,600,2,GOLD,"ENCORE / VISIT THE WEST SHOP IN SALT QUAY");
+        else if(p->bike)print_at(xp,600,2,GOLD,"MISS VEE / %s IN %s",venues[p->medals].name,venues[p->medals].area);
+        else print_at(xp,600,2,GOLD,p->job?"MISS VEE / NORTH TO NEEDLE DROP":"MISS VEE / MEET ME OUTSIDE");
     }else if(g->page==CHANGE){
-        print_at(xp,109,4,GOLD,g->d->room==PLAZA&&venues[p->station].district==1&&g->d->inside.x<296?"BARBERSHOP":"WARDROBE");avatar(g);
+        print_at(xp,109,4,GOLD,g->d->room==PLAZA&&abs(g->d->inside.x-512)<110?"BARBERSHOP":"WARDROBE");avatar(g);
         for(int j=0;j<12;j++){
             int y=165+35*j;
             if(j==i)box(435,y-6,456,30,GOLD);
