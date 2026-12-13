@@ -140,3 +140,11 @@ Removed the lower-right publisher and year strip. The title menu still opens on 
 The old Crossroads shot held Run for its entire two seconds. The preview renderer now advances the player and the walking poses together at 80 world pixels per second, one full left/right cycle. In the Crown Room the producer takes three steps and waits at the challenge prompt. Traffic, music bars, the dirt bike and battle keep the original clock. The loop remains eight seconds at 30 fps. No gameplay or save code changed.
 
 Measured 15 frames between steps in both shots. The Brick Pro decoded all 240 frames from each menu path. The host replay and installation tests passed. The rc9 executable and game data are unchanged. A launcher already playing the old file may keep it open until the next selection.
+
+### rc9 preview 2 · Four home-menu scenes
+
+The silent 14-second reel uses the normal game assets and a temporary career. The street camera follows a five-step walk with slower traffic. The Rail Yard rider lifts around the rear axle, lands and brakes at the Crown Room. The club crowd moves in time with the lights as the producer walks up the aisle. The game plays both sides of a championship turn against Nia North. The first three scenes omit controls and status panels so the action stays visible in the small launcher window.
+
+Each transition overlaps twelve live frames. The last one plays the street lead-in so the next loop continues the same movement. The renderer checks vehicle separation, route positions, the opponent and both Hype changes. The encoded video has 420 distinct scene frames at 30 fps. The optional preview build checks that the encode finished before replacing the existing MP4.
+
+Both Brick Pro launcher paths decoded the full 420 frames. The previous video was backed up before replacement. The rc9 gameplay executable, saves and active build selection stay in place. The host gameplay replay, installation and rollback tests passed.

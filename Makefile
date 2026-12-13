@@ -41,9 +41,15 @@ package: test brick
 	python3 tools/package.py "$(BUILD)"
 	python3 -B tests/update.py "$(BUILD)/FLIP-WARS-$(VERSION).zip"
 
-# Optional. The release already includes a silent, eight-second preview.
+# Optional. Keep the shipped preview intact if a render or encode ends early.
 .PHONY: preview
 preview: $(BUILD)/preview
-	SDL_VIDEODRIVER=dummy "$(BUILD)/preview" | ffmpeg -hide_banner -loglevel error -y -f rawvideo -pix_fmt bgra -s 1024x1080 -r 30 -i - -vf 'scale=512:540:flags=lanczos,setsar=1' -an -c:v libx264 -profile:v baseline -level:v 3.0 -pix_fmt yuv420p -g 60 -crf 21 -preset fast -movflags +faststart platform/flipwars-preview.mp4
+	@set -e; out=platform/.flipwars-preview-$$$$.mp4; trap 'rm -f "$$out"' EXIT; \
+	SDL_VIDEODRIVER=dummy "$(BUILD)/preview" | ffmpeg -hide_banner -loglevel error -y \
+	  -f rawvideo -pix_fmt bgra -s 1024x1080 -r 30 -i - -vf 'scale=512:540:flags=lanczos,setsar=1' \
+	  -an -c:v libx264 -profile:v baseline -level:v 3.0 -pix_fmt yuv420p -g 60 \
+	  -crf 21 -preset fast -movflags +faststart "$$out"; \
+	test "$$(ffprobe -v error -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$$out")" = 420; \
+	mv "$$out" platform/flipwars-preview.mp4
 $(BUILD)/preview: tools/preview.c $(SOURCES) $(HEADERS) Makefile | $(BUILD)
 	$(CC) $(COMMON) -O2 $(HOSTFLAGS) tools/preview.c $(filter-out src/art.c src/main.c src/walkthrough.c,$(SOURCES)) $(HOSTLIBS) -lm -o "$@"

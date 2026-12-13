@@ -19,7 +19,7 @@ The machine images are programmatic pixel drawings in `src/rigs.inc`. Their insp
 
 ## Launcher
 
-The original vinyl badge is drawn in `platform/flipwars-wheel.svg`. Its 544 × 272 PNG works on launchers with limited SVG support. The silent preview is rendered with the game engine using temporary characters and no save data. The optional `make preview` target regenerates it with SDL2, FFmpeg and libx264.
+The original vinyl badge is drawn in `platform/flipwars-wheel.svg`. Its 544 × 272 PNG works on launchers with limited SVG support. The silent preview is rendered with the game engine using temporary characters and no save data. The optional `make preview` target regenerates it with SDL2, FFmpeg and libx264. The build checks the frame count with ffprobe before replacing the video.
 
 ## Music and dependencies
 
