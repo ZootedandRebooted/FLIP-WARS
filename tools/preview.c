@@ -5,7 +5,7 @@
 #include <math.h>
 
 enum { STREET_SHOT, RIDE_SHOT, CLUB_SHOT, SET_SHOT, SHOTS };
-enum { FPS=30, WIPE=12, LOOP=14*FPS, WIDTH=1024, HEIGHT=768, BAND=156 };
+enum { FPS=30, WIPE=12, LOOP=14*FPS, WIDTH=1024, HEIGHT=768, TOP=8, FOOT=88 };
 static const int length[SHOTS]={3*FPS,3*FPS,3*FPS,5*FPS};
 static const double circle=6.283185307179586;
 static double ease(double u){
@@ -15,28 +15,22 @@ static int nearest(double x){return (int)lround(x);}
 
 static void reel_border(int frame,int scene){
     const char *places[]={"CROSSROADS","RAIL YARD","CROWN ROOM","BEAT BATTLE"};
-    box(0,0,1024,768,INK);
-    for(int i=0;i<16;i++){
-        box(0,i*9,1024,9,0x151124+i*0x010102);
-        box(0,759-i*9,1024,9,0x151124+i*0x010102);
-    }
-    // Integer beat counts keep the meters continuous through the loop point.
-    for(int j=0;j<9;j++){
+    box(0,0,WIDTH,TOP+FOOT,INK);
+    box(0,1,WIDTH,4,GOLD);
+    box(0,TOP,WIDTH,4,MINT);
+    box(0,TOP+6,WIDTH,FOOT-12,0x201c34);
+    for(int j=0;j<12;j++){
         double beat=frame*circle/FPS;
-        int h=nearest(44+21*cos(2*beat-.81*j)+12*sin(beat+1.4*j));
-        for(int side=0;side<2;side++){
-            int x=46+j*18;
-            box(side?1012-x:x,75-h/2,12,h,j%3?MINT:GOLD);
+        int h=nearest(26+13*cos(2*beat-.81*j)+9*sin(beat+1.4*j));
+        int x=61+j*14;
+        for(int y=0;y<h;y+=6){
+            Color c=y<26?MINT:y<38?GOLD:HOT;
+            box(x,TOP+62-y,10,4,c);
+            box(WIDTH-10-x,TOP+62-y,10,4,c);
         }
     }
-    for(int i=1;i>=0;i--){
-        print_at(250+7*i,36+9*i,10,i?HOT:PAPER,"FLIP");
-        print_at(545+7*i,36+9*i,10,i?HOT:GOLD,"WARS");
-    }
-    box(0,143,1024,6,GOLD);box(0,150,1024,5,HOT);
-    box(0,612,1024,6,MINT);
-    print_at(515-(int)strlen(places[scene])*21,639,7,PAPER,"%s",places[scene]);
-    for(int i=0;i<SHOTS;i++)box(285+118*i,720,100,9,scene==i?GOLD:0x584469);
+    print_at(515-(int)strlen(places[scene])*18,TOP+23,6,PAPER,"%s",places[scene]);
+    for(int i=0;i<SHOTS;i++)box(281+118*i,TOP+77,108,5,scene==i?GOLD:0x584469);
 }
 
 // At two steps per second each foot travels 40 world pixels in 15 frames.
@@ -106,6 +100,12 @@ static void crown_room(Game *g,int f){
     assert(a->y>=FRONT_ROW);
     scenery(0,768);
     double beat=circle*f/15.;
+    // Chase the beat down the floor. Keep the open center aisle readable.
+    for(int row=0;row<8;row++)for(int col=0;col<12;col++){
+        int phase=(f+90-row*3-abs(col*2-11))%30;
+        if(phase<12)fill(139+col*62,234+row*55,59,52,
+                          ((col+row)%2)?0xf743bd:0x5089fa,56-phase*4);
+    }
     // Paired spotlights swing across the outside of the aisle.
     for(int side=-1;side<=1;side+=2){
         int source=512+side*315;
@@ -118,21 +118,31 @@ static void crown_room(Game *g,int f){
         lamp(rr,source,28,41,190);
     }
     SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,153});
-    person(rr,cast,artists[0],512,174+nearest(3*cos(beat)),VENUE_HEIGHT,false);
+    person(rr,cast,artists[0],512,183+nearest(4*cos(beat)),132,false);
     SDL_RenderSetClipRect(rr,NULL);
-    rear_machine(470,182,84,venues[0].rig,f/4);
+    box(423,152,178,39,INK);
+    box(423,151,178,4,GOLD);
+    for(int i=0;i<24;i++){
+        int bars=nearest(2+1.5*cos(beat-.75*i));
+        for(int j=0;j<=bars;j++)box(429+7*i,183-6*j,5,4,j<2?MINT:GOLD);
+    }
+    rear_machine(462,173,100,venues[0].rig,f/4);
     for(int row=0;row<4;row++)for(int side=0;side<2;side++)for(int j=0;j<3;j++){
         int i=row*6+side*3+j,pose=i*7%20;
         bool guest=pose>=16;
         if(guest)pose-=4;
         double phase=beat-(i%4)*.29;
-        int x=368-89*j-12*(row%2)+nearest(5*sin(phase/2+i));
+        int x=401-95*j-19*(row%2)+nearest(7*sin(phase/2+i));
         int bounce=nearest((i%3==1?11:6)*pow(.5+.5*cos(phase),2));
-        int y=337+108*row+(j==1?9:0)-bounce;
+        int y=328+112*row+(j==1?12:0)-bounce;
         standing(guest?cast:party,guest?artists[pose]:dancers[pose],
-                 side?1024-x:x,y,VENUE_HEIGHT-6,side);
+                 side?1024-x:x,y,108+row*6,side);
     }
-    indoor_actor(rr,a,a->x,a->y,VENUE_HEIGHT);
+    indoor_actor(rr,a,a->x,a->y,130);
+    for(int side=-1;side<=1;side+=2){
+        int x=512+side*nearest(214+134*sin(beat/4.));
+        lamp(rr,x,514,140,nearest(47+20*cos(beat)));
+    }
 }
 
 static void beat_battle(Game *g,int f){
@@ -165,9 +175,9 @@ static int written;
 static void emit(SDL_Surface *s,Picture *shot,int scene){
     reel_border(written++,scene);SDL_RenderPresent(rr);
     Uint8 *top=s->pixels;
-    assert(fwrite(top,s->pitch,BAND,stdout)==BAND);
+    assert(fwrite(top,s->pitch,TOP,stdout)==TOP);
     assert(fwrite(shot,sizeof *shot,1,stdout)==1);
-    assert(fwrite(top+(HEIGHT-BAND)*s->pitch,s->pitch,BAND,stdout)==BAND);
+    assert(fwrite(top+TOP*s->pitch,s->pitch,FOOT,stdout)==FOOT);
 }
 static void transition(SDL_Surface *s,Picture *incoming,int scene,int f){
     Picture *out=&tail[f];

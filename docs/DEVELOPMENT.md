@@ -148,3 +148,9 @@ The silent 14-second reel uses the normal game assets and a temporary career. Th
 Each transition overlaps twelve live frames. The last one plays the street lead-in so the next loop continues the same movement. The renderer checks vehicle separation, route positions, the opponent and both Hype changes. The encoded video has 420 distinct scene frames at 30 fps. The optional preview build checks that the encode finished before replacing the existing MP4.
 
 Both Brick Pro launcher paths decoded the full 420 frames. The previous video was backed up before replacement. The rc9 gameplay executable, saves and active build selection stay in place. The host gameplay replay, installation and rollback tests passed.
+
+## 0.7.0-rc10 · Launcher and MPC Sample
+
+The FLIP WARS system wheel and the game list each have their own upright video window. The game list defines a default carousel and a shared layout for basic, detailed and video views. An 8-bit producer holds an MPC Sample beside the scene. The red model name sits above the speaker. The dark label sits on the right of the silver front lip, below the wrist rest. The smaller wheel icon uses a matching sampler. The 14-second preview fits the original 4:3 game above a short scene label in a 640 × 540 frame. The Crown Room has a clear path to Nia, a staggered crowd and lights that follow the beat.
+
+The far MPC uses the same control map as the player’s deck. Its pad rows recede toward the opponent. The back edge faces the player. The battle replay captures this view in `rear-mpc.bmp`. The installer checks every theme asset before changing the menu and accepts earlier packages. The installer tests check both video windows, the Play prompt, artwork, history migration and rollback. The manual save format is unchanged.

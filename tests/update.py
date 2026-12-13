@@ -68,7 +68,25 @@ with TemporaryDirectory() as scratch:
     print('PASS launcher recovery, stale record rejection and unrelated list compatibility')
     for key in ['path','image','thumbnail','marquee','fanart','video']:
         assert (own/game.findtext(key)).is_file()
-    for path in ET.parse(own/'theme.xml').iter('path'): assert (own/path.text).is_file()
+    theme=ET.parse(own/'theme.xml').getroot()
+    assert theme.get('defaultView')=='gamecarousel'
+    assert theme.find("view[@name='gamecarousel']/gamecarousel") is not None
+    for path in theme.iter('path'): assert (own/path.text).is_file()
+    for name in ('system','gamecarousel','basic','video','detailed'):
+        views=[v for v in theme.findall('view') if name in v.get('name').split(',')]
+        movies=[m for v in views for m in v.findall("video[@extra='true']")]
+        assert len(movies)==1 and movies[0].findtext('path')==game.findtext('video')
+        assert movies[0].findtext('rotation','0')=='0'
+        w,h=map(float,movies[0].findtext('size').split())
+        x,y=map(float,movies[0].findtext('pos').split())
+        assert abs((w*1024)/(h*768)-640/540)<.001
+        assert 0<y-h/2<y+h/2<1 and 0<x-w/2<x+w/2<(.74 if name=='system' else 1)
+        if name!='system':
+            assert any(v.find("image[@name='fw-launch']") is not None for v in views)
+    with ZipFile(current) as z:
+        for name in install.PAGE_ART:
+            assert (own/'images'/Path(name).name).read_bytes()==z.read(name)
+    print('PASS wheel clearance, upright video, frame proportions and Play prompt')
     with TemporaryDirectory(dir=scratch) as blank:
         fresh=Path(blank)
         (fresh/'roms/ports').mkdir(parents=True)

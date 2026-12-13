@@ -130,6 +130,13 @@ static void arena(Game *g){
     SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,346});
     fan(cast,d->kind?d->id%12:g->p.opponent,enemy_x,335-(d->actor?wave:0)+(!b->hp?fall:0),244,false);
     SDL_RenderSetClipRect(rr,NULL);
+    // Support the receding sampler on a tabletop behind its front apron.
+    if(!b->rig){
+        for(int i=0;i<16;i++){
+            int edge=48-3*i;
+            box(618+slide+edge,252+3*i,282-2*edge,3,i?0x363049:0x7b6784);
+        }
+    }
     box(618+slide,300,282,55,INK);box(618+slide,303,282,4,GOLD);
     rear_machine(675+slide,331,164,b->rig,live&&d->actor?beat:2);
     int kick=live&&!d->actor&&d->timer%18<11;

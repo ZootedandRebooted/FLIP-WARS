@@ -54,7 +54,10 @@ CFG='es_systems_flipwars.cfg'
 WHEEL='source/platform/flipwars-wheel.png'
 VIDEO='source/platform/flipwars-preview.mp4'
 THEME='source/platform/flipwars-theme.xml'
-MEDIA=(WHEEL,VIDEO,THEME,'source/platform/'+CFG,'source/docs/title.png')
+OLD_MEDIA=(WHEEL,VIDEO,THEME,'source/platform/'+CFG,'source/docs/title.png')
+PAGE_ART=tuple('source/platform/flipwars-'+part for part in
+               ('city.png','title.png','ace.png','frame.svg','play.svg'))
+MEDIA=OLD_MEDIA+PAGE_ART
 
 def recover_history(root,system,size,game):
     # Knulli can defer play statistics until a later write of gamelist.xml.
@@ -87,10 +90,14 @@ def menu_files(root,ports,payload):
         own/'images/title.png': payload['source/docs/title.png'],
         own/'images/crossroads.png': payload['content/street.png'],
         own/'videos/flipwars.mp4': payload[VIDEO],
-        own/'theme.xml': payload[THEME],
         own/LAUNCH: payload[LAUNCH],
         config: payload['source/platform/'+CFG]
     }
+    for asset in PAGE_ART:
+        if asset in payload: files[own/'images'/Path(asset).name]=payload[asset]
+    files[own/'theme.xml']=payload[THEME]
+    for item in ET.fromstring(payload[THEME]).iter('path'):
+        require(item.text and own/item.text in files,'Unknown FLIP WARS theme asset: '+str(item.text))
     # Hypermax looks up system media by slug, even in alternate menu layouts.
     hyper=root/'themes/Hypermax-Plus-PixN'
     if hyper.is_dir():
@@ -197,7 +204,8 @@ def install(root,archive=None):
             with ZipFile(archive) as z:
                 manifest=json.loads(z.read('manifest.json'))
                 payload={}
-                media=MEDIA if any(m in manifest for m in MEDIA) else ()
+                media=OLD_MEDIA if any(m in manifest for m in OLD_MEDIA) else ()
+                if any(m in manifest for m in PAGE_ART): media=MEDIA
                 for name in (*RUNTIME,LAUNCH,*media):
                     require(name in manifest and name in z.namelist(),'Incomplete package: '+name)
                     require(z.getinfo(name).file_size<16*1024*1024,'Unexpected size')

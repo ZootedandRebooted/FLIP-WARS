@@ -19,7 +19,11 @@ The machine images are programmatic pixel drawings in `src/rigs.inc`. Their insp
 
 ## Launcher
 
-The original vinyl badge is drawn in `platform/flipwars-wheel.svg`. Its 544 × 272 PNG works on launchers with limited SVG support. The silent preview is rendered with the game engine using temporary characters and no save data. The optional `make preview` target regenerates it with SDL2, FFmpeg and libx264. The build checks the frame count with ffprobe before replacing the video.
+The original sampler badge is drawn in `platform/flipwars-wheel.svg`. Its 544 × 272 PNG works on launchers with limited SVG support. The silent preview is rendered with the game engine using temporary characters and no save data. The optional `make preview` target regenerates it with SDL2, FFmpeg and libx264. The build checks the frame count with ffprobe before replacing the video.
+
+The FLIP WARS launcher uses an original sunset street and a transparent producer illustration made with OpenAI image generation. The producer carries a silver sampler based on the supplied hardware reference. The game title, sampler badge, frame and Play prompt are original SVG artwork in `platform/`. The title and badge ship with PNG versions. The title scene and game preview use the game’s own assets.
+
+The MPC Sample in the battle is plotted in code. Its case proportions and port layout reference [Akai’s MPC Sample user guide](https://cdn.inmusicbrands.com/akai/sample/MPC%20Sample%20-%20User%20Guide%20-%20v1.4.0%20%28RevA%29.pdf). Product names identify the equipment depicted. The release includes no product photography or manufacturer's manual.
 
 ## Music and dependencies
 

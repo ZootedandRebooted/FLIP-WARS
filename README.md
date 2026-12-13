@@ -1,12 +1,12 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc9 · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc10 · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
 FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on the handheld. It needs no account, extra music program or firmware change.
 
-[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc9-preview2) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
+[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc10) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
 
 | Crossroads | First rival battle |
 |---|---|
@@ -18,7 +18,7 @@ FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on th
 | **Full Court** | **The Stoop** |
 | ![The crowd on the basketball court](docs/court.png) | ![The championship on the porch](docs/porch.png) |
 
-The [home-menu preview](https://github.com/ZootedandRebooted/FLIP-WARS/releases/download/v0.7.0-rc9-preview2/FLIP-WARS-Home-Preview.mp4) follows a producer from Crossroads through Rail Yard to a Crown Room battle against Nia North. This update uses the same rc9 game, controls and saves.
+The [home-menu preview](https://github.com/ZootedandRebooted/FLIP-WARS/releases/download/v0.7.0-rc10/FLIP-WARS-rc10-Preview.mp4) follows a producer from Crossroads through Rail Yard to a Crown Room battle against Nia North. The same animation plays on the main wheel and the Play page. Both feature an 8-bit producer carrying a silver MPC Sample. The opponent’s MPC now faces the producer, with the rear ports toward the camera.
 
 ## First session
 
@@ -113,10 +113,10 @@ Defeat each club leader for a unique badge. The award appears after the battle r
 The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. The included installer reads pending FLIP WARS play statistics when moving from Ports. From the extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc9-preview2.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc10.zip
 ```
 
-The same command on the handheld uses `/userdata` as the destination. Restart EmulationStation after the first installation. Select the **FLIP WARS** vinyl badge on the main wheel, then open **FLIP WARS**. The installer moves the game out of Ports and copies its play history. It adds a silent 14-second preview to the game list and to Hypermax-Plus-PixN when installed. Other themes control how they display video. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.
+The same command on the handheld uses `/userdata` as the destination. Refresh the game list or restart EmulationStation after installation to load the artwork. Select the **FLIP WARS** sampler badge on the main wheel. Press **A** to enter the game page and **A** again to open the title menu. Press **B** on the game page to return to the wheel. The installer moves the game out of Ports and copies its play history. It adds a silent 14-second preview to the game list and to Hypermax-Plus-PixN when installed. Other themes control how they display video. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.
 
 ```sh
 python3 install.py /path/to/userdata --rollback

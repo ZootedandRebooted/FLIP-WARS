@@ -121,7 +121,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     for(int j=0;j<1800&&a.y>501;j++){TAP(UP);}
     CHECK(entrance(&g)==WAX);TAP(PLAY);CHECK(d.room==WAX);
     printf("PASS studio to record store via the street\n");
-    challenge(&g,1,2,"CHAMP",2,0,true);TAP(PLAY);g.match.pos=3;TAP(PLAY);
+    challenge(&g,1,2,"CHAMP",2,0,true);TAP(PLAY);SHOT("rear-mpc");g.match.pos=3;TAP(PLAY);
     CHECK(g.page==FIGHT&&g.match.official);
     g.match.pos=0;TAP(PLAY);g.match.pos=2;TAP(PLAY);
     CHECK(g.match.mode==4&&g.match.actor==1);

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<theme>
+<theme defaultView="gamecarousel">
   <formatVersion>7</formatVersion>
   <view name="system">
     <image name="logo">
@@ -12,25 +12,82 @@
       </storyboard>
     </image>
     <image name="wallpaper1" extra="true">
-      <path>./images/crossroads.png</path>
-      <color>715F89</color>
-      <pos>0 0</pos><size>1 1</size><zIndex>1</zIndex>
+      <path>./images/flipwars-city.png</path><color>ADA0CA</color>
+      <origin>0 0</origin><pos>0 0</pos><size>1 1</size><zIndex>1</zIndex>
     </image>
-    <image name="char" extra="true"><visible>false</visible></image>
-    <image name="consoles" extra="true"><visible>false</visible></image>
-    <image name="logotype1" extra="true"><visible>false</visible></image>
+    <image name="logotype1" extra="true">
+      <path>./images/flipwars-title.png</path>
+      <origin>0.5 0.5</origin><pos>0.437 0.092</pos><size>0.460 0</size>
+      <linearSmooth>true</linearSmooth><rotation>0</rotation><zIndex>230</zIndex>
+      <storyboard><animation property="scale" from="0.84" to="1" duration="330" mode="easeOut"/></storyboard>
+    </image>
+    <image name="fw-monitor" extra="true">
+      <origin>0.5 0.5</origin><pos>0.437 0.493</pos><size>0.580 0.657</size>
+      <path>./images/flipwars-frame.svg</path><zIndex>180</zIndex>
+    </image>
     <video name="backgroundvideo" extra="true">
       <path>./videos/flipwars.mp4</path>
-      <origin>0.5 0.5</origin><pos>0.45 0.485</pos><size>0.486 0.682</size>
-      <rotation>-4</rotation><roundCorners>0.04</roundCorners>
-      <delay>0.3</delay><zIndex>200</zIndex>
+      <origin>0.5 0.5</origin><pos>0.437 0.488</pos><size>0.558 0.62775</size>
+      <rotation>0</rotation><roundCorners>0.014</roundCorners>
+      <delay>0.1</delay><zIndex>200</zIndex>
     </video>
+    <image name="char" extra="true">
+      <path>./images/flipwars-ace.png</path>
+      <origin>0.5 1</origin><pos>0.081 0.93</pos><size>0 0.408</size>
+      <linearSmooth>true</linearSmooth><zIndex>240</zIndex>
+      <storyboard><animation property="x" from="-0.06" to="0.081" duration="380" mode="easeOut"/></storyboard>
+    </image>
+    <image name="consoles" extra="true"><visible>false</visible></image>
+    <text name="systemInfo"><rotation>0</rotation><pos>-0.065 0.852</pos><color>FFF5DA</color></text>
+    <helpsystem name="help">
+      <pos>0.47 0.976</pos><origin>0.5 0.5</origin><fontSize>0.022</fontSize>
+      <textColor>FFFFFF</textColor><iconColor>FFFFFF</iconColor>
+    </helpsystem>
+  </view>
+
+  <!-- The game list is a separate screen from the system wheel. -->
+  <view name="basic,detailed,video,gamecarousel">
+    <image name="fw-backdrop" extra="true">
+      <origin>0 0</origin><pos>0 0</pos><size>1 1</size><zIndex>110</zIndex>
+      <path>./images/flipwars-city.png</path><color>AD9EBC</color>
+    </image>
+    <image name="fw-heading" extra="true">
+      <path>./images/flipwars-title.png</path><origin>0.5 0.5</origin>
+      <pos>0.599 0.103</pos><size>0.478 0</size><linearSmooth>true</linearSmooth><zIndex>150</zIndex>
+      <storyboard><animation property="scale" from="0.9" to="1" duration="360" mode="easeOut"/></storyboard>
+    </image>
+    <image name="fw-screen" extra="true">
+      <origin>0.5 0.5</origin><pos>0.599 0.507</pos><size>0.602 0.682</size>
+      <path>./images/flipwars-frame.svg</path><zIndex>130</zIndex>
+    </image>
+    <video name="fw-show" extra="true">
+      <path>./videos/flipwars.mp4</path><origin>0.5 0.5</origin>
+      <pos>0.599 0.502</pos><size>0.580 0.6525</size>
+      <roundCorners>0.014</roundCorners><delay>0.1</delay><zIndex>140</zIndex>
+    </video>
+    <image name="fw-artist" extra="true">
+      <origin>0.5 1</origin><pos>0.151 0.932</pos><size>0 0.755</size>
+      <path>./images/flipwars-ace.png</path><linearSmooth>true</linearSmooth><zIndex>170</zIndex>
+      <storyboard><animation property="x" from="0.06" to="0.151" duration="320" mode="easeOut"/></storyboard>
+    </image>
+    <image name="fw-launch" extra="true">
+      <path>./images/flipwars-play.svg</path>
+      <origin>0.5 0.5</origin><pos>0.599 0.898</pos><size>0.198 0.069</size><zIndex>160</zIndex>
+      <storyboard><animation property="scale" from="1" to="1.06" duration="950" repeat="forever" autoReverse="true" mode="EaseInOut"/></storyboard>
+    </image>
+    <helpsystem name="help">
+      <pos>0.5 0.976</pos><origin>0.5 0.5</origin><fontSize>0.023</fontSize>
+      <textColor>FFFFFF</textColor><iconColor>FFFFFF</iconColor>
+    </helpsystem>
   </view>
   <view name="gamecarousel">
-    <image name="system-background" extra="true">
-      <path>./images/crossroads.png</path>
-      <color>635376</color>
-    </image>
-    <image name="logo03" extra="true"><visible>false</visible></image>
+    <gamecarousel name="gamecarousel">
+      <type>vertical_wheel</type><pos>0 0</pos><size>1 1</size>
+      <color>00000000</color><logoSize>0.16 0.14</logoSize><maxLogoCount>1</maxLogoCount>
+      <imageSource>marquee</imageSource><zIndex>10</zIndex>
+    </gamecarousel>
+  </view>
+  <view name="video,gamecarousel">
+    <video name="md_video"><visible>false</visible></video>
   </view>
 </theme>

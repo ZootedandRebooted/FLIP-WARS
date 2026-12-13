@@ -1,16 +1,46 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Hand-plotted 8-bit hardware. Each cell has its own palette and LED positions.
-static void machine(int cx,int cy,int width,int index,int beat){
+// Reuse the MPC pad map when facing the opponent. The 194 x 236 mm deck
+// recedes toward their hands, with the sockets facing the camera.
+static void deck_cell(int cx,int cy,int width,int ht,int u,int v,int cols,int rows,Color c){
+    for(int j=48-v-rows;j<48-v;j++){
+        int span=width-width*(47-j)/300;
+        int left=cx+(width-span)/2;
+        int x=(48-u-cols)*span/48;
+        box(left+x,cy+j*ht/48,(48-u)*span/48-x,(j+1)*ht/48-j*ht/48,c);
+    }
+}
+// The small red lettering spans the speaker and meters. The larger dark
+// wordmark is on the silver front lip, below the entire rubber wrist rest.
+static void mpc_labels(int x,int y,int w,int h){
+    static const unsigned char label[10][5]={
+        {17,27,21,17,17},{7,5,7,4,4},{7,4,4,4,7},{0},
+        {7,4,7,1,7},{7,5,7,5,5},{17,27,21,17,17},
+        {7,5,7,4,4},{4,4,4,4,7},{7,4,7,4,7}
+    };
+    int right=x+45*w/48;
+    for(int i=9;i>=0;i--){
+        int cols=i==0||i==6?5:i==3?1:3;
+        for(int row=0;row<5;row++)for(int bit=0;bit<cols;bit++)
+            if(label[i][row]&(1<<bit))box(right-bit,y+h*4/48-5+row,1,1,0xee3740);
+        right-=cols+1;
+    }
+    int lip=(44*h/48+47*h/48-7)/2;
+    print_at(x+46*w/48-59,y+lip,1,0x43404d,"MPC SAMPLE");
+}
+static void machine_face(int cx,int cy,int width,int index,int beat,bool away){
     enum {Bk=0x100f1b,Lt=0xe0e0d5,Gy=0x86828b,Dk=0x464553,Or=0xff6135,Bl=0x4ac0ff};
     int id=index%3,ratio=width,ht=width*47/48;
-    if(width==64)ht=35;
+    if(away)ht=width*56/100;
+    else if(width==64)ht=35;
     if(width==192){cx+=26;cy-=8;ratio=140;ht=132;}
     if(id){int slim=ratio*(id==1?65:75)/100;cx+=(ratio-slim)/2;ratio=slim;}
-#define PIX(a,b,w,h,c) box(cx+(a)*ratio/48,cy+(b)*ht/48,((a)+(w))*ratio/48-(a)*ratio/48,((b)+(h))*ht/48-(b)*ht/48,c)
+#define PIX(a,b,w,h,c) do{ if(away) deck_cell(cx,cy,ratio,ht,a,b,w,h,c); else box(cx+(a)*ratio/48,cy+(b)*ht/48,((a)+(w))*ratio/48-(a)*ratio/48,((b)+(h))*ht/48-(b)*ht/48,c); }while(0)
     PIX(0,1,48,46,Bk);PIX(1,0,46,48,Bk);
     if(!id){
         PIX(1,1,46,46,0x9398a0);PIX(1,2,46,43,0xd3d6da);PIX(2,1,44,12,Bk);
-        PIX(4,2,6,1,0xd52225);PIX(32,2,11,1,0xc22225);
+        PIX(4,2,6,1,0xd52225);
+        if(away||ratio<132)PIX(32,2,13,1,0xc22225);
         PIX(5,5,5,5,Dk);PIX(6,5,3,4,Gy);PIX(7,4,1,3,PAPER);PIX(11,11,2,1,MINT);
         PIX(17,4,13,8,Dk);PIX(18,5,11,6,0x202127);PIX(18,5,4,1,PAPER);
         for(int j=0;j<11;j++){int v=(j*7+beat)%2;PIX(18+j,7-v,1,1+v,0xfee369);PIX(18+j,9,1,1+v,0xffed99);}
@@ -41,7 +71,12 @@ static void machine(int cx,int cy,int width,int index,int beat){
             PIX(37+j%2*4,29+j/2*3,3,2,Dk);PIX(37+j%2*4,30+j/2*3,3,1,j==5?MINT:j==2?HOT:Gy);
         }
         PIX(3,36,3,2,Dk);PIX(7,36,3,2,Dk);
-        PIX(2,39,44,6,0x626772);PIX(3,39,42,1,Gy);PIX(28,46,15,1,Dk);
+        PIX(2,39,44,5,0x626772);PIX(3,39,42,1,Gy);
+        if(!away){
+            PIX(1,44,46,3,0xdeddd6);
+            if(ratio>=132)mpc_labels(cx,cy,ratio,ht);
+            else PIX(27,45,19,1,Dk);
+        }else PIX(2,44,44,3,0x626772);
     }else if(id==1){
         PIX(1,1,46,45,Gy);PIX(3,1,42,44,0x9998a1);
         PIX(5,2,10,1,PAPER);PIX(28,2,14,1,PAPER);
@@ -87,33 +122,55 @@ static void machine(int cx,int cy,int width,int index,int beat){
 #undef PIX
 }
 
+static void machine(int x,int y,int width,int index,int beat){
+    machine_face(x,y,width,index,beat,false);
+}
+static void rear_mpc(int center,int bottom,int width,int beat){
+    const Color ink=0x15131e;
+    int x=center-width/2,wall=width*18/100,deck=width*56/100,y=bottom-wall;
+    box(x+3,bottom-1,width-6,3,ink);
+    machine_face(x,y-deck,width,0,beat,true);
+    box(x,y-1,width,wall+1,ink);
+    box(x+2,y,width-4,wall-2,0xb5b5bb);
+    box(x+2,y,width-4,wall/2,0xe2e0db);
+    box(x+2,y,width-4,2,PAPER);
+    if(width>=110){
+        print_at(x+6,y+2,1,0x9e2729,"AKAI");
+        print_at(x+width-65,y+2,1,0x454151,"MPC SAMPLE");
+    }else{
+        box(x+3,y+2,width/6,2,0xb02831);box(x+width*2/3,y+2,width/4,2,0x4b4650);
+    }
+    // Headphones, sync, MIDI pair, stereo out and in, gain, USB-C and power.
+    int line=y+wall*7/10;
+    for(int i=0;i<9;i++){
+        int pos=(int[]){7,13,19,25,34,43,53,62,73}[i];
+        int size=width*(i<4?4:i==8?8:6)/100;
+        int l=x+width*pos/100-size/2,t=line-size/2;
+        box(l,t,size,size,0x625c67);
+        int rim=size>=5?1:0;
+        box(l+rim,t+rim,size-rim*2,size-rim*2,ink);
+        if(i==8)box(l+size/2,t,1,size/2,PAPER);
+    }
+    box(x+width*82/100,line-1,width/15,2,ink);
+    box(x+width*92/100,line-width/40,width/20,width/20,ink);
+}
+
 // The far booth faces the artist. Coordinates in this view run from the
 // wrist edge (far) down to the sockets (near). Keep menus face-up.
 static void rear_machine(int x,int y,int width,int index,int beat){
     enum {black=0x100f1a,steel=0x74727f,lip=0xeceae6,orange=0xff6126,gray=0xb0abb1};
-    int id=index%3,w=width*(id==1?77:id==2?91:100)/100;
-    int h=width*(id==1?61:id==2?42:50)/100;
+    if(index%3==0){
+        rear_mpc(x+width/2,y,width*72/100,beat);
+        return;
+    }
+    int id=index%3,w=width*(id==1?77:91)/100;
+    int h=width*(id==1?61:42)/100;
     x+=(width-w)/2;y-=h;
 #define R(X,Y,W,H,C) box(x+(X)*w/96,y+(Y)*h/52,((X)+(W))*w/96-(X)*w/96,((Y)+(H))*h/52-(Y)*h/52,C)
 #define JACK(X,Y,S) do{R((X)-(S)/2,(Y)-(S)/2,S,S,steel);R((X)-(S)/2+1,(Y)-(S)/2+1,(S)-2,(S)-2,black);}while(0)
     R(3,49,90,5,black);R(0,2,96,48,black);R(2,0,92,51,black);
     R(2,2,92,27,id==1?0x676675:id?0xc1bcbc:0xcad0d7);
-    if(id==0){
-        R(3,2,90,3,steel);R(23,6,50,14,black);
-        for(int i=0;i<16;i++){
-            Color c=(Color[]){0xfa94c8,0x69cafd,0x9d94f9,0xd6a3ff}[i%4];
-            R(24+i%4*12,7+i/4*3,11,2,i==beat%16?lip:c);
-        }
-        R(6,8,9,6,gray);R(7,7,7,4,lip);R(83,6,2,9,black);R(81,8,6,3,lip);
-        for(int i=0;i<3;i++){R(27+18*i,18,8,5,steel);R(28+18*i,17,6,4,lip);}
-        R(3,23,90,6,black);R(37,24,22,4,steel);R(39,25,17,2,GOLD);
-        R(1,29,94,18,0xd8d4cf);R(1,29,94,1,lip);R(4,36,88,10,0xb5b2b4);
-        print_at(x+w/17,y+30*h/52,1,0x862432,"AKAI");
-        print_at(x+w*2/3,y+30*h/52,1,0x862432,w>=116?"SAMPLE":"MPC");
-        for(int i=0;i<4;i++){JACK(9+6*i,41,5);JACK(34+i*9,41,7);}
-        R(67,37,6,8,black);R(69,37,2,4,lip);R(76,40,6,3,black);JACK(87,41,7);
-        R(2,47,92,2,steel);
-    }else if(id==1){
+    if(id==1){
         for(int i=0;i<20;i++){
             R(6+i%5*17,3+i/5*4,15,3,black);
             R(8+i%5*17,4+i/5*4,6,1,i==beat%20?lip:orange);

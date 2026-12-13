@@ -1,0 +1,76 @@
+<svg width="1616" height="324" viewBox="0 0 808 162" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="milk" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#fffde6"/>
+<stop offset=".53" stop-color="#ffefd9"/>
+<stop offset="1" stop-color="#face91"/>
+</linearGradient>
+<linearGradient id="honey" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#fff492"/>
+<stop offset=".53" stop-color="#ffc83e"/>
+<stop offset="1" stop-color="#ff851d"/>
+</linearGradient>
+</defs>
+<g fill-rule="evenodd" stroke-linejoin="round" transform="translate(44,16) skewX(-12)">
+<g transform="translate(1,12)" stroke="#170f2a" stroke-width="25">
+<path fill="#170f2a" transform="translate(0,0)" d="M0 110V0H84V24H29V43H74V67H29V110Z"/>
+<path fill="#170f2a" transform="translate(91,0)" d="M0 0H29V85H79V110H0Z"/>
+<path fill="#170f2a" transform="translate(177,0)" d="M0 0H30V110H0Z"/>
+<path fill="#170f2a" transform="translate(216,0)" d="M0 110V0H71L86 15V63L71 78H29V110ZM29 24V54H56V24Z"/>
+<path fill="#170f2a" transform="translate(331,0)" d="M0 0H29L34 66L51 20H70L84 66L92 0H120L105 110H74L60 73L46 110H15Z"/>
+<path fill="#170f2a" transform="translate(447,0)" d="M0 110L22 0H80L101 110H70L67 91H34L30 110ZM39 68H62L55 24H48Z"/>
+<path fill="#170f2a" transform="translate(554,0)" d="M0 110V0H74L89 15V55L75 68L93 110H61L45 73H29V110ZM29 24V49H59V24Z"/>
+<path fill="#170f2a" transform="translate(653,0)" d="M0 95V76H29V86H60V68H15L0 53V15L15 0H75L90 15V34H60V24H30V43H75L90 58V95L75 110H15Z"/>
+</g>
+<g transform="translate(0,0)" stroke="#170f2a" stroke-width="21">
+<path fill="#170f2a" transform="translate(0,0)" d="M0 110V0H84V24H29V43H74V67H29V110Z"/>
+<path fill="#170f2a" transform="translate(91,0)" d="M0 0H29V85H79V110H0Z"/>
+<path fill="#170f2a" transform="translate(177,0)" d="M0 0H30V110H0Z"/>
+<path fill="#170f2a" transform="translate(216,0)" d="M0 110V0H71L86 15V63L71 78H29V110ZM29 24V54H56V24Z"/>
+<path fill="#170f2a" transform="translate(331,0)" d="M0 0H29L34 66L51 20H70L84 66L92 0H120L105 110H74L60 73L46 110H15Z"/>
+<path fill="#170f2a" transform="translate(447,0)" d="M0 110L22 0H80L101 110H70L67 91H34L30 110ZM39 68H62L55 24H48Z"/>
+<path fill="#170f2a" transform="translate(554,0)" d="M0 110V0H74L89 15V55L75 68L93 110H61L45 73H29V110ZM29 24V49H59V24Z"/>
+<path fill="#170f2a" transform="translate(653,0)" d="M0 95V76H29V86H60V68H15L0 53V15L15 0H75L90 15V34H60V24H30V43H75L90 58V95L75 110H15Z"/>
+</g>
+<g transform="translate(0,12)" stroke="#a01f4b" stroke-width="5">
+<path fill="#a01f4b" transform="translate(0,0)" d="M0 110V0H84V24H29V43H74V67H29V110Z"/>
+<path fill="#a01f4b" transform="translate(91,0)" d="M0 0H29V85H79V110H0Z"/>
+<path fill="#a01f4b" transform="translate(177,0)" d="M0 0H30V110H0Z"/>
+<path fill="#a01f4b" transform="translate(216,0)" d="M0 110V0H71L86 15V63L71 78H29V110ZM29 24V54H56V24Z"/>
+<path fill="#a01f4b" transform="translate(331,0)" d="M0 0H29L34 66L51 20H70L84 66L92 0H120L105 110H74L60 73L46 110H15Z"/>
+<path fill="#a01f4b" transform="translate(447,0)" d="M0 110L22 0H80L101 110H70L67 91H34L30 110ZM39 68H62L55 24H48Z"/>
+<path fill="#a01f4b" transform="translate(554,0)" d="M0 110V0H74L89 15V55L75 68L93 110H61L45 73H29V110ZM29 24V49H59V24Z"/>
+<path fill="#a01f4b" transform="translate(653,0)" d="M0 95V76H29V86H60V68H15L0 53V15L15 0H75L90 15V34H60V24H30V43H75L90 58V95L75 110H15Z"/>
+</g>
+<g transform="translate(0,8)" stroke="#ff4e4e" stroke-width="4">
+<path fill="#ff4e4e" transform="translate(0,0)" d="M0 110V0H84V24H29V43H74V67H29V110Z"/>
+<path fill="#ff4e4e" transform="translate(91,0)" d="M0 0H29V85H79V110H0Z"/>
+<path fill="#ff4e4e" transform="translate(177,0)" d="M0 0H30V110H0Z"/>
+<path fill="#ff4e4e" transform="translate(216,0)" d="M0 110V0H71L86 15V63L71 78H29V110ZM29 24V54H56V24Z"/>
+<path fill="#ff4e4e" transform="translate(331,0)" d="M0 0H29L34 66L51 20H70L84 66L92 0H120L105 110H74L60 73L46 110H15Z"/>
+<path fill="#ff4e4e" transform="translate(447,0)" d="M0 110L22 0H80L101 110H70L67 91H34L30 110ZM39 68H62L55 24H48Z"/>
+<path fill="#ff4e4e" transform="translate(554,0)" d="M0 110V0H74L89 15V55L75 68L93 110H61L45 73H29V110ZM29 24V49H59V24Z"/>
+<path fill="#ff4e4e" transform="translate(653,0)" d="M0 95V76H29V86H60V68H15L0 53V15L15 0H75L90 15V34H60V24H30V43H75L90 58V95L75 110H15Z"/>
+</g>
+<g transform="translate(0,0)" stroke="#120d25" stroke-width="7">
+<path fill="#120d25" transform="translate(0,0)" d="M0 110V0H84V24H29V43H74V67H29V110Z"/>
+<path fill="#120d25" transform="translate(91,0)" d="M0 0H29V85H79V110H0Z"/>
+<path fill="#120d25" transform="translate(177,0)" d="M0 0H30V110H0Z"/>
+<path fill="#120d25" transform="translate(216,0)" d="M0 110V0H71L86 15V63L71 78H29V110ZM29 24V54H56V24Z"/>
+<path fill="#120d25" transform="translate(331,0)" d="M0 0H29L34 66L51 20H70L84 66L92 0H120L105 110H74L60 73L46 110H15Z"/>
+<path fill="#120d25" transform="translate(447,0)" d="M0 110L22 0H80L101 110H70L67 91H34L30 110ZM39 68H62L55 24H48Z"/>
+<path fill="#120d25" transform="translate(554,0)" d="M0 110V0H74L89 15V55L75 68L93 110H61L45 73H29V110ZM29 24V49H59V24Z"/>
+<path fill="#120d25" transform="translate(653,0)" d="M0 95V76H29V86H60V68H15L0 53V15L15 0H75L90 15V34H60V24H30V43H75L90 58V95L75 110H15Z"/>
+</g>
+<g transform="translate(0,0)" stroke="#fff0b2" stroke-width="1">
+<path fill="url(#milk)" transform="translate(0,0)" d="M0 110V0H84V24H29V43H74V67H29V110Z"/>
+<path fill="url(#milk)" transform="translate(91,0)" d="M0 0H29V85H79V110H0Z"/>
+<path fill="url(#milk)" transform="translate(177,0)" d="M0 0H30V110H0Z"/>
+<path fill="url(#milk)" transform="translate(216,0)" d="M0 110V0H71L86 15V63L71 78H29V110ZM29 24V54H56V24Z"/>
+<path fill="url(#honey)" transform="translate(331,0)" d="M0 0H29L34 66L51 20H70L84 66L92 0H120L105 110H74L60 73L46 110H15Z"/>
+<path fill="url(#honey)" transform="translate(447,0)" d="M0 110L22 0H80L101 110H70L67 91H34L30 110ZM39 68H62L55 24H48Z"/>
+<path fill="url(#honey)" transform="translate(554,0)" d="M0 110V0H74L89 15V55L75 68L93 110H61L45 73H29V110ZM29 24V49H59V24Z"/>
+<path fill="url(#honey)" transform="translate(653,0)" d="M0 95V76H29V86H60V68H15L0 53V15L15 0H75L90 15V34H60V24H30V43H75L90 58V95L75 110H15Z"/>
+</g>
+</g>
+</svg>

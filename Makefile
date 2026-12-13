@@ -46,7 +46,7 @@ package: test brick
 preview: $(BUILD)/preview
 	@set -e; out=platform/.flipwars-preview-$$$$.mp4; trap 'rm -f "$$out"' EXIT; \
 	SDL_VIDEODRIVER=dummy "$(BUILD)/preview" | ffmpeg -hide_banner -loglevel error -y \
-	  -f rawvideo -pix_fmt bgra -s 1024x1080 -r 30 -i - -vf 'scale=512:540:flags=lanczos,setsar=1' \
+	  -f rawvideo -pix_fmt bgra -s 1024x864 -r 30 -i - -vf 'scale=640:540:flags=lanczos,setsar=1' \
 	  -an -c:v libx264 -profile:v baseline -level:v 3.0 -pix_fmt yuv420p -g 60 \
 	  -crf 21 -preset fast -movflags +faststart "$$out"; \
 	test "$$(ffprobe -v error -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$$out")" = 420; \

@@ -45,3 +45,13 @@ Check that only the dedicated system lists the game. Confirm its badge, motion i
 The verification pass compares rendered pixels for each accessory or clothing value with all the other options at their defaults. The figures are drawn without labels. The private look runs the same checks when both local sheets are present in the isolated test folder. Only the four public characters are used in the saved screenshots. Verify that a backpack alone changes color, a canceled fitting restores all choices, and a saved fitting persists. Check the five views on the wardrobe page and the barber's mirror.
 
 The campaign awards pins only for eight first victories over club leaders. Check the first and last ceremonies, case navigation, locked and filled slots, duplicate reward prevention, a saved championship and an empty new career.
+
+## Launcher and sampler
+
+On the wheel, check that the rightmost edge of the frame clears the selected icon. Press **A** once. Look for the producer holding the sampler, four different scenes and the gold Play prompt. Check that **B** returns to the wheel. The preview should take 14 seconds to return to the street. Neither launcher screen uses the player’s saved character.
+
+The replay captures the MPC Sample in both directions. Check the four rows of pads and the blank wrist rest on the near machine. The silver front edge carries the model name on the right. On the far machine, the pads are closer to the producer and the jacks face the camera.
+
+| Player | Opponent |
+|---|---|
+| ![Player using an MPC Sample](mpc.png) | ![MPC Sample from behind](rear-mpc.png) |
