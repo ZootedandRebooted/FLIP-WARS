@@ -117,3 +117,9 @@ The movement checks reserve furniture and shopper space. When an old save places
 * EmulationStation gets a dedicated FLIP WARS system with an original record badge and an eight-second video. The four clips use the same artwork, combat system and renderer as the game. The former Ports shortcut and its list entry move out of the shared menu. The existing build selector stays in place for rollback.
 * Desktop replay covered the opening, cancellation, saved champion, 24 battles and reload. Separate normal launches tested empty and occupied saves with a legacy start request. The installer tests cover the old shortcut, a conflicting launcher, unrelated list entries, a blank volume and both rollback directions.
 * Video display depends on the active theme. Check the main wheel on the handheld in addition to checking its registered media.
+
+### Brick Pro verification and installer follow-up
+
+The handheld registered one visible FLIP WARS game in the new system and none in Ports. Its logo and video matched the packaged hashes, and the device decoded all 240 frames. The 24-battle replay passed. A second process restored the test save. The normal launch waited at Start New Game for the first 3,600 logged frames. Both manual save hashes stayed unchanged. Physical wheel playback is still a visual check.
+
+Knulli had deferred recent play statistics to its recovery file. The original installer read the older game list. The live record was reconciled with the recovery file and verified. The updated standalone installer also checks the recovery file during a move and preserves the shared list's byte length for other games' recovery records. It uses the same rc7 package.

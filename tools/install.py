@@ -56,6 +56,28 @@ VIDEO='source/platform/flipwars-preview.mp4'
 THEME='source/platform/flipwars-theme.xml'
 MEDIA=(WHEEL,VIDEO,THEME,'source/platform/'+CFG,'source/docs/title.png')
 
+def recover_history(root,system,size,game):
+    # Knulli can defer play statistics until a later write of gamelist.xml.
+    record=root/'system/configs/emulationstation/recovery'/system/'FLIP WARS.xml'
+    if record.resolve()!=record or not record.is_file(): return
+    try:
+        recovery=ET.fromstring(record.read_bytes())
+    except ET.ParseError:
+        return
+    entry=recovery.find('game')
+    if recovery.get('parentHash')!=str(size) or entry is None: return
+    if entry.findtext('path') not in ('./'+LAUNCH,LAUNCH,'/userdata/roms/'+system+'/'+LAUNCH): return
+    for key in ('playcount','gametime','lastplayed'):
+        value=entry.findtext(key,'')
+        previous=game.findtext(key,'')
+        if key=='lastplayed':
+            if not re.fullmatch(r'[0-9]{8}T[0-9]{6}',value) or value<=previous: continue
+        elif not value.isdigit() or (previous.isdigit() and int(value)<=int(previous)):
+            continue
+        node=game.find(key)
+        if node is None: node=ET.SubElement(game,key)
+        node.text=value
+
 def menu_files(root,ports,payload):
     """Preflight only. The existing Ports library may include other developers' games."""
     own=root/'roms/flipwars'
@@ -106,6 +128,7 @@ def menu_files(root,ports,payload):
         require(tree.tag=='gameList' and len(tree.findall('game'))==1 and
                 game.findtext('path') in ('./'+LAUNCH,LAUNCH,'/userdata/roms/flipwars/'+LAUNCH),
                 'Existing FLIP WARS list differs')
+        recover_history(root,'flipwars',index.stat().st_size,game)
     else:
         tree=ET.Element('gameList')
         game=ET.SubElement(tree,'game')
@@ -113,6 +136,7 @@ def menu_files(root,ports,payload):
             source=ET.fromstring(cut.group())
             for key in ('playcount','lastplayed','gametime','favorite','rating'):
                 if source.find(key) is not None: game.append(source.find(key))
+        if legacy.is_file(): recover_history(root,'ports',len(old_bytes),game)
     for key,value in {
         'path':'./'+LAUNCH,'name':'FLIP WARS','developer':'The Sound Factory NJ',
         'players':'1','genre':'Role playing','desc':'Choose a sampler, ride across eight cities and battle for the airwaves.',
@@ -142,7 +166,9 @@ def publish_menu(base,plan):
         if cut:
             old_index=legacy.parent/'gamelist.xml'
             require(old_index.read_bytes()==old_bytes,'Ports changed during installation. Exit EmulationStation and retry.')
-            revised=old_bytes[:cut.start()]+old_bytes[cut.end():]
+            # Recovery records for unrelated games use the shared file size as a key.
+            blank=re.sub(rb'[^\r\n]',b' ',cut.group())
+            revised=old_bytes[:cut.start()]+blank+old_bytes[cut.end():]
             ET.fromstring(revised)
             atomic(backup/('ports-'+sha(old_bytes)+'.xml.bak'),old_bytes)
             atomic(old_index,revised)

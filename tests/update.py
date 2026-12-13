@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'tools'))
 import install
 with TemporaryDirectory() as scratch:
-    root=Path(scratch)
+    root=Path(scratch).resolve()
     ports=root/'roms/ports'
     ports.mkdir(parents=True)
     slot=root/'saves/flip-wars/position.fw'
@@ -31,6 +31,10 @@ with TemporaryDirectory() as scratch:
     game_entry=b'<game><path>./FLIP WARS.sh</path><playcount>28</playcount><favorite>true</favorite></game>'
     original=b'<gameList>\n'+game_entry+b'\n'+other_entry+b'\n</gameList>'
     (ports/'gamelist.xml').write_bytes(original)
+    recovery=root/'system/configs/emulationstation/recovery/ports/FLIP WARS.xml'
+    recovery.parent.mkdir(parents=True)
+    recovery.write_text(f'<gameList parentHash="{len(original)}"><game><path>./FLIP WARS.sh</path>'
+                        '<playcount>32</playcount><gametime>5103</gametime><lastplayed>20261212T185939</lastplayed></game></gameList>')
     hyper=root/'themes/Hypermax-Plus-PixN'
     hyper.mkdir(parents=True)
     (hyper/'theme.xml').write_bytes(b'unchanged')
@@ -46,7 +50,7 @@ with TemporaryDirectory() as scratch:
     assert before!=now and now==install.install(root,current)
     assert before==install.install(root) and now==install.install(root)
     assert not launcher.exists() and (own/install.LAUNCH).is_file()
-    assert (ports/'gamelist.xml').read_bytes()==original.replace(game_entry,b'')
+    assert (ports/'gamelist.xml').read_bytes()==original.replace(game_entry,b' '*len(game_entry))
     assert (hyper/'theme.xml').read_bytes()==b'unchanged'
     backup=root/'system/flip-wars/menu-backups'
     assert (backup/('ports-'+install.sha(original)+'.xml.bak')).read_bytes()==original
@@ -55,7 +59,13 @@ with TemporaryDirectory() as scratch:
     cfg=ET.parse(root/'system/configs/emulationstation'/install.CFG)
     assert cfg.findtext('system/path')=='/userdata/roms/flipwars'
     game=ET.parse(own/'gamelist.xml').find('game')
-    assert game.findtext('playcount')=='28' and game.findtext('favorite')=='true'
+    assert game.findtext('playcount')=='32' and game.findtext('favorite')=='true'
+    assert game.findtext('gametime')=='5103' and game.findtext('lastplayed')=='20261212T185939'
+    for size in (0,len(original)):
+        history=ET.fromstring(game_entry)
+        install.recover_history(root,'ports',size,history)
+        assert history.findtext('playcount')==('28' if size==0 else '32')
+    print('PASS launcher recovery, stale record rejection and unrelated list compatibility')
     for key in ['path','image','thumbnail','marquee','fanart','video']:
         assert (own/game.findtext(key)).is_file()
     for path in ET.parse(own/'theme.xml').iter('path'): assert (own/path.text).is_file()

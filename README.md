@@ -84,7 +84,7 @@ Walk up to the counter and press **A**. Change the selection to hear what the wo
 
 ## Install or update
 
-The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. From its extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
+The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. For a move from Ports, use the updated [install.py](https://github.com/ZootedandRebooted/FLIP-WARS/releases/download/v0.7.0-rc7/install.py) from the release to include pending launcher statistics. Place it in the extracted folder in place of the bundled installer. From that folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
 python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc7.zip
