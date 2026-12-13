@@ -121,7 +121,6 @@ static void title(Game *g){
     for(int i=0;i<5;i++)select_bar(70,437+i*50,326,items[i],i==g->row);
     fill(47,713,372,38,INK,234);
     print_at(73,725,2,MINT,"A  SELECT     D-PAD  MOVE");
-    fill(628,698,363,42,INK,234);print_at(649,711,2,MINT,"THE SOUND FACTORY NJ / 2026");
 }
 static const SDL_Rect vee_pose={402,331,138,281};
 static void prologue(Game *g){

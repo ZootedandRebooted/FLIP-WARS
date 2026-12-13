@@ -130,3 +130,7 @@ Knulli had deferred recent play statistics to its recovery file. The original in
 * The fitting screen previews five views. The barber shows three directions. Cancel returns the entire outfit to the previous choices, including the rival at character creation. Threads and the backpack are separate unlocks. A backpack works without a second purchase.
 * Each club's first leader victory gives a distinct enamel pin before the next story clue. Start opens Badges. The case and the map read the original ordered career count. No save conversion or separate badge inventory is necessary.
 * Host tests check distinct rendered choices in isolation, an outfit save round trip, all leader awards, the locked case, the completed case and rematch protection. All four standard looks passed. A separate run with the two local sheets covered the fifth character. Private art stays off the public repository.
+
+## 0.7.0-rc9 · Title screen
+
+Removed the lower-right publisher and year strip. The title menu still opens on Start New Game and includes Credits. Updated the launcher's still image. Compared the saved and empty title frames to rc8. All changed pixels were inside the former 363 × 42 strip.
