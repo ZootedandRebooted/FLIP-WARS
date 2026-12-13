@@ -104,3 +104,9 @@ The desktop controller test passed direction and button comparisons, centering, 
 ### Shop scenes
 
 `src/shops.inc` shares character poses between walkable rooms and close-ups. Draw shoppers in foot-position order around the player. `customer()` in `src/systems.c` is the source of their room coordinates for drawing, conversations and collision. `src/route.inc` marks the barbershop on entry. The marker is transient so using the wardrobe from Start at a shop address still opens the regular wardrobe. All shop state uses the existing save format.
+
+## Room scale · 0.7.0-rc6
+
+The walkable interiors share a 168-pixel character height. The wider venue view uses a 108-pixel player with a 102-pixel crowd. Hair, stride and the padding around each pose no longer change a character's apparent scale. Transparent bounds are measured at load time and the feet anchor each pose. Customers face the player when close. Stage counters, the porch fence and the central walking lane each have designated clearances. The opening pair and the barbershop previews share a baseline in each scene.
+
+The movement checks reserve furniture and shopper space. When an old save places the player in a newly occupied part of a room, the loader finds nearby open floor in memory. Loading alone leaves the file intact. Desktop verification passed all 36 standard walking poses, a separate run with nine additional private poses, travel in all eight cities and all 23 campaign bouts. The street and combat cameras retain their own scales.

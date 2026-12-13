@@ -66,12 +66,12 @@ static void use_bike(Game *g){
     page(g,EXPLORE);tell(g,p->riding?"DIRT BIKE / HOLD B FOR A WHEELIE":"ON FOOT");
 }
 const Actor *customer(int room){
-    static const Actor dez={.x=323,.y=433},tam={.x=272,.y=409};
+    static const Actor dez={.x=344,.y=449},tam={.x=272,.y=436};
     return room==WAX?&dez:room==DELI?&tam:NULL;
 }
 bool beside_customer(const District *d){
     const Actor *c=customer(d->room);
-    return c&&abs(d->inside.x-c->x)<97&&abs(d->inside.y-c->y)<89;
+    return c&&abs(d->inside.x-c->x)<121&&abs(d->inside.y-c->y)<155;
 }
 bool interact(Game *g,unsigned k){
     Career *p=&g->p;District *d=g->d;

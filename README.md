@@ -1,18 +1,20 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc5 · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc6 · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
 FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on the handheld. It needs no account, extra music program or firmware change.
 
-[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc5) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
+[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc6) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
 
 | Crossroads | First rival battle |
 |---|---|
 | ![The street at sunset](docs/title.png) | ![The MPC Sample and EP-133 face off](docs/mpc.png) |
 | **At the shop** | **East bridge** |
 | ![Meeting Miss Vee](docs/shop.png) | ![Riding to Switch End](docs/east.png) |
+| **Needle Drop** | **The studio** |
+| ![June and Dez in the record store](docs/records.png) | ![Miss Vee beside the mixing desk](docs/studio-vee.png) |
 | **Full Court** | **The Stoop** |
 | ![The crowd on the basketball court](docs/court.png) | ![The championship on the porch](docs/porch.png) |
 
@@ -85,7 +87,7 @@ Walk up to the counter and press **A**. Change the selection to hear what the wo
 The handheld build runs on a Knulli TrimUI Brick Pro. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. From its extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc5.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc6.zip
 ```
 
 The same command on the handheld uses `/userdata` as the destination. Refresh the games list if the entry has not appeared, then open **Ports → FLIP WARS**. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.

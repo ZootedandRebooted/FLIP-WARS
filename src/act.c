@@ -80,12 +80,56 @@ bool store_game(Game *g){
     if(fclose(f)||!ok||rename(tmp,path)){unlink(tmp);return false;}
     g->saved=true;return true;
 }
+// Test the space under the shoes. Keep the wider parts of the room walkable
+// while reserving the bed, couch, sloped record bins and the people in aisles.
+bool room_floor(int room,int x,int y){
+    if(room==STREET||room>=PLAZA)return true;
+    if(y<402||y>744||x<61||x>963)return false;
+    const Actor *c=customer(room);
+    if(c&&abs(x-c->x)<86&&abs(y-c->y)<123)return false;
+    if(room==HOME){
+        if(x<330&&y<516)return false;
+        if(x>812&&y<623)return false;
+        return y<=698||abs(x-512)<=53;
+    }
+    if(room==WAX){
+        int edge=331-(y-402)*36/100;
+        return x>=edge&&x<=1024-edge;
+    }
+    if(room==STUDIO){
+        if(y<484&&(x<258||x>659))return false;
+        if(y<510&&abs(x-752)<91)return false;
+        if(y<528&&(x<141||x>888))return false;
+    }
+    int margin=168-(y-402);
+    return x>=margin&&x<=1024-margin;
+}
+static void fit_saved_room(Game *g){
+    District *d=g->d;Actor *a=&d->inside;
+    if(d->room==CLUB){
+        bool gate=g->p.station<8&&!(g->p.resident&(1<<g->p.station));
+        int limit=gate?RESIDENT_ROW:FRONT_ROW;
+        if(a->y<limit)a->y=limit;
+        if(a->y>705)a->y=705;
+        if(a->x<VENUE_LEFT||a->x>VENUE_RIGHT)a->x=512;
+    }else if(!room_floor(d->room,a->x,a->y)){
+        // Project legacy positions onto nearby open floor without editing the save.
+        int best=1024*1024+768*768,x=a->x,y=a->y;
+        for(int row=402;row<=744;row++)for(int col=61;col<=963;col++){
+            int cost=(row-y)*(row-y)+(col-x)*(col-x);
+            if(cost<best&&room_floor(d->room,col,row)){
+                best=cost;a->x=col;a->y=row;
+            }
+        }
+    }
+}
 bool resume_game(Game *g){
     Career p;if(!fetch(g,&p))return false;
     if(p.machine>=0)p.machines|=1<<p.machine;
     g->p=p;*g->a=(Actor){.x=p.x,.y=p.y,.dir=p.dir};
     follow_actor(g->a);
     switch_room(g->d,p.room);g->d->inside.x=p.ix;g->d->inside.y=p.iy;
+    fit_saved_room(g);
     if(p.room==PLAZA&&!(p.flags&(REACHED<<p.station)))arrive(g,p.station,p.station==8?0:city_door(p.station),ROUTE_Y);
     page(g,EXPLORE);g->menu=(Menu){.quiet=g->quiet,.no_weather=g->dry};return true;
 }
@@ -218,13 +262,9 @@ static void explore(Game *g,unsigned k,unsigned held){
         if(!(held&RUN))district_walk(d,g->a,g->map,held);
         g->spin=!!((held&RUN)&&(held&15));
     }
-    int x=d->inside.x,y=d->inside.y;
-    const Actor *c=customer(d->room);
-    // Let older saves walk clear if they load on a new bystander's tile.
-    if(c&&abs(x-c->x)<58&&abs(y-c->y)<36&&
-       (abs(b.x-c->x)>=58||abs(b.y-c->y)>=36))d->inside=b;
-    if((d->room==HOME&&((x<303&&y<503)||(x>833&&y<589)))||
-       (d->room==WAX&&(x<213||x>811)))d->inside=b;
+    if(!room_floor(d->room,d->inside.x,d->inside.y)){
+        b.dir=d->inside.dir;b.walk=0;d->inside=b;
+    }
 }
 bool game_tick(Game *g,unsigned k,unsigned held){
     g->tick++;g->clock++;if(g->notice)g->notice--;

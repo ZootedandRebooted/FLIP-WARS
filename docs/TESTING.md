@@ -31,3 +31,7 @@ The shop checks cover June's delivery and upgrade, browsing and buying from Len,
 Run `make test` for the traffic suite. It checks on-screen extents, direction, clearances, maximum per-tick movement, turning paths, acceleration after a stop, sidewalks and the pedestrian signal. It holds an obstacle in eight parts of the road for 80 seconds apiece and verifies queues move again. Handheld verification repeats 3,300 ticks and saves the turning and walk scenes. Benchmark timing covers just the street loop.
 
 The raw hat mask for all four directions is 15. The five decoded action bits are 16 for run or back, 32 for interaction or confirmation, 64 for save, 128 for load and 256 for Start. The automated mask is separate. An automated pass alone does not sign off the hardware phase.
+
+## Room scale
+
+During verification the renderer draws each walking pose onto a temporary solid background and measures the first and last visible rows. At 1024 × 768 the feet and crown of each pose must land within two pixels of the expected rows. The private sprite sheet, when present in a local test directory, adds nine poses to the standard 36. The test plate is discarded after the readback. The headless and handheld campaign also test entry, running up to the furniture, returning to the door, loading a legacy position and moving down the center aisle to each stage. The saved room captures show the player at the doorway, next to a customer, in front of the counter and opposite an opponent.

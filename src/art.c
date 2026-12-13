@@ -26,6 +26,7 @@ static SDL_Surface *host_png(const char *path){
     png_image_free(&image);return s;
 }
 #endif
+#include "indoor.inc"
 static SDL_Texture *asset(SDL_Renderer *r,const char *file,int w,int h,SDL_Rect *region){
     SDL_Surface *s=read_image(file);
     if(!s||s->w!=w||s->h!=h){
@@ -126,7 +127,7 @@ bool open_art(SDL_Renderer *r){
 #endif
     street=asset(r,"content/street.png",ART_W,ART_H,NULL);
     if(!street)return false;
-    producer=asset(r,"content/producer.png",1254,1254,NULL);
+    producer=people_sheet(r,"content/producer.png",walks[1],3);
     if(!producer)return false;
     if(!begin(252,63))return false;
     panel(0,0,252,63,PAPER);panel(3,3,246,57,INK);
@@ -193,6 +194,52 @@ static SDL_Texture *stage,*performer,*private_perf,*private_walk,*cast,*party,*f
 static SDL_Texture *flex,*apartment,*records,*font_atlas;
 #include "skin.inc"
 static void costume(SDL_Renderer *,int,int,int,int);
+static void indoor_actor(SDL_Renderer *r,const Actor *p,int x,int feet,int h){
+    int look=active?active->p.outfit[0]:1;
+    if(look==4&&!private_walk)look=0;
+    int pose=(int[]){0,1,0,2}[p->walk/20];
+    int row=p->dir==UP?0:p->dir==DOWN?2:1;
+    SDL_Texture *sheet=(SDL_Texture *[]){flex,producer,fade,bob,private_walk}[look];
+    if(active&&styled)sheet=styled;
+    int lift=pose?2:0;
+    blit(r,shade,x-h/4,feet-7,h/2,12);
+    person(r,sheet,walks[look][3*row+pose],x,feet-lift,h,p->dir==LEFT||(row!=1&&pose==2));
+    if(active)costume(r,x,feet-lift,h,p->dir);
+}
+// Verify the actual rendered rows on the current backend. The temporary plate
+// never reaches the display or disk, including when an owner look is installed.
+bool room_scale_test(SDL_Renderer *r){
+    SDL_Texture *looks[]={flex,producer,fade,bob,private_walk};
+    int count=owner_available()?5:4;
+    SDL_Surface *sheet=SDL_CreateRGBSurfaceWithFormat(0,1024,768,32,SDL_PIXELFORMAT_ARGB8888);
+    if(!sheet)return false;
+    bool ok=true;
+    for(int first=0;first<count;first+=4){
+        SDL_SetRenderDrawColor(r,0,255,0,255);SDL_RenderClear(r);
+        for(int i=first;i<count&&i<first+4;i++)for(int j=0;j<9;j++){
+            person(r,looks[i],walks[i][j],56+112*j,180+(i-first)*192,ROOM_HEIGHT,false);
+        }
+        if(SDL_RenderReadPixels(r,NULL,sheet->format->format,sheet->pixels,sheet->pitch)){
+            ok=false;break;
+        }
+        for(int i=first;i<count&&i<first+4;i++)for(int j=0;j<9;j++){
+            int top=192,base=-1;
+            for(int y=0;y<192;y++){
+                Uint32 *line=(Uint32 *)((Uint8*)sheet->pixels+((i-first)*192+y)*sheet->pitch);
+                for(int x=j*112;x<(j+1)*112;x++)if(((line[x]>>8)&255)<200){
+                    if(y<top)top=y;
+                    base=y;break;
+                }
+            }
+            if(abs(base-179)>2||abs(top-(180-ROOM_HEIGHT))>2){
+                printf("scale mismatch look=%d pose=%d top=%d bottom=%d\n",i,j,top,base);ok=false;
+            }
+        }
+    }
+    SDL_FreeSurface(sheet);
+    if(ok)printf("PASS room scale / %d walking frames at %d px, matching baselines within 2 px\n",9*count,ROOM_HEIGHT);
+    return ok;
+}
 static void hero(SDL_Renderer *r,const Actor *p,int sx,int sy,int height){
     if(active&&active->p.riding&&p==active->a&&!active->d->room){
         ride(r,sx,sy,height+11+(p->walk/18)%2,p->dir,active->spin);return;

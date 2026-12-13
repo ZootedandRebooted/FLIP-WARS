@@ -42,6 +42,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     Game g={0};District d;Actor a;spawn(&a,m);
     CHECK(open_district(&d,"content/people.tbl"));
     CHECK(game_open(&g,&a,&d,m,s,data,false));g.row=0;
+    CHECK(room_scale_test(r));
     TAP(0);SHOT("title");TAP(PLAY);if(g.page==REPLACE){TAP(PLAY);}
     CHECK(g.page==EXPLORE&&d.room==HOME&&!g.p.name[0]&&g.p.machine==-1);SHOT("home");
     for(int j=0;j<57&&d.room==HOME;j++){TAP(DOWN);}
@@ -54,8 +55,10 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     for(int j=0;j<120&&g.page==ESCORT;j++){TAP(0);}
     CHECK(d.room==STUDIO&&g.page==WORDS&&!g.p.name[0]);SHOT("shop");TAP(PLAY);
     CHECK(g.page==NAME);SHOT("name");TAP(PLAY);TAP(RIGHT);TAP(RIGHT);TAP(PLAY);TAP(RIGHT);TAP(RIGHT);TAP(PLAY);TAP(EXIT);SHOT("style");
-    if(owner_available()){TAP(SAVE);CHECK(g.p.outfit[0]==4);TAP(RIGHT);}
-    else{TAP(LEFT);}
+    if(owner_available()){
+        TAP(SAVE);CHECK(g.p.outfit[0]==4);TAP(RIGHT);CHECK(g.p.outfit[0]==1);
+    }
+    TAP(LEFT);CHECK(g.p.outfit[0]==0);
     TAP(PLAY);CHECK(g.page==DESK);SHOT("desk");
     Game at_desk=g;
     for(int i=0;i<3;i++){
@@ -121,6 +124,25 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     printf("PASS challenger, Hype, results, retained cursor, cancel, Juice and in-battle machine swap\n");
     switch_room(&d,HOME);d.inside.y=533;page(&g,EXPLORE);
     CHECK(store_game(&g));g.p.machine=0;CHECK(resume_game(&g)&&g.p.machine==1&&d.room==HOME);SHOT("home-rig");
+    {
+        District before=d;Game state=g;
+        for(int room=DELI;room<=WAX;room++){
+            switch_room(&d,room);
+            for(int step=0;step<58;step++){TAP(UP|RUN);CHECK(room_floor(room,d.inside.x,d.inside.y));}
+            CHECK(d.inside.y>=402&&d.inside.y<408);
+            if(room==WAX){SHOT("counter-fit");}
+            if(room==HOME){SHOT("desk-fit");}
+            for(int step=0;step<60;step++){TAP(DOWN|RUN);CHECK(room_floor(room,d.inside.x,d.inside.y));}
+            CHECK(entrance(&g)<0);
+        }
+        CHECK(!room_floor(HOME,90,420)&&!room_floor(HOME,887,555));
+        CHECK(!room_floor(STUDIO,752,416)&&!room_floor(WAX,255,432));
+        switch_room(&d,WAX);d.inside.x=219;d.inside.y=385;
+        CHECK(store_game(&g)&&resume_game(&g)&&d.room==WAX);
+        CHECK(room_floor(WAX,d.inside.x,d.inside.y));
+        g=state;d=before;CHECK(store_game(&g));
+        printf("PASS room furniture, aisle clearance, doors and earlier save placement\n");
+    }
     switch_room(&d,WAX);SHOT("records");
     CHECK(!g.p.bike&&g.p.job);
     for(int n=0;n<45;n++){TAP(UP);}TAP(PLAY);CHECK(g.p.bike&&g.page==WORDS);SHOT("june");
@@ -128,9 +150,9 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     SHOT("needle-drop");TAP(PLAY);CHECK(g.p.gear==1);TAP(RUN);
     {
         District temp=d;Game shop=g;
-        d.inside.x=399;d.inside.y=433;TAP(PLAY);CHECK(g.page==EXPLORE&&strstr(g.toast,"DEZ"));
-        for(int j=0;j<18;j++){TAP(LEFT);}CHECK(d.inside.x>=381);
-        switch_room(&d,DELI);d.inside.x=342;d.inside.y=413;
+        d.inside.x=452;d.inside.y=449;d.inside.dir=LEFT;d.inside.walk=0;SHOT("aisle-fit");TAP(PLAY);CHECK(g.page==EXPLORE&&strstr(g.toast,"DEZ"));
+        for(int j=0;j<18;j++){TAP(LEFT);}CHECK(d.inside.x>=430);
+        switch_room(&d,DELI);d.inside.x=370;d.inside.y=436;
         TAP(PLAY);CHECK(g.page==EXPLORE&&strstr(g.toast,"TAM"));
         d.inside.x=755;d.inside.y=481;g.notice=0;
         SHOT("clerk");TAP(PLAY);CHECK(g.page==SHOP);SHOT("bodega-menu");
@@ -209,10 +231,20 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
         }else CHECK(d.room==STREET);
         TAP(PLAY);CHECK(d.room==CLUB);
         if(!venue){SHOT("crowd");}
+        if(venue==1){SHOT("low-line-fit");}
+        if(venue==2){SHOT("second-spin-fit");}
+        if(venue==3){SHOT("afterimage-fit");}
+        if(venue==4){SHOT("wave-deck-fit");}
+        if(venue==6){SHOT("kiln-fit");}
+        if(venue==7){SHOT("grand-arc-fit");}
         if(venue==5){SHOT("court");}
         if(venue==8){SHOT("porch");}
         for(int set=0;set<32&&(venue<8?g.p.medals==venue:!g.p.champion);set++){
             for(int i=0;i<80;i++){TAP(UP);}
+            CHECK(d.inside.y>=FRONT_ROW);
+            if(venue<8&&!(g.p.resident&(1<<venue)))CHECK(d.inside.y>=RESIDENT_ROW);
+            if(!venue&&!set){SHOT("resident-fit");}
+            if(venue==5&&d.inside.y<=FRONT_ROW+16){SHOT("stage-fit");}
             TAP(PLAY);CHECK(g.page==MEET);TAP(PLAY);CHECK(g.page==FIGHT);
             attempts++;
             CHECK(play_set(&g));

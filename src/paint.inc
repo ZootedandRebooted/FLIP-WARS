@@ -89,7 +89,7 @@ bool game_art(SDL_Renderer *r){
     facades=tiles(r,"content/cities.png",1448,1086);
     if(!showroom||!objects||!facades)return false;
     rr=r;
-    flex=asset(r,"content/alternate.png",1254,1254,NULL);
+    flex=people_sheet(r,"content/alternate.png",walks[0],3);
     apartment=asset(r,"content/home.png",1448,1086,NULL);
     records=asset(r,"content/records.png",1448,1086,NULL);
     squares=asset(r,"content/districts.png",1448,1086,NULL);
@@ -100,10 +100,10 @@ bool game_art(SDL_Renderer *r){
     rider=asset(r,"content/rider.png",1254,1254,NULL);
     stage=asset(r,"content/club.png",1448,1086,NULL);
     performer=asset(r,"content/perform.png",1254,1254,NULL);
-    cast=asset(r,"content/cast.png",1254,1254,NULL);
-    party=asset(r,"content/party.png",1254,1254,NULL);
-    fade=asset(r,"content/fade.png",1254,1254,NULL);
-    bob=asset(r,"content/bob.png",1254,1254,NULL);
+    cast=people_sheet(r,"content/cast.png",artists,4);
+    party=people_sheet(r,"content/party.png",dancers,4);
+    fade=people_sheet(r,"content/fade.png",walks[2],3);
+    bob=people_sheet(r,"content/bob.png",walks[3],3);
     if(!rider||!stage||!performer||!cast||!party||!fade||!bob)return false;
     if(!flex||!apartment||!records||!begin(96*6,7))return false;
     for(int a=32;a<=126;a++){
@@ -211,14 +211,15 @@ static void field(Game *g){
     Hud h={.menu=g->menu,.music=g->audio&&g->audio->playing,.pad=true};
     if(d->room==STUDIO&&(p->chapter==-2||(g->page==WORDS&&g->line==4))){
         blit(rr,showroom,0,0,1024,768);
-        SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,291});
-        SDL_RenderCopyEx(rr,locals,&(SDL_Rect){395,326,157,293},&(SDL_Rect){465,167,94,175},0,NULL,SDL_FLIP_HORIZONTAL);
+        SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,285});
+        person(rr,locals,vee_pose,512,352,ROOM_HEIGHT,true);
         SDL_RenderSetClipRect(rr,NULL);
         for(int i=0;i<3;i++){
             int x=291+i*183;
             fill(x,354,81,8,INK,129);machine(x,284,78,i,g->tick/8+i);
         }
-        hero(rr,&d->inside,409,510,140);fan(cast,p->opponent,615,512,150,0);
+        indoor_actor(rr,&d->inside,399,507,ROOM_HEIGHT);
+        standing(cast,artists[p->opponent],625,507,ROOM_HEIGHT,false);
         return;
     }
     draw_scene(rr,g->a,&h,d);
@@ -265,7 +266,7 @@ static void field(Game *g){
         else if(g->a->y<530)msg="ROUTE 01  /  EAST TO RAIL YARD  >";
         else if(!msg)msg=p->medals==8?"FINALS / WEST STEPS":"NORTH THEN EAST / ROUTE 01";
     }
-    if(msg&&!g->notice){int y=!d->room&&g->a->y>777?115:695;
+    if(msg&&!g->notice){int y=(!d->room&&g->a->y>777)||(d->room&&d->room!=PLAZA&&d->inside.y>=686)?115:695;
         int w=(int)strlen(msg)*12+40;fill(512-w/2,y,w,42,INK,240);print_at(532-w/2,y+13,2,GOLD,"%s",msg);}
 }
 #include "city.inc"
@@ -293,6 +294,10 @@ void game_draw(SDL_Renderer *r,Game *g){
     case DESK:case CONFIRM:desk(g);break;
     default:break;
     }
-    if(g->notice){int w=(int)strlen(g->toast)*12+38;fill(512-w/2,645,w,45,INK,251);print_at(531-w/2,661,2,GOLD,"%s",g->toast);}
+    if(g->notice){
+        int w=(int)strlen(g->toast)*12+38;
+        int y=g->page==EXPLORE&&g->d->room&&g->d->room!=PLAZA&&g->d->inside.y>=640?115:645;
+        fill(512-w/2,y,w,45,INK,251);print_at(531-w/2,y+16,2,GOLD,"%s",g->toast);
+    }
     active=NULL;
 }

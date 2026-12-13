@@ -13,7 +13,7 @@ void owner_open(const char *path){
     if(private_walk)return;
     char file[1200];snprintf(file,sizeof file,"%s/owner.png",path);
     FILE *f=fopen(file,"rb");if(!f)return;fclose(f);
-    private_walk=asset(rr,file,1254,1254,NULL);
+    private_walk=people_sheet(rr,file,walks[4],3);
     snprintf(file,sizeof file,"%s/owner-perform.png",path);
     private_perf=asset(rr,file,1254,1254,NULL);
 }

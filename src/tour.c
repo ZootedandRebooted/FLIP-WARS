@@ -70,7 +70,7 @@ const char *tour_prompt(Game *g){
     if(d->room==CLUB){
         if(a->y>=658)return "A  EXIT TO STREET";
         if(gate(p)&&a->y<=531)return rival_due(p)?"A  BATTLE YOUR RIVAL":"A  CHALLENGE";
-        if(a->y<=359)return "A  CHALLENGE STAGE";
+        if(a->y<=FRONT_ROW+16)return "A  CHALLENGE STAGE";
         return rival_due(p)?"MEET YOUR RIVAL":gate(p)?"MEET THE RESIDENT":"APPROACH THE STAGE";
     }
     return NULL;
@@ -93,7 +93,7 @@ bool visit(Game *g,unsigned k){
         if(p->station==8)return_block(g,true);
         else arrive(g,p->station,city_door(p->station),530);
     }
-    else if(a->y<=(gate(p)?531:359)){
+    else if(a->y<=(gate(p)?531:FRONT_ROW+16)){
         g->from=rival_due(p)?3:gate(p)?1:2;page(g,MEET);
     }
     return true;
@@ -107,7 +107,9 @@ void walk_plaza(Game *g,unsigned held){
     a->dir=dx?(dx>0?RIGHT:LEFT):(dy>0?DOWN:UP);
     int x=a->x+dx*speed,y=a->y+dy*speed;
     if(d->room==CLUB){
-        if(x<454||x>570||y>705||y<(gate(p)?445:282))return;
+        if(x<VENUE_LEFT||x>VENUE_RIGHT||y>705||y<(gate(p)?RESIDENT_ROW:FRONT_ROW)){
+            a->walk=0;return;
+        }
     }else{
         travel(g,x,y,speed);return;
     }

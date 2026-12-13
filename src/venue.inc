@@ -19,25 +19,33 @@ static void club_scene(Game *g){
             int x=161+(i%2)*696,y=300+101*(i/2);
             lamp(rr,x,y,87,55+bounce*3);
         }
+        if(g->page==FINALE)return;
         int portrait=n==8?finalists[p->elite%4].portrait:n;
-        fan(cast,portrait,512,n==0?207:262,161,0);
-        rear_machine(457,n==0?183:238,110,n==8?finalists[p->elite%4].rig:v->rig,g->tick/8);
-        for(int row=0;row<5;row++)for(int side=0;side<2;side++)for(int j=0;j<3;j++){
+        // Each backdrop has a different counter and a different floor edge.
+        int counter=(int[]){153,202,204,208,204,230,176,197,203}[n];
+        SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,counter});
+        person(rr,cast,artists[portrait],512,counter+23,VENUE_HEIGHT,false);
+        SDL_RenderSetClipRect(rr,NULL);
+        rear_machine(470,counter+29,84,n==8?finalists[p->elite%4].rig:v->rig,g->tick/8);
+        // The porch starts below a fence. Stagger both banks around the aisle.
+        for(int row=n==8?1:0;row<4;row++)for(int side=0;side<2;side++)for(int j=0;j<3;j++){
             int i=row*6+side*3+j;
-            int x=411-90*j-(row%2)*29;
+            int stride=(int[]){89,100,97,100,99,96,92,90,119}[n];
+            int x=368-stride*j-12*(row%2);
             if(side)x=1024-x;
-            int y=346+79*row+16*(j%2)-abs((g->tick+7*i)%40-20)/2;
-            bool guest=(i+n)%4==1;
-            int pose=(i*5+3*n+row)%12;
-            if(guest)pose=12+(i/3+n)%4;
-            fan(guest?cast:party,pose,x,y,98+row*6,side);
+            int y=337+108*row+(j==1?9:0)-abs((g->tick+7*i)%40-20)/4;
+            if(n==6)y-=16;
+            int pose=(i*7+3*n)%20;
+            bool guest=pose>=16;
+            if(guest)pose-=4;
+            standing(guest?cast:party,guest?artists[pose]:dancers[pose],x,y,VENUE_HEIGHT-6,side);
         }
         if(n<8&&!(p->resident&(1<<n))){
             bool rival=n&&!(n%2)&&!(p->rivals&(1<<n));
-            fan(cast,rival?p->opponent:(n+5)%12,512,421,109,0);
-            print_at(505,275-bounce/3,4,GOLD,"!");
+            standing(cast,artists[rival?p->opponent:(n+5)%12],512,RESIDENT_FEET,VENUE_HEIGHT,false);
+            print_at(505,258-bounce/5,3,GOLD,"!");
         }
-        hero(rr,a,a->x,a->y,119);
+        indoor_actor(rr,a,a->x,a->y,VENUE_HEIGHT);
     }
     int w=(int)strlen(v->name)*18+58;
     fill(997-w,30,w,52,INK,225);print_at(1020-w,46,3,GOLD,"%s",v->name);
@@ -87,9 +95,9 @@ static void tour_ui(Game *g){
         fill(0,0,1024,768,INK,68);
         card(96,102,830,198);print_at(156,146,6,GOLD,"CIRCUIT CHAMPION");
         print_at(159,230,4,MINT,"%s",p->name);
-        fan(cast,p->opponent,319,500,191,0);
-        SDL_RenderCopyEx(rr,locals,&(SDL_Rect){395,326,157,293},&(SDL_Rect){656,315,98,186},0,NULL,SDL_FLIP_HORIZONTAL);
-        Actor end={.dir=DOWN};hero(rr,&end,512,506,194);
+        standing(cast,artists[p->opponent],324,500,ROOM_HEIGHT,false);
+        standing(locals,vee_pose,700,500,ROOM_HEIGHT,true);
+        Actor end={.dir=DOWN};indoor_actor(rr,&end,512,500,ROOM_HEIGHT);
         if(!g->row){
             char msg[191];snprintf(msg,sizeof msg,"%s switches the feed. A train door bangs. The block claps on the two. Then the label boss says it. Erase their names.",p->rival);
             dialogue(lines[8][0],msg);

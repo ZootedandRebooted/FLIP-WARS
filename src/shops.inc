@@ -1,37 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The shop camera uses the same staff and counters as the walkable rooms.
 enum {LEN,JUNE,SOL,KIT};
+static const SDL_Rect vee_pose={402,331,138,281};
+static void standing(SDL_Texture *sheet,SDL_Rect pose,int x,int y,int height,bool flip){
+    blit(rr,shade,x-height/4,y-7,height/2,12);
+    person(rr,sheet,pose,x,y,height,flip);
+}
 static void clerk(int who,int x,int counter,int h,int tick){
-    int pose=(int[]){0,5,15,2}[who];
-    int lift=(tick/21+who)%4;
+    SDL_Texture *sheet=who==LEN?locals:who==SOL?party:cast;
+    SDL_Rect poses[]={{83,643,163,282},artists[5],dancers[15],artists[2]};
+    int feet=counter+h*42/100-((tick/21+who)%4==1?2:0);
     SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,counter});
-    if(who==LEN){
-        int w=h*184/300;
-        SDL_RenderCopyEx(rr,locals,&(SDL_Rect){72,636,184,300},
-            &(SDL_Rect){x-w/2,counter-h*61/100-(lift==1?2:0),w,h},0,NULL,SDL_FLIP_HORIZONTAL);
-    }else fan(who==SOL?party:cast,pose,x,counter+h*36/100-(lift==1?2:0),h,0);
+    person(rr,sheet,poses[who],x,feet,h,who==LEN);
     SDL_RenderSetClipRect(rr,NULL);
 }
-static void shopper(int room,const Actor *c,int tick){
-    bool wax=room==WAX;
-    int h=wax?132:122,w=wax?55:62;
-    SDL_Rect src=wax?(SDL_Rect){417,13,120,285}:(SDL_Rect){398,636,151,300};
-    blit(rr,shade,c->x-36,c->y-6,72,12);
-    SDL_RenderCopyEx(rr,locals,&src,&(SDL_Rect){c->x-w/2,c->y-h-((tick/28)%3==0?2:0),w,h},
-        0,NULL,wax?SDL_FLIP_HORIZONTAL:SDL_FLIP_NONE);
+static void shopper(const District *d,const Actor *c){
+    bool wax=d->room==WAX;
+    bool face_left=beside_customer(d)?d->inside.x<c->x:wax;
+    int tick=d->tick;
+    SDL_Rect src=wax?(SDL_Rect){427,26,104,267}:(SDL_Rect){407,647,127,280};
+    int lift=(tick/28)%3==0?2:0;
+    blit(rr,shade,c->x-42,c->y-7,84,12);
+    person(rr,locals,src,c->x,c->y-lift,ROOM_HEIGHT,face_left);
 }
 static void room_people(const District *d){
     const Actor *b=&d->inside,*c=customer(d->room);
-    if(d->room==WAX)clerk(JUNE,502,231,169,d->tick);
-    else if(d->room==DELI)clerk(LEN,824,228,170,d->tick);
-    else if(d->room==STUDIO){
-        // Vee stands beside the desk, clear of the doorway and mixing chair.
-        blit(rr,shade,724,347,78,12);
-        SDL_RenderCopyEx(rr,locals,&(SDL_Rect){395,326,157,293},&(SDL_Rect){721,201,83,155},0,NULL,SDL_FLIP_HORIZONTAL);
-    }
-    if(c&&b->y>=c->y)shopper(d->room,c,d->tick);
-    hero(rr,b,b->x,b->y,d->room==WAX||d->room==HOME?140:105+(b->y-380)/6);
-    if(c&&b->y<c->y)shopper(d->room,c,d->tick);
+    if(d->room==WAX)clerk(JUNE,502,231,ROOM_HEIGHT,d->tick);
+    else if(d->room==DELI)clerk(LEN,824,228,ROOM_HEIGHT,d->tick);
+    else if(d->room==STUDIO)standing(locals,vee_pose,752,386,ROOM_HEIGHT,true);
+    if(c&&b->y>=c->y)shopper(d,c);
+    indoor_actor(rr,b,b->x,b->y,ROOM_HEIGHT);
+    if(c&&b->y<c->y)shopper(d,c);
 }
 // Barber pole with a moving helix.
 static void pole(int x,int y,int tick){
@@ -82,9 +81,9 @@ static void cut_view(Game *g){
     }
     card(24,19,280,68);print_at(50,42,3,GOLD,"BARBERSHOP");
     pole(84,182,g->tick);pole(892,182,g->tick);
-    blit(rr,shade,258,398,143,20);fan(party,14,330,410,269,0);
+    standing(party,dancers[14],328,404,262,false);
     Actor b={.dir=DOWN};
-    hero(rr,&b,618,411,290);
+    indoor_actor(rr,&b,626,404,262);
     card(28,423,968,326);
     print_at(60,453,3,MINT,"DRE");print_at(154,456,2,PAPER,"TAKE A LOOK IN THE MIRROR. WHAT ARE WE DOING TODAY?");
     for(int j=0;j<12;j++){
@@ -101,16 +100,16 @@ static void counter_view(Game *g,int who){
     int tick=g->tick;
     if(who==LEN){
         SDL_RenderCopy(rr,rooms,&(SDL_Rect){395,49,629,472},NULL);
-        clerk(LEN,698,291,277,tick);
+        clerk(LEN,698,291,272,tick);
     }else if(who==JUNE){
         SDL_RenderCopy(rr,records,&(SDL_Rect){281,68,896,672},NULL);
-        clerk(JUNE,490,296,273,tick);
+        clerk(JUNE,490,296,272,tick);
     }else if(who==SOL){
         // The shop window, clothing rails and a wooden sales counter.
         for(int j=0;j<2;j++)SDL_RenderCopyEx(rr,apartment,&(SDL_Rect){844,136,520,507},
             &(SDL_Rect){512*j,0,512,499},0,NULL,j?SDL_FLIP_NONE:SDL_FLIP_HORIZONTAL);
         SDL_RenderCopy(rr,showroom,&(SDL_Rect){291,408,862,232},&(SDL_Rect){40,301,944,254});
-        clerk(SOL,512,302,300,tick);
+        clerk(SOL,512,302,272,tick);
         // Folded shirts and a pair of high tops on the front table.
         for(int j=0;j<3;j++){
             int x=221+j*5,y=348-j*17;
@@ -121,7 +120,7 @@ static void counter_view(Game *g,int who){
         SDL_RenderCopy(rr,apartment,&(SDL_Rect){303,638,76,65},&(SDL_Rect){665,286,102,78});
     }else{
         blit(rr,showroom,0,0,1024,768);
-        clerk(KIT,512,286,298,tick);
+        clerk(KIT,512,286,272,tick);
         for(int j=0;j<3;j++)machine(288+j*179,290,77,j,tick/7+j);
     }
 }
