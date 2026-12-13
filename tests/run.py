@@ -14,6 +14,8 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
         r.check_returncode()
         if mode=='--verify':
             assert 'PASS title defaults to Start New Game' in r.stdout
+            assert 'PASS Last Train on title, silent at home' in r.stdout
+            assert re.search(r'title_frames=1920000 title_nonzero=[1-9]\d*',r.stdout)
             assert 'PASS wardrobe / 4 playable looks' in r.stdout
             assert 'PASS eight leader badges' in r.stdout
             assert 'PASS clothing purchase' in r.stdout

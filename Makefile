@@ -30,7 +30,10 @@ $(BUILD)/traffic-test: tests/traffic_test.c src/district.c src/world.c $(HEADERS
 	$(CC) $(COMMON) -O2 tests/traffic_test.c src/district.c src/world.c -o "$@"
 $(BUILD)/pad-test: tests/pad_test.c src/pad.h src/world.h | $(BUILD)
 	$(CC) $(COMMON) -O2 $(HOSTFLAGS) tests/pad_test.c $(HOSTLIBS) -o "$@"
-test: host $(BUILD)/pad-test $(BUILD)/traffic-test $(BUILD)/duel-test $(BUILD)/world-test $(BUILD)/district-test $(BUILD)/block-test
+$(BUILD)/title-test: tests/title_test.c src/sound.c $(HEADERS) | $(BUILD)
+	$(CC) $(COMMON) -O2 $(HOSTFLAGS) tests/title_test.c $(HOSTLIBS) -lm -o "$@"
+test: host $(BUILD)/title-test $(BUILD)/pad-test $(BUILD)/traffic-test $(BUILD)/duel-test $(BUILD)/world-test $(BUILD)/district-test $(BUILD)/block-test
+	SDL_AUDIODRIVER=dummy "$(BUILD)/title-test"
 	"$(BUILD)/pad-test"
 	"$(BUILD)/duel-test"
 	"$(BUILD)/traffic-test"

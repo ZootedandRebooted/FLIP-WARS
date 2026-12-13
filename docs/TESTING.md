@@ -55,3 +55,9 @@ The replay captures the MPC Sample in both directions. Check the four rows of pa
 | Player | Opponent |
 |---|---|
 | ![Player using an MPC Sample](mpc.png) | ![MPC Sample from behind](rear-mpc.png) |
+
+## Title music
+
+Listen for Last Train when the game opens. Enter Settings and turn Title Beat off. The bars should drop to their baseline. Turn it on and back out with B. Wait through a 40-second repeat, start a game and cancel at the opening conversation. The song continues. Advance into the apartment or choose Continue to fade it out. The first row of Start → Tracks still plays Curbside.
+
+The desktop callback test runs against the dummy SDL driver. The device log should include `title_frames=1920000` and a positive `title_nonzero` count for a verify run at nonzero volume. Reload mode bypasses the title.

@@ -115,7 +115,9 @@ static void title(Game *g){
         print_at(69+j*3,y+j*4,18,j==0?PAPER:j==1?HOT:INK,"FLIP");
         print_at(69+j*3,y+132+j*4,18,j==0?GOLD:j==1?HOT:INK,"WARS");
     }
-    for(int i=0;i<11;i++)box(68+i*39,y+285-(g->tick/5+i*13)%22,32,6+(g->tick/5+i*13)%22,MINT);
+    int bars[11];
+    title_bars(g->audio,bars);
+    for(int i=0;i<11;i++)box(68+i*39,y+285-bars[i],32,6+bars[i],MINT);
     card(47,412,372,293);
     const char *items[]={"START NEW GAME","CONTINUE","SETTINGS","CREDITS","EXIT"};
     for(int i=0;i<5;i++)select_bar(70,437+i*50,326,items[i],i==g->row);
@@ -186,7 +188,10 @@ static void setup_screen(Game *g){
         print_at(204,515,2,LILAC,"LEFT / RIGHT  CHANGE                 B  BACK");
     }else{
         print_at(195,222,4,GOLD,"CREDITS");
-        para(195,314,3,34,PAPER,"FLIP WARS / THE SOUND FACTORY NJ     ORIGINAL MUSIC / CURBSIDE          CODE / GPL-3.0");
+        print_at(195,301,3,PAPER,"FLIP WARS / THE SOUND FACTORY NJ");
+        print_at(195,344,3,PAPER,"TITLE THEME / LAST TRAIN");
+        print_at(195,387,3,PAPER,"STREET MUSIC / CURBSIDE");
+        print_at(195,430,3,PAPER,"CODE / GPL-3.0");
         print_at(194,508,2,MINT,"A  CONTINUE       B  BACK");
     }
 }

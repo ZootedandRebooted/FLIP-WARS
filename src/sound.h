@@ -7,6 +7,10 @@
 typedef struct {
     SDL_AudioDeviceID device;
     int16_t *samples,*phrase;
+    int16_t *title;
+    int title_frames,title_pos,title_gain;
+    bool title_mode;
+    unsigned long long title_emitted;
     int pos,length;
     Ambience targets;
     int volume,phase,studio_filter,noise,rumble;
@@ -18,6 +22,8 @@ typedef struct {
 bool open_sound(Sound *s, int volume, const char *score);
 void phrase(Sound *s,const int *notes,int accent);
 int toggle_sound(Sound *s);
+void title_music(Sound *s,bool enabled);
+void title_bars(Sound *s,int bars[11]);
 int sound_meter(Sound *s);
 void set_ambience(Sound *s,Ambience v);
 void close_sound(Sound *s);

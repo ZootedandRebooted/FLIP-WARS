@@ -168,7 +168,7 @@ static void new_story(Game *g){
     g->menu=(Menu){.quiet=g->quiet,.no_weather=g->dry};
     g->match=(Duel){0};g->spin=g->hold=0;
     page(g,EXPLORE);
-    play(g,false);
+    title_music(g->audio,false);
 }
 bool game_open(Game *g,Actor *a,District *d,const Map *m,Sound *s,const char *path){
     *g=(Game){.a=a,.map=m,.d=d,.dir=path,.audio=s};
@@ -176,7 +176,7 @@ bool game_open(Game *g,Actor *a,District *d,const Map *m,Sound *s,const char *pa
     owner_open(path);
     Career p;g->saved=fetch(g,&p);fresh(g);
     page(g,TITLE);
-    play(g,true);return true;
+    title_music(g->audio,true);return true;
 }
 static void keyboard_input(Game *g,unsigned k){
     char *name=g->page==NAME?g->p.name:g->p.rival;
@@ -297,9 +297,9 @@ bool game_tick(Game *g,unsigned k,unsigned held){
             switch(g->row){
             case 0:introduction(g);break;
             case 1:
-                if(resume_game(g))play(g,false);
+                if(resume_game(g))title_music(g->audio,false);
                 else if(load_game(g->map,g->a,g->dir)){
-                    fresh(g);strcpy(g->p.name,"PRODUCER");g->p.outfit[0]=1;page(g,EXPLORE);play(g,false);
+                    fresh(g);strcpy(g->p.name,"PRODUCER");g->p.outfit[0]=1;page(g,EXPLORE);title_music(g->audio,false);
                     tell(g,"POSITION LOADED / FIND VEE AT THE EAST STUDIO");
                 }else tell(g,"NO SAVE YET / CHOOSE NEW GAME");
                 break;

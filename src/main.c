@@ -351,7 +351,8 @@ int main(int argc,char **argv){
     {
         double end=SDL_GetPerformanceCounter();
         bool campaign=!verify||campaign_test(renderer,&sound,&m,data,capture);
-        close_sound(&sound);sound.device=0;sound.samples=NULL;
+        close_sound(&sound);
+        printf("title_frames=%d title_nonzero=%llu\n",sound.title_frames,sound.title_emitted);
         printf("frames=%u elapsed=%.3f fps=%.2f steady_fps=%.2f camera_dx=%d camera_dy=%d\n",
             loops,(end-begin)/hz,loops*hz/(end-begin),loops>75?(loops-75)*hz/(end-steady):0.,max_pan,max_vertical);
         if(loops){

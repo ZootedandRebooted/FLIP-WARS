@@ -154,3 +154,9 @@ Both Brick Pro launcher paths decoded the full 420 frames. The previous video wa
 The FLIP WARS system wheel and the game list each have their own upright video window. The game list defines a default carousel and a shared layout for basic, detailed and video views. An 8-bit producer holds an MPC Sample beside the scene. The red model name sits above the speaker. The dark label sits on the right of the silver front lip, below the wrist rest. The smaller wheel icon uses a matching sampler. The 14-second preview fits the original 4:3 game above a short scene label in a 640 × 540 frame. The Crown Room has a clear path to Nia, a staggered crowd and lights that follow the beat.
 
 The far MPC uses the same control map as the player’s deck. Its pad rows recede toward the opponent. The back edge faces the player. The battle replay captures this view in `rear-mpc.bmp`. The installer checks every theme asset before changing the menu and accepts earlier packages. The installer tests check both video windows, the Play prompt, artwork, history migration and rollback. The manual save format is unchanged.
+
+## 0.7.0-rc11 · Last Train
+
+The title, Settings, Credits and opening conversation share a 40-second original theme. Eleven frequency bands follow the playhead. The audio callback reads a preloaded stereo WAV, with a 20 ms ramp at each switch. Entering the room or loading a saved career closes the title mix. The studio ambience, Curbside, track previews and battle phrases retain their own sources.
+
+The desktop test plays all 1,920,000 sample frames through the callback, checks the transition from the last frame to the first, mutes and resumes, then switches back to Curbside. The handheld replay reports the number of nonzero title frames. The installer accepts the previous file list when checking a rollback.

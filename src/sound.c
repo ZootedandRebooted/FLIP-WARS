@@ -6,6 +6,7 @@
 #include <string.h>
 
 #define RATE 48000
+#define FADE 960
 #define TAU 6.28318530718
 static double pitch(int n) {return 440.0*exp2((n-69)/12.0);}
 static double edge(double t,double d) {return fmin(1.,t*320)*fmin(1.,(d-t)*120);}
@@ -58,8 +59,21 @@ static void stream(void *ctx,Uint8 *out,int len) {
     int *g=s->gain;
     for(int i=0;i<len/4;i++){
         int l=0,r=0;
-        if(s->playing){
-            l=s->samples[s->index*2];r=s->samples[s->index*2+1];
+        // The menu has its own clock. Keep the room and street on Curbside.
+        if(s->title&&(s->title_gain||(s->title_mode&&s->playing))){
+            if(s->title_mode&&s->playing){
+                if(s->title_gain<FADE)s->title_gain++;
+            }else s->title_gain--;
+            int gain=s->title_gain*s->volume;
+            int j=s->title_pos*2;
+            l=(int)((int64_t)s->title[j]*gain/(FADE*100));
+            r=(int)((int64_t)s->title[j+1]*gain/(FADE*100));
+            if(!s->title_gain||++s->title_pos==s->title_frames)s->title_pos=0;
+            if(abs(l)>peak)peak=abs(l);
+            s->title_emitted+=!!(l||r);
+        }
+        if(s->playing&&(!s->title_mode||!s->title)){
+            l+=s->samples[s->index*2];r+=s->samples[s->index*2+1];
             if(abs(l)>peak)peak=abs(l);
             s->emitted++;s->nonzero+=!!(l||r);
             if(++s->index==s->frames)s->index=0;
@@ -95,12 +109,53 @@ void set_ambience(Sound *s,Ambience v){
 bool open_sound(Sound *s,int volume,const char *score) {
     *s=(Sound){.seed=956,.volume=volume};
     if(!synth(s,volume,score)){SDL_SetError("Cannot render check.beat");return false;}
+    SDL_AudioSpec wav;
+    Uint8 *data=NULL;
+    Uint32 bytes=0;
+    if(SDL_LoadWAV("content/title.wav",&wav,&data,&bytes)){
+        if(wav.format==AUDIO_S16SYS&&wav.channels==2&&wav.freq==RATE&&bytes%4==0&&bytes>=4096){
+            s->title=(int16_t *)data;
+            s->title_frames=(int)(bytes/4);
+        }else SDL_FreeWAV(data);
+    }
+    if(!s->title)fprintf(stderr,"Title audio unavailable, using Curbside\n");
     SDL_AudioSpec spec={.freq=RATE,.format=AUDIO_S16SYS,.channels=2,.samples=512,
                         .callback=stream,.userdata=s};
     s->device=SDL_OpenAudioDevice(NULL,0,&spec,NULL,0);
     if(!s->device) return false;
     SDL_PauseAudioDevice(s->device,0);
     return true;
+}
+void title_music(Sound *s,bool enabled){
+    if(!s||!s->device)return;
+    SDL_LockAudioDevice(s->device);
+    s->title_mode=enabled;
+    s->playing=enabled;
+    s->index=0;
+    if(enabled)s->title_pos=s->title_gain=0;
+    SDL_UnlockAudioDevice(s->device);
+}
+// Sample eleven frequency bands around the actual playhead. The song is
+// immutable after loading, so all analysis can run outside the audio lock.
+void title_bars(Sound *s,int bars[11]){
+    memset(bars,0,11*sizeof *bars);
+    if(!s||!s->device||!s->title||!s->volume)return;
+    SDL_LockAudioDevice(s->device);
+    int pos=s->title_pos;
+    bool on=s->title_mode&&s->playing;
+    SDL_UnlockAudioDevice(s->device);
+    if(!on)return;
+    static const int freq[11]={65,110,165,215,330,445,620,880,1280,2400,4500};
+    for(int b=0;b<11;b++){
+        double coeff=2*cos(TAU*freq[b]/RATE),p=0,q=0;
+        int j=pos;
+        for(int k=0;k<1024;k++){
+            if(!j)j=s->title_frames;
+            double v=s->title[2*--j]/32768.+coeff*p-q;
+            q=p;p=v;
+        }
+        bars[b]=(int)fmin(24,5.7*log1p(sqrt(fmax(0,p*p+q*q-coeff*p*q))*(.46+b*.18)));
+    }
 }
 int toggle_sound(Sound *s){
     if(!s->device) return -1;
@@ -117,7 +172,9 @@ int sound_meter(Sound *s) {
 }
 void close_sound(Sound *s){
     if(s->device) SDL_CloseAudioDevice(s->device);
-    free(s->samples);free(s->phrase);s->phrase=NULL;
+    if(s->title)SDL_FreeWAV((Uint8 *)s->title);
+    free(s->samples);free(s->phrase);
+    s->device=0;s->title=s->samples=s->phrase=NULL;
 }
 // Original half-bar arrangements. Prepare the new voice before swapping buffers.
 void phrase(Sound *s,const int *notes,int accent){

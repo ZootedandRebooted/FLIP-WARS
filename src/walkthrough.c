@@ -42,6 +42,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     Game g={0};District d;Actor a;spawn(&a,m);
     CHECK(open_district(&d,"content/people.tbl"));
     CHECK(game_open(&g,&a,&d,m,s,data));CHECK(g.page==TITLE&&g.row==0);
+    CHECK(s&&s->title_mode&&s->playing&&s->title_frames==1920000);
     CHECK(room_scale_test(r));CHECK(wardrobe_test(r,&g));
     TAP(0);SHOT("title");
     for(int j=0;j<360;j++){TAP(0);}
@@ -50,6 +51,8 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     TAP(RUN);CHECK(g.page==TITLE&&g.row==0);
     TAP(PLAY);CHECK(g.page==PROLOGUE);SHOT("opening");
     TAP(PLAY);CHECK(!d.tick);
+    CHECK(!s->title_mode&&!s->playing);
+    printf("PASS Last Train on title, silent at home\n");
     CHECK(g.page==EXPLORE&&d.room==HOME&&!g.p.name[0]&&g.p.machine==-1);SHOT("home");
     for(int j=0;j<57&&d.room==HOME;j++){TAP(DOWN);}
     CHECK(d.room==STREET);SHOT("outside");
