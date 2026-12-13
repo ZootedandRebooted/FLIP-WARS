@@ -8,9 +8,9 @@ Use `make package SDK=/path/to/sdk` for the ARM64 package. The installer test st
 
 ## Handheld
 
-Launch through Knulli Ports. Running an extra renderer over the Knulli menu distorts frame timings. The menu's own launch route lets the game have the display. There is no need to stop a process or edit system settings. The local device tests used EmulationStation's [game launcher](https://wiki.batocera.org/es-webserver) with the FLIP WARS port path.
+Launch through the FLIP WARS system. Running an extra renderer over the Knulli menu distorts frame timings. The menu's own launch route lets the game have the display. There is no need to stop a process or edit system settings. The local device tests used EmulationStation's [game launcher](https://wiki.batocera.org/es-webserver) with `/userdata/roms/flipwars/FLIP WARS.sh`.
 
-To request a one-shot check, run the following command on the handheld and then open FLIP WARS from Ports. Each request is consumed before game startup and exits to the menu when done. Use one request at a time.
+To request a one-shot check, run the following command on the handheld and then open FLIP WARS from its own wheel entry. Each request is consumed before game startup and exits to the menu when done. Use one request at a time.
 
 ```sh
 mkdir -p /userdata/system/flip-wars/qa
@@ -35,3 +35,7 @@ The raw hat mask for all four directions is 15. The five decoded action bits are
 ## Room scale
 
 During verification the renderer draws each walking pose onto a temporary solid background and measures the first and last visible rows. At 1024 × 768 the feet and crown of each pose must land within two pixels of the expected rows. The private sprite sheet, when present in a local test directory, adds nine poses to the standard 36. The test plate is discarded after the readback. The headless and handheld campaign also test entry, running up to the furniture, returning to the door, loading a legacy position and moving down the center aisle to each stage. The saved room captures show the player at the doorway, next to a customer, in front of the counter and opposite an opponent.
+
+## Launcher and opening
+
+Check that only the dedicated system lists the game. Confirm its badge, motion in the preview window, and that selecting the game opens the title. Even with an existing save the highlighted row should read **Start New Game**. Press A to open Miss Vee's message, then B to go back. Confirm that Continue still opens the previous save. The automated replay also checks the prologue before and after saving. For a normal launch the first line containing `startup screen` in `play.log` should include `screen=title selected=start_new_game`.

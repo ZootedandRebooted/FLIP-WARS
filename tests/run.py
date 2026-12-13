@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 from pathlib import Path
-import os, re, subprocess, sys, tempfile
+import os, re, selectors, subprocess, sys, tempfile
 build=Path(sys.argv[1]).resolve()
 with tempfile.TemporaryDirectory(dir=build) as scratch:
     root=Path(scratch)
@@ -13,6 +13,7 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
         print(r.stdout,end='',flush=True)
         r.check_returncode()
         if mode=='--verify':
+            assert 'PASS title defaults to Start New Game' in r.stdout
             assert 'PASS shop crew' in r.stdout
             assert 'PASS room scale / 36 walking frames' in r.stdout
             assert 'PASS room furniture' in r.stdout
@@ -20,11 +21,39 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
             assert 'scripted_stick_mask=15' in r.stdout
             assert 'PASS scripted left stick through walking' in r.stdout
             assert re.search(r"collision_count=[1-9]\d* blocked_y=\d+",r.stdout)
-            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['street','pan','turn','walk','exchange','menu','tracks','studio','bodega','night','options','title','name','new-menu','style','home','outside','mentor','escort','shop','call','desk','desk-ep','mpc','ep','records','studio-vee','june','needle-drop','clerk','aisle-fit','desk-fit','counter-fit','resident-fit','stage-fit','low-line-fit','second-spin-fit','afterimage-fit','wave-deck-fit','kiln-fit','grand-arc-fit','bodega-menu','threads','barber','home-rig','riding','bike-bag','challenge','battle','track-choice','action','report','knockout','victory','battle-gear','clothes','route','bank','rail-yard','lantern','park','quay','east','neon','circuit','crowd','court','porch','champion'])
+            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['street','pan','turn','walk','exchange','menu','tracks','studio','bodega','night','options','title','title-saved','opening','opening-saved','name','new-menu','style','home','outside','mentor','escort','shop','call','desk','desk-ep','mpc','ep','records','studio-vee','june','needle-drop','clerk','aisle-fit','desk-fit','counter-fit','resident-fit','stage-fit','low-line-fit','second-spin-fit','afterimage-fit','wave-deck-fit','kiln-fit','grand-arc-fit','bodega-menu','threads','barber','home-rig','riding','bike-bag','challenge','battle','track-choice','action','report','knockout','victory','battle-gear','clothes','route','bank','rail-yard','lantern','park','quay','east','neon','circuit','crowd','court','porch','champion'])
             pos=re.search(r'save=1 (x=\d+ y=\d+)',r.stdout).group(1)
             assert 'scripted_hat_mask=15 scripted_actions=496' in r.stdout
             assert (root/'qa/street.bmp').read_bytes()!=(root/'qa/pan.bmp').read_bytes()
         else:
             assert 'loaded=1 '+pos in r.stdout
         assert (root/'position.fw').read_bytes()==previous
+    # Exercise the normal executable with both an empty slot and a saved game.
+    # Neither a legacy auto-start marker nor a saved position should bypass the title.
+    for saved in [0,1]:
+        player=root/('user'+str(saved))
+        player.mkdir()
+        if saved:
+            for name in ('position.fw','story.fw'):
+                (player/name).write_bytes((root/'qa'/name).read_bytes())
+            (player/'new-game.once').touch()
+        original={p.name:p.read_bytes() for p in player.glob('*.fw')}
+        with subprocess.Popen([build/'flipwars-host','--data',player],
+                              env={**os.environ,'SDL_VIDEODRIVER':'dummy','SDL_AUDIODRIVER':'dummy'},
+                              stdout=subprocess.PIPE,bufsize=0) as proc, selectors.DefaultSelector() as sel:
+            sel.register(proc.stdout,selectors.EVENT_READ)
+            output=b''
+            try:
+                while b'startup screen=' not in output:
+                    assert sel.select(timeout=10),'Timeout waiting for title'
+                    data=os.read(proc.stdout.fileno(),8192)
+                    assert data,output
+                    output+=data
+                assert f'startup screen=title selected=start_new_game saved_story={saved}'.encode() in output,output
+            finally:
+                proc.terminate()
+                try: proc.wait(timeout=5)
+                except subprocess.TimeoutExpired: proc.kill()
+        assert original=={p.name:p.read_bytes() for p in player.glob('*.fw')}
+    print("PASS normal boot with empty and existing slots, including obsolete launch marker")
     print("PASS replay, captures, synthetic audio callback, second process reload and slot isolation")

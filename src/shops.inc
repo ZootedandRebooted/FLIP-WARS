@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The shop camera uses the same staff and counters as the walkable rooms.
 enum {LEN,JUNE,SOL,KIT};
-static const SDL_Rect vee_pose={402,331,138,281};
 static void standing(SDL_Texture *sheet,SDL_Rect pose,int x,int y,int height,bool flip){
     blit(rr,shade,x-height/4,y-7,height/2,12);
     person(rr,sheet,pose,x,y,height,flip);

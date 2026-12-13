@@ -1,12 +1,12 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc6 · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc7 · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
 FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on the handheld. It needs no account, extra music program or firmware change.
 
-[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc6) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
+[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc7) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
 
 | Crossroads | First rival battle |
 |---|---|
@@ -20,7 +20,7 @@ FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on th
 
 ## First session
 
-1. Choose **Start New Game** or use **Start → New Game → Yes** during exploration. This opens at home. Walk down through the doorway and go right on the sidewalk. Miss Vee hears your beat, stops you and leads you to The Sound Factory. Press A to advance her dialogue.
+1. The title waits on **Start New Game**, even with a saved career. Press A to hear from Miss Vee. On her message, A begins your journey and B goes back. You can also use **Start → New Game → Yes** during exploration. The first playable scene is your room. Walk down through the doorway and go right on the sidewalk. Miss Vee hears your beat, stops you and leads you to The Sound Factory. Press A to advance her dialogue.
 2. In the shop, use the D-pad or left stick and A to enter your producer name. Press Start to accept. Choose your appearance, your rival's look and a starter machine. A confirms, B backs up. Name your rival or keep Kilo with Start.
 3. Your rival chooses the type that beats yours. Open **Tracks** for power, accuracy, plays and matchup. Pick a track with A, follow the performance and press A for the response. **Inventory** restores Hype with Juice. **Gear** swaps owned machines for a turn. **Retreat** requires confirmation and is unavailable at official shows.
 4. After the first win, go down and press A to leave the studio. Head north under the train. Press A to enter Needle Drop and bring the pressing to June at the counter.
@@ -79,28 +79,30 @@ Walk up to the counter and press **A**. Change the selection to hear what the wo
 
 **Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight medallions, return to The Stoop for four championship sets. Save after the broadcast for rematches and a secret encounter.
 
-**Start → Save** writes one career slot with your room, position, outfit, gear and progress. Save before closing the game. New Game replaces the old story only when you save. Continue can also load a previous street-only position if there is no career. The old position file stays separate. **Quit Game** asks before returning to Ports. Title settings include battle speed. Settings apply to the current session.
+**Start → Save** writes one career slot with your room, position, outfit, gear and progress. Save before closing the game. New Game replaces the old story only when you save. Continue can also load a previous street-only position if there is no career. The old position file stays separate. **Quit Game** asks before returning to the launcher. Title settings include battle speed. Settings apply to the current session.
 
 
 ## Install or update
 
-The handheld build runs on a Knulli TrimUI Brick Pro. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. From its extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
+The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. From its extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc6.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc7.zip
 ```
 
-The same command on the handheld uses `/userdata` as the destination. Refresh the games list if the entry has not appeared, then open **Ports → FLIP WARS**. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.
+The same command on the handheld uses `/userdata` as the destination. Restart EmulationStation after the first installation. Select the **FLIP WARS** vinyl badge on the main wheel, then open **FLIP WARS**. The installer moves the game out of Ports and copies its play history. It adds a silent eight-second gameplay preview to the game list and to Hypermax-Plus-PixN when installed. Other themes control how they display video. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.
 
 ```sh
 python3 install.py /path/to/userdata --rollback
 ```
 
-A rollback requires two installed builds. The active and previous identifiers swap, so a second rollback restores the newer build. The package contains source under `source/`. Local hashes check integrity. This release candidate has no remote update feed or signing key.
+A rollback requires two installed builds. The launcher stays in the FLIP WARS menu. The active and previous identifiers swap, so a second rollback restores the newer build. The package contains source under `source/`. Local hashes check integrity. This release candidate has no remote update feed or signing key.
 
 | On-card location relative to userdata | Purpose |
 |---|---|
-| `roms/ports/FLIP WARS.sh` | Knulli launcher |
+| `roms/flipwars/` | FLIP WARS launcher, game list, artwork and preview |
+| `system/configs/emulationstation/es_systems_flipwars.cfg` | Dedicated system on the main wheel |
+| `system/flip-wars/menu-backups/` | Previous shortcut and Ports list during migration |
 | `roms/ports/flip-wars/` | Versioned code, assets and active build selector |
 | `system/configs/flip-wars/brick.cfg` | User-owned button mapping and volume |
 | `saves/flip-wars/story.fw` | Current story and gear |

@@ -157,7 +157,7 @@ int main(int argc,char **argv){
     District city;
     if(!open_district(&city,"content/people.tbl")){fprintf(stderr,"Invalid NPC schedule\n");return 2;}
     spawn(&a,&m);
-    bool restored=!verify&&!benchmark&&load_game(&m,&a,data);
+    bool restored=reload&&load_game(&m,&a,data);
     printf("FLIP WARS %s mode=%s map=%08x loaded=%d x=%d y=%d dir=%d\n",
            FW_VERSION,verify?"verify":reload?"reload":benchmark?"benchmark":"play",m.id,restored,a.x,a.y,a.dir);
     if(reload&&!restored)return 2;
@@ -197,10 +197,9 @@ int main(int argc,char **argv){
     else fprintf(stderr,"Audio unavailable: %s\n",SDL_GetError());
     Game story={0};
     bool normal=!verify&&!benchmark&&!reload;
-    if(normal&&!game_open(&story,&a,&city,&m,&sound,data,restored)){SDL_SetError("Story data invalid");goto done;}
-    char request[1024];
-    bool starting=normal&&join(request,data,"new-game.once")&&remove(request)==0;
-    if(starting)new_story(&story);
+    if(normal&&!game_open(&story,&a,&city,&m,&sound,data)){SDL_SetError("Story data invalid");goto done;}
+    // A button held to open the port must not also choose a title item.
+    bool title_wait=normal;
     const char *note=restored?"POSITION LOADED":NULL;
     int ttl=restored?90:0;
     unsigned old=0,loops=0,frames=0,readings=0;
@@ -246,6 +245,10 @@ int main(int argc,char **argv){
         }
         ui.pad=real.device||verify;
         unsigned pressed=held&~old;old=held;
+        if(title_wait){
+            if(!held)title_wait=false;
+            pressed=0;
+        }
         bool in_menu=ui.menu.active;
         if(!(held&RUN))cancel_held=false;
         if((pressed&RUN)&&(in_menu||ttl>0)){
@@ -324,15 +327,15 @@ int main(int argc,char **argv){
         }
         double swap_begin=SDL_GetPerformanceCounter();
         SDL_RenderPresent(renderer);
-        if(starting&&!loops)printf("new_game=1 screen=%s level=%d wins=%d saved_story=%d machine=%d medals=%d bike=%d named=%d\n",
-            story.page==EXPLORE&&city.room==HOME?"home":"other",story.p.level,story.p.won,story.saved,
-            story.p.machine,story.p.medals,story.p.bike,!!story.p.name[0]);
+        if(normal&&!loops)printf("startup screen=%s selected=%s saved_story=%d\n",
+            story.page==TITLE?"title":"other",story.page==TITLE&&story.row==0?"start_new_game":"other",story.saved);
         swap_ticks+=SDL_GetPerformanceCounter()-swap_begin;
         frames++;loops++;
         if(loops==75)steady=SDL_GetPerformanceCounter();
         if(!verify&&!benchmark&&!reload&&loops%600==0&&loops<=3600){
-            printf("live frames=%u fps=%.2f physical_hat_mask=%u physical_actions=%u x=%d y=%d physical_stick_mask=%u\n",
-                loops,(loops-75)*hz/(SDL_GetPerformanceCounter()-steady),real.hat,real.buttons,a.x,a.y,real.stick_mask);
+            printf("live frames=%u fps=%.2f physical_hat_mask=%u physical_actions=%u x=%d y=%d physical_stick_mask=%u title_new_game=%d\n",
+                loops,(loops-75)*hz/(SDL_GetPerformanceCounter()-steady),real.hat,real.buttons,a.x,a.y,real.stick_mask,
+                story.page==TITLE&&story.row==0);
         }
         if(reload&&loops>=30)quit=true;
         if(benchmark&&loops>=675)quit=true;

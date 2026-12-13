@@ -110,3 +110,10 @@ The desktop controller test passed direction and button comparisons, centering, 
 The walkable interiors share a 168-pixel character height. The wider venue view uses a 108-pixel player with a 102-pixel crowd. Hair, stride and the padding around each pose no longer change a character's apparent scale. Transparent bounds are measured at load time and the feet anchor each pose. Customers face the player when close. Stage counters, the porch fence and the central walking lane each have designated clearances. The opening pair and the barbershop previews share a baseline in each scene.
 
 The movement checks reserve furniture and shopper space. When an old save places the player in a newly occupied part of a room, the loader finds nearby open floor in memory. Loading alone leaves the file intact. Desktop verification passed all 36 standard walking poses, a separate run with nine additional private poses, travel in all eight cities and all 23 campaign bouts. The street and combat cameras retain their own scales.
+
+## 0.7.0-rc7 · Standalone launcher and opening
+
+* New sessions wait for a fresh button press on Start New Game. Miss Vee's message opens before the apartment. B goes back. Continue and manual saves are separate choices. A previous one-shot start request is ignored.
+* EmulationStation gets a dedicated FLIP WARS system with an original record badge and an eight-second video. The four clips use the same artwork, combat system and renderer as the game. The former Ports shortcut and its list entry move out of the shared menu. The existing build selector stays in place for rollback.
+* Desktop replay covered the opening, cancellation, saved champion, 24 battles and reload. Separate normal launches tested empty and occupied saves with a legacy start request. The installer tests cover the old shortcut, a conflicting launcher, unrelated list entries, a blank volume and both rollback directions.
+* Video display depends on the active theme. Check the main wheel on the handheld in addition to checking its registered media.

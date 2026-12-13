@@ -4,7 +4,7 @@
 #include "art.h"
 #include "sound.h"
 #include "duel.h"
-enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,REPLACE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER};
+enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,PROLOGUE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER};
 enum {HOME=3,WAX=4,PLAZA,CLUB};
 // Native pixels from crown to soles. Close-ups and wide venues have their own scale.
 enum {ROOM_HEIGHT=168,VENUE_HEIGHT=108,VENUE_LEFT=454,VENUE_RIGHT=570,
@@ -43,7 +43,7 @@ typedef struct {
     Actor mentor;
     bool new_medal;
     int page,row,sub,tick,line,next,clock,notice,hold;
-    bool saved,legacy,silent,quiet,dry,muted;
+    bool saved,silent,quiet,dry,muted;
     int speed,selected,from,fast,spin;
     char toast[100];
     Menu menu;
@@ -59,8 +59,7 @@ void advice(Game *g);
 extern Machine rigs[16];
 extern int rigcount;
 extern char lines[64][2][192];
-void new_story(Game *g);
-bool game_open(Game *g,Actor *a,District *d,const Map *m,Sound *s,const char *path,bool legacy);
+bool game_open(Game *g,Actor *a,District *d,const Map *m,Sound *s,const char *path);
 bool game_tick(Game *g,unsigned key,unsigned held);
 int entrance(Game *g);
 void challenge(Game *g,int kind,int id,const char *name,int level,int rig,bool official);

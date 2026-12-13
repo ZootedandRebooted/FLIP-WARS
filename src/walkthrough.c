@@ -41,9 +41,15 @@ static bool play_set(Game *game){
 bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*cap)(SDL_Renderer*,const char*,const char*)){
     Game g={0};District d;Actor a;spawn(&a,m);
     CHECK(open_district(&d,"content/people.tbl"));
-    CHECK(game_open(&g,&a,&d,m,s,data,false));g.row=0;
+    CHECK(game_open(&g,&a,&d,m,s,data));CHECK(g.page==TITLE&&g.row==0);
     CHECK(room_scale_test(r));
-    TAP(0);SHOT("title");TAP(PLAY);if(g.page==REPLACE){TAP(PLAY);}
+    TAP(0);SHOT("title");
+    for(int j=0;j<360;j++){TAP(0);}
+    CHECK(g.page==TITLE&&g.row==0&&d.room==STREET);
+    TAP(PLAY);CHECK(g.page==PROLOGUE&&d.room==STREET);
+    TAP(RUN);CHECK(g.page==TITLE&&g.row==0);
+    TAP(PLAY);CHECK(g.page==PROLOGUE);SHOT("opening");
+    TAP(PLAY);CHECK(!d.tick);
     CHECK(g.page==EXPLORE&&d.room==HOME&&!g.p.name[0]&&g.p.machine==-1);SHOT("home");
     for(int j=0;j<57&&d.room==HOME;j++){TAP(DOWN);}
     CHECK(d.room==STREET);SHOT("outside");
@@ -305,10 +311,21 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     printf("PASS exchange, ownership reload, free re-equip, clothing and barber\n");
     TAP(EXIT);TAP(UP);TAP(UP);CHECK(g.menu.row==NEW_STORY);SHOT("new-menu");
     TAP(PLAY);CHECK(g.menu.detail&&g.menu.choice==1);TAP(PLAY);CHECK(g.p.champion&&g.menu.active);
-    TAP(PLAY);TAP(LEFT);TAP(PLAY);CHECK(g.page==EXPLORE&&d.room==HOME&&!g.menu.active&&!g.p.name[0]);
+    TAP(PLAY);TAP(LEFT);TAP(PLAY);CHECK(g.page==PROLOGUE&&g.p.champion);
+    TAP(RUN);CHECK(g.page==EXPLORE&&g.p.champion);
+    TAP(EXIT);CHECK(g.menu.row==NEW_STORY);
+    TAP(PLAY);TAP(LEFT);TAP(PLAY);CHECK(g.page==PROLOGUE);TAP(PLAY);
+    CHECK(g.page==EXPLORE&&d.room==HOME&&!g.menu.active&&!g.p.name[0]);
     CHECK(g.p.level==1&&g.p.machine==-1&&!g.p.bike&&!g.p.medals&&!g.p.won&&!g.p.champion);
     CHECK(g.page==EXPLORE&&d.room==HOME&&g.p.level==1);
     CHECK(resume_game(&g)&&g.p.champion&&g.p.medals==8);
+    spawn(&a,m);CHECK(open_district(&d,"content/people.tbl"));
+    CHECK(game_open(&g,&a,&d,m,NULL,data)&&g.saved);
+    CHECK(g.page==TITLE&&g.row==0&&d.room==STREET&&!g.p.name[0]);
+    TAP(0);SHOT("title-saved");TAP(PLAY);CHECK(g.page==PROLOGUE);SHOT("opening-saved");
+    TAP(RUN);CHECK(g.page==TITLE&&g.row==0);
+    TAP(DOWN);TAP(PLAY);CHECK(g.p.champion&&g.p.medals==8);
+    printf("PASS title defaults to Start New Game, waits, opens Vee, cancels and continues saved champion\n");
     printf("PASS scripted left stick through walking, menus, bike, battle commands and travel\n");
     printf("PASS Start / New Game, cancel, clean journey, apartment and old save preserved\n");
     printf("PASS 8 residents, 8 champions, 3 rival returns, 4 finals and ending / %d bouts\n",attempts);

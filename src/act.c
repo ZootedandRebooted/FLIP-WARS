@@ -138,23 +138,36 @@ static void fresh(Game *g){
 }
 static bool music(Game *g){return g->audio&&g->audio->device&&g->audio->playing;}
 static void play(Game *g,bool on){if(g->audio&&music(g)!=on)toggle_sound(g->audio);}
-void new_story(Game *g){
+static void introduction(Game *g){
+    int origin=g->page;
+    page(g,PROLOGUE);
+    g->next=origin;
+}
+static void new_story(Game *g){
+    // Only commit to a new session after the player advances the opening.
+    District first;
+    if(!open_district(&first,"content/people.tbl")){
+        tell(g,"CANNOT OPEN CROSSROADS / B  BACK");return;
+    }
+    *g->d=first;
+    g->tick=0;g->new_medal=false;g->mentor=(Actor){0};
+    g->from=g->line=g->next=g->fast=g->selected=0;
     fresh(g);
     spawn(g->a,g->map);
     g->p.chapter=-1;g->p.outfit[0]=1;
     g->a->x=508;g->a->y=906;g->a->dir=RIGHT;follow_actor(g->a);
     switch_room(g->d,HOME);g->d->inside.y=529;g->d->inside.dir=DOWN;
     g->menu=(Menu){.quiet=g->quiet,.no_weather=g->dry};
-    g->match=(Duel){0};g->spin=g->hold=g->from=g->selected=0;
+    g->match=(Duel){0};g->spin=g->hold=0;
     page(g,EXPLORE);
     play(g,false);
 }
-bool game_open(Game *g,Actor *a,District *d,const Map *m,Sound *s,const char *path,bool legacy){
-    *g=(Game){.a=a,.map=m,.d=d,.dir=path,.audio=s,.legacy=legacy};
+bool game_open(Game *g,Actor *a,District *d,const Map *m,Sound *s,const char *path){
+    *g=(Game){.a=a,.map=m,.d=d,.dir=path,.audio=s};
     if(!book()||!load_tracks()||!load_items()||!load_tour())return false;
     owner_open(path);
     Career p;g->saved=fetch(g,&p);fresh(g);
-    page(g,TITLE);g->row=g->saved;
+    page(g,TITLE);
     play(g,true);return true;
 }
 static void keyboard_input(Game *g,unsigned k){
@@ -231,12 +244,12 @@ static void explore(Game *g,unsigned k,unsigned held){
     bool before=g->menu.active;
     act=decide(&g->menu,k,d,g->a);
     g->dry=g->menu.no_weather;g->quiet=g->menu.quiet;
-    if(act==BEGIN_STORY){new_story(g);return;}
+    if(act==BEGIN_STORY){introduction(g);return;}
     if(act==LEAVE){g->silent=true;return;}
     if(act==WRITE_SLOT)tell(g,store_game(g)?"STORY SAVED":"SAVE FAILED");
     if(act==READ_SLOT){
         bool ok=resume_game(g);
-        if(!ok&&g->legacy&&load_game(g->map,g->a,g->dir)){switch_room(d,STREET);ok=true;}
+        if(!ok&&load_game(g->map,g->a,g->dir)){switch_room(d,STREET);ok=true;}
         tell(g,ok?"SAVE LOADED":"NO SAVE FOUND");
     }
     if(act==TOGGLE)play(g,!music(g));
@@ -274,10 +287,10 @@ bool game_tick(Game *g,unsigned k,unsigned held){
         g->row=step_index(g->row,5,k);
         if(k&(PLAY|EXIT)){
             switch(g->row){
-            case 0:if(g->saved)page(g,REPLACE);else new_story(g);break;
+            case 0:introduction(g);break;
             case 1:
                 if(resume_game(g))play(g,false);
-                else if(g->legacy&&load_game(g->map,g->a,g->dir)){
+                else if(load_game(g->map,g->a,g->dir)){
                     fresh(g);strcpy(g->p.name,"PRODUCER");g->p.outfit[0]=1;page(g,EXPLORE);play(g,false);
                     tell(g,"POSITION LOADED / FIND VEE AT THE EAST STUDIO");
                 }else tell(g,"NO SAVE YET / CHOOSE NEW GAME");
@@ -287,9 +300,9 @@ bool game_tick(Game *g,unsigned k,unsigned held){
             case 4:return true;
             }
         }break;
-    case REPLACE:
-        if(k&RUN)page(g,TITLE);
-        else if(k&PLAY)new_story(g);
+    case PROLOGUE:
+        if(k&RUN)page(g,g->next);
+        else if(k&(PLAY|EXIT))new_story(g);
         break;
     case SETTINGS:
         g->row=step_index(g->row,4,k&(UP|DOWN));

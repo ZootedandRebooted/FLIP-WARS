@@ -140,9 +140,40 @@ static void title(Game *g){
     card(47,412,372,293);
     const char *items[]={"START NEW GAME","CONTINUE","SETTINGS","CREDITS","EXIT"};
     for(int i=0;i<5;i++)select_bar(70,437+i*50,326,items[i],i==g->row);
-    if(g->page==TITLE){
-        fill(628,698,363,42,INK,234);print_at(649,711,2,MINT,"THE SOUND FACTORY NJ / 2026");
+    fill(47,713,372,38,INK,234);
+    print_at(73,725,2,MINT,"A  SELECT     D-PAD  MOVE");
+    fill(628,698,363,42,INK,234);print_at(649,711,2,MINT,"THE SOUND FACTORY NJ / 2026");
+}
+static const SDL_Rect vee_pose={402,331,138,281};
+static void prologue(Game *g){
+    // Vee has the only tape of the block party. No machine has been chosen yet.
+    blit(rr,showroom,0,0,1024,768);
+    SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,285});
+    person(rr,locals,vee_pose,512,352,ROOM_HEIGHT,true);
+    SDL_RenderSetClipRect(rr,NULL);
+    card(24,21,253,65);print_at(51,43,3,GOLD,"NEW GAME");
+    card(700,21,300,65);print_at(732,43,3,PAPER,"CROSSROADS");
+    // The cassette on the front counter.
+    blit(rr,shade,416,360,192,20);
+    box(420,296,184,74,INK);box(424,300,176,65,0x414053);
+    box(430,304,164,46,PAPER);box(430,335,164,15,HOT);
+    box(461,311,102,32,INK);box(491,317,42,20,0x7e5350);
+    for(int j=0;j<2;j++){
+        int x=476+72*j,s=(g->clock/8)%2;
+        box(x-10,317,20,20,0xbbb9c9);box(x-5,322,10,10,INK);
+        box(x-2+s*8,317+s*8,4,4,PAPER);
     }
+    box(463,354,98,6,INK);
+    fill(263,411,498,47,INK,240);
+    for(int i=0;i<40;i++){
+        int h=3+abs(((i*17+g->clock/3)%31)-15);
+        box(275+i*12,435-h,7,h*2,i<=g->clock/4%40?MINT:0x73668b);
+    }
+    card(31,481,962,260);
+    print_at(61,512,3,GOLD,"MISS VEE / VOICE MAIL");
+    para(61,557,3,49,PAPER,lines[0][1]);
+    if(g->saved)print_at(61,660,2,LILAC,"YOUR OLD STORY STAYS UNTIL YOU SAVE AGAIN.");
+    print_at(61,699,2,MINT,"A  BEGIN JOURNEY       B  BACK");
 }
 static void avatar(Game *g){
     Actor b={.dir=DOWN,.walk=(g->tick/14%4)*20};
@@ -188,9 +219,9 @@ static void setup_screen(Game *g){
         }
         print_at(204,515,2,LILAC,"LEFT / RIGHT  CHANGE                 B  BACK");
     }else{
-        print_at(195,222,4,GOLD,g->page==CREDITS?"CREDITS":"NEW GAME");
-        para(195,314,3,34,PAPER,g->page==CREDITS?"FLIP WARS / THE SOUND FACTORY NJ     ORIGINAL MUSIC / CURBSIDE          CODE / GPL-3.0":"Start a new journey? Your previous story stays saved until you save in the new game.");
-        print_at(194,508,2,MINT,g->page==REPLACE?"A  START NEW GAME       B  BACK":"A  CONTINUE       B  BACK");
+        print_at(195,222,4,GOLD,"CREDITS");
+        para(195,314,3,34,PAPER,"FLIP WARS / THE SOUND FACTORY NJ     ORIGINAL MUSIC / CURBSIDE          CODE / GPL-3.0");
+        print_at(194,508,2,MINT,"A  CONTINUE       B  BACK");
     }
 }
 static void desk(Game *g){
@@ -278,13 +309,14 @@ void game_draw(SDL_Renderer *r,Game *g){
     if(g->page==FIGHT||g->page==RESULT){arena(g);active=NULL;return;}
     if(g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
     else if(g->page==TITLE)title(g);
+    else if(g->page==PROLOGUE)prologue(g);
     else if(g->page==SHOP||g->page==MARKET||(g->page==CHANGE&&g->sub)){shop_view(g);active=NULL;return;}
     else{street_scene(r,g->a,g->d,true);fill(0,0,1024,768,INK,155);}
     switch(g->page){
     case TOUR:case MEET:case CHAPTER:case FINALE:tour_ui(g);break;
     case PACK:case LIBRARY:case LEARN:case CHANGE:case PROFILE:case JOB:panels(g);break;
     case NAME:case LOOK:case RIVAL:editor(g);break;
-    case CREDITS:case SETTINGS:case REPLACE:setup_screen(g);break;
+    case CREDITS:case SETTINGS:setup_screen(g);break;
     case WORDS:
         if(g->line==4){
             char msg[160];snprintf(msg,sizeof msg,"%s takes the %s. %s against your %s. Ready for the first round?",g->p.rival,rigs[g->p.enemy].name,rigs[g->p.enemy].type,rigs[g->p.machine].type);

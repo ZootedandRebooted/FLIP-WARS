@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<theme>
+  <formatVersion>7</formatVersion>
+  <view name="system">
+    <image name="logo">
+      <path>./images/flipwars-wheel.png</path>
+      <linearSmooth>true</linearSmooth>
+      <storyboard event="activate" repeatAt="1">
+        <animation property="opacity" to="1" begin="0" duration="0" mode="linear"/>
+        <animation property="scale" from="1.1" to="1.2" begin="0" duration="1000" mode="easeOut"/>
+        <animation property="scale" from="1.2" to="1.1" begin="1000" duration="1000" mode="easeOut"/>
+      </storyboard>
+    </image>
+    <image name="wallpaper1" extra="true">
+      <path>./images/crossroads.png</path>
+      <color>715F89</color>
+      <pos>0 0</pos><size>1 1</size><zIndex>1</zIndex>
+    </image>
+    <image name="char" extra="true"><visible>false</visible></image>
+    <image name="consoles" extra="true"><visible>false</visible></image>
+    <image name="logotype1" extra="true"><visible>false</visible></image>
+    <video name="backgroundvideo" extra="true">
+      <path>./videos/flipwars.mp4</path>
+      <origin>0.5 0.5</origin><pos>0.45 0.485</pos><size>0.486 0.682</size>
+      <rotation>-4</rotation><roundCorners>0.04</roundCorners>
+      <delay>0.3</delay><zIndex>200</zIndex>
+    </video>
+  </view>
+  <view name="gamecarousel">
+    <image name="system-background" extra="true">
+      <path>./images/crossroads.png</path>
+      <color>635376</color>
+    </image>
+    <image name="logo03" extra="true"><visible>false</visible></image>
+  </view>
+</theme>
