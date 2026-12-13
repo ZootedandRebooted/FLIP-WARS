@@ -37,7 +37,9 @@ static void hype(Game *g,Producer *a,int x,int y,bool player){
     print_at(x+26,y+115,2,GOLD,"%s",a->stun?"STUN":a->echo?"ECHO":a->boost?"BOOST":a->slow?"SLOW":a->charge>=0?"BUILD":"");
     char count[24];snprintf(count,sizeof count,"%d / %d",a->shown,a->max);
     print_at(x+433-12*(int)strlen(count),y+115,2,PAPER,"%s",count);
-    if(player){
+    if(player&&g->link.step>=LINK_PICK&&g->link.step<=LINK_END){
+        print_at(x+26,y+137,2,MINT,"TURN %02d / 16       START  LEAVE",d->turn);
+    }else if(player){
         print_at(x+26,y+137,2,MINT,"XP");box(x+88,y+140,347,7,INK);
         if(xp)box(x+88,y+140,347*xp/100,7,MINT);
     }
@@ -103,7 +105,7 @@ static void battle_menu(Game *g){
         if(d->mode==REPORT&&!d->critical&&!d->miss)tag=d->damage?"HYPE DROP":"ON STAGE";
         print_at(47,600,2,GOLD,"%s",tag);
         para(47,637,3,50,PAPER,d->mode==PERFORMING?d->announce:d->message);
-        print_at(833,713,2,MINT,d->mode==PERFORMING?"A  SKIP":"A  NEXT");
+        print_at(833,713,2,MINT,(d->mode==PERFORMING||g->link.step==LINK_REPORT)?"A  SKIP":"A  NEXT");
         if(d->mode==REPORT&&g->tick%48<30)arrow_mark(955,719,MINT);
     }
 }
@@ -128,7 +130,10 @@ static void arena(Game *g){
     int shake=(g->tick%6<3?1:-1)*impact/2;
     int enemy_x=757+slide+(!d->actor?shake:0);
     SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,346});
-    fan(cast,d->kind?d->id%12:g->p.opponent,enemy_x,335-(d->actor?wave:0)+(!b->hp?fall:0),244,false);
+    if(g->link.step>=LINK_PICK&&g->link.step<=LINK_END){
+        int model=g->link.seat;
+        person(rr,model?producer:flex,walks[model][6],enemy_x,358-(d->actor?wave:0),261,false);
+    }else fan(cast,d->kind?d->id%12:g->p.opponent,enemy_x,335-(d->actor?wave:0)+(!b->hp?fall:0),244,false);
     SDL_RenderSetClipRect(rr,NULL);
     // Support the receding sampler on a tabletop behind its front apron.
     if(!b->rig){

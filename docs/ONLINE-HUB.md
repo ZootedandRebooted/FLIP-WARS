@@ -1,0 +1,56 @@
+# FLIP WARS • Online Hub
+**Brick Pro multiplayer beta · 0.8.2-modes**
+
+Choose **Story Mode** for the offline campaign. Select **Start New Game** to begin at home or **Continue** to load your career.
+
+For the Online Hub, choose **Multiplayer** on the title screen. Pick your MPC Sample, SP-404MKII or EP-133 K.O. II with the left stick or D-pad and press **A**. The first time you connect, choose a public stage name. Start with a letter and use 3–10 letters or numbers. **A** types, **B** erases and **Start** registers the name. Pick another name if yours is taken. Your handheld remembers it.
+
+Both players need this version, matching game data and internet access. You can use different Wi-Fi networks. The relay is already configured. If it has been idle, allow about a minute for the first connection.
+
+## Find someone
+
+| Choose | What to do |
+|---|---|
+| **Find a Battle** | Enter the ranked queue. The game pairs you with the next available producer. B cancels the search. |
+| **Producers** | Select an online name. Invite them to battle, invite them to walk or send a friend request. The other player presses A to accept or B to decline. The invitation expires after 30 seconds. |
+| **Friends** | See up to 40 accepted friends, including offline friends. Select someone who is online to invite them. Removing someone ends the friendship on both devices. |
+| **Public Lobbies** | Host a battle or a city walk, or select an open lobby to join. The first person to join starts the session. B cancels hosting. |
+| **Online Plaza** | Meet up to five other producers in Crossroads. Walk near someone and press A to meet them. X plays a beat for the plaza, Y lists online producers, and Start returns to the hub. |
+| **Leaderboard** | See the top 25 producers by ranked wins. The list starts empty. Ties sort by name. |
+
+**X** on the hub menu switches incoming invites between everyone and friends for this session. Your presence stays visible in both modes. **Y** lets you change samplers by reconnecting. **B** on the hub menu goes offline. You do not need to give anyone a room code.
+
+## Battle and explore
+
+Each producer starts at level 10 with 73 Hype. Choose a track and press A to lock it in. Your opponent sees the move after both of you choose. Press A to advance the animation. Knock out your opponent or finish turn 16 with more Hype. Equal Hype on turn 16 is a draw.
+
+Only a completed first battle from **Find a Battle** can earn a ranked win. Direct challenges, public lobbies and rematches are casual. Draws and abandoned sets award no win. Both devices must agree on each turn. This is a casual leaderboard. The server does not independently simulate the game.
+
+After a set, both players can vote **A** for a rematch or **X** for a city walk. Press the same button again to cancel your vote. During a walk use the left stick or D-pad to explore, hold B to run and tap X to share a beat. Player 1 uses Y to take both players through Crossroads and the eight cities. Press A to offer or accept a battle. Press Start and confirm with A to return to the hub.
+
+## Profile and saves
+
+The producer name, a one-way check of your device key, accepted friendships and ranked wins are stored on the game service. Your name, online status, sampler and wins are visible to other players. Use a stage name without personal details. Invitations and positions last only for the session. Only game events travel during play. Your story, wardrobe, badges, audio files, images and save files stay on the handheld. The title highlights **Story Mode** on every launch.
+
+Keep a private backup of the `producer-*.key` file in the FLIP WARS save folder. This file gives access to the online profile. Keep it out of shared ZIP files. Losing it means you cannot reclaim that name in-game. There is one online profile per save folder and relay. Changing samplers and starting a new career both keep your online identity.
+
+If a connection drops, reopen Online Hub. The current set ends. A certificate error can mean the handheld clock is wrong. If friends cannot see each other, compare the installed versions and any custom relay settings. Older Friend Rooms clients can play with each other on their original menu. Update both copies to meet in the hub.
+
+## Get a friend set up on another Brick Pro
+
+Share **FLIP-WARS-0.8.2-modes.zip**. Your friend uses their own save folder and chooses their own producer name. Keep personal profiles and saves off the shared copy.
+
+1. Quit FLIP WARS. With the handheld powered down, mount the Knulli userdata volume on a Mac or Linux computer with Python 3.10 or later. The volume should already have a `roms/ports` directory.
+2. Extract the game ZIP and keep the original ZIP. From the extracted folder, run the command below with the actual paths to the mounted userdata volume and ZIP.
+
+```sh
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.2-modes.zip
+```
+
+3. Eject the card safely, put it back into the handheld, and turn it on. Refresh the game list if needed. Open the FLIP WARS sampler icon, then choose **Multiplayer**. Both of you should see each other under **Producers**.
+
+To switch back to the previous installed version, close the game and run this command against the same mounted volume. The older Friend Rooms release uses a separate multiplayer menu.
+
+```sh
+python3 install.py /path/to/userdata --rollback
+```

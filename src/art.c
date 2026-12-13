@@ -349,6 +349,19 @@ static void signals(SDL_Renderer *r,const Actor *a,const District *d){
         SDL_RenderFillRect(r,&(SDL_Rect){pole-5,py-42+16*i,11,11});
     }
 }
+static bool roaming(void){
+    return active&&active->page==LINK_ROOM&&active->link.step==LINK_CITY;
+}
+static void friend_sprite(SDL_Renderer *r,const Actor *p,int x,int feet,int h){
+    int look=active->link.seat;
+    if(active->link.hub.plaza)for(int i=0;i<CROWD;i++)
+        if(p==&active->link.hub.visitors[i].actor)look=i%4;
+    SDL_Texture *faces[]={flex,producer,fade,bob};
+    int pose=(int[]){0,1,0,2}[p->walk/20];
+    int row=p->dir==UP?0:p->dir==DOWN?2:1;
+    blit(r,shade,x-h/4,feet-7,h/2,12);
+    person(r,faces[look],walks[look][3*row+pose],x,feet-(pose?2:0),h,p->dir==LEFT||(row!=1&&pose==2));
+}
 static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool weather){
     SDL_Rect region={a->cx,a->cy,W,H};
     SDL_RenderCopy(r,street,&region,NULL);
@@ -357,8 +370,14 @@ static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool w
     SDL_Rect bay={vx(a,1157),vy(a,429),45,42};
     SDL_RenderCopy(r,depth,&motors[REAR],&bay);
     // Shadows and sprites share the foot-position sort order.
-    struct Layer {int y,kind,id;} layers[LOCALS+CARS+5];int total=0;
+    struct Layer {int y,kind,id;} layers[LOCALS+CARS+6+CROWD];int total=0;
     layers[total++]=(struct Layer){a->y,0,0};
+    if(roaming()&&active->link.hub.plaza){
+        for(int i=0;i<CROWD;i++){
+            Visitor *v=&active->link.hub.visitors[i];
+            if(v->name[0])layers[total++]=(struct Layer){v->actor.y,5,i};
+        }
+    }else if(roaming())layers[total++]=(struct Layer){active->link.peer.y,5,0};
     for(int i=0;i<=d->count;i++)if(d->people[i].visible)
         layers[total++]=(struct Layer){d->people[i].y,1,i};
     for(int i=0;i<CARS;i++)if(d->fleet[i].on)
@@ -373,7 +392,12 @@ static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool w
     for(int i=0;i<total;i++){
         int n=layers[i].id;
         switch(layers[i].kind){
-        case 0:if(active&&active->page!=EXPLORE&&active->page!=WORDS&&active->page!=APPROACH&&active->page!=INVITE&&active->page!=ESCORT)break;hero(r,a,vx(a,a->x),vy(a,a->y),55+(a->y-448)*57/392);break;
+        case 5:{
+            Actor *peer=active->link.hub.plaza?&active->link.hub.visitors[n].actor:&active->link.peer;
+            friend_sprite(r,peer,vx(a,peer->x),vy(a,peer->y),55+(peer->y-448)*57/392);
+            break;
+        }
+        case 0:if(active&&!roaming()&&active->page!=EXPLORE&&active->page!=WORDS&&active->page!=APPROACH&&active->page!=INVITE&&active->page!=ESCORT)break;hero(r,a,vx(a,a->x),vy(a,a->y),55+(a->y-448)*57/392);break;
         case 1:pedestrian(r,a,&d->people[n],d->tick);break;
         case 2:vehicle(r,a,&d->fleet[n],d->tick,d->night);break;
         case 3:{

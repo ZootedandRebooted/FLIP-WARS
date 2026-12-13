@@ -32,3 +32,8 @@ Last Train is a 16-bar original composition for the FLIP WARS title screen. The 
 Curbside, the battle phrases and the ambient sounds are synthesized from the project's scores and code. No commercial samples, ROMs, extracted game assets or Pocket Rocket files are included.
 
 The handheld supplies SDL2 and SDL2_image under the zlib license, and glibc and libm under LGPL terms. The host renderer uses libpng under the libpng license. The package does not distribute those shared libraries. Zig, Python, GNU Make and the SDL development files are build tools. Knulli supplies its own graphics drivers and audio stack.
+
+
+## Friend Rooms
+
+The unmodified pure Python wheel for websockets 15.0.1 is bundled in content. The upstream BSD license is inside the wheel under websockets-15.0.1.dist-info/LICENSE. Its SHA-256 is f7a866fbc1e97b5c617ee4116daaa09b722101d4a3c170c787450ba409f9736f.

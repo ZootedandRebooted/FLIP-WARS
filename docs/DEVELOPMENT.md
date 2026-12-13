@@ -160,3 +160,17 @@ The far MPC uses the same control map as the player’s deck. Its pad rows reced
 The title, Settings, Credits and opening conversation share a 40-second original theme. Eleven frequency bands follow the playhead. The audio callback reads a preloaded stereo WAV, with a 20 ms ramp at each switch. Entering the room or loading a saved career closes the title mix. The studio ambience, Curbside, track previews and battle phrases retain their own sources.
 
 The desktop test plays all 1,920,000 sample frames through the callback, checks the transition from the last frame to the first, mutes and resumes, then switches back to Curbside. The handheld replay reports the number of nonzero title frames. The installer accepts the previous file list when checking a rollback.
+
+## 0.8.1-hub1 • Online Hub
+
+Replaced the room-code menu with a public producer name, accepted friends, direct invites, an automatic queue, public sessions, a shared Crossroads plaza and a top-25 table. The private server handles legacy pairs separately. PostgreSQL retains producer records, accepted friendships and wins. The game keeps a random key per relay outside the package. Offscreen test users connect to a separate in-memory group.
+
+Local TLS tests covered profile creation, returning with the same device key, refusing a second key, friendship and ranking persistence after reopening storage, three-person plaza snapshots, private moves, version checks, invite privacy, a changed lobby, and canceled searches. Two native clients completed a set, visited all eight cities, played beats and returned to the hub through the live service. Old code-based clients are supported on the legacy protocol. The server checks that turn reports agree. Independent arbitration and profile recovery are still open work.
+
+A repeat sign-in test exposed a delay during the threaded client's TLS upgrade. The transport now handles network reads and writes in a single event loop. Three consecutive cycles of new device, returning device and rejected second-device sign-in passed after that change. Cold starts still use bounded retries before login.
+
+The Brick Pro reported a 548.466-second clock resolution. Python treated pending timeouts as due on unrelated socket events. The game now limits unusually large scheduling windows to one millisecond inside the transport process. Both isolated handheld trials reached the live relay, started searching and quit within five seconds of starting the helper. No system clock, firmware or library was changed.
+
+## 0.8.2-modes • Title screen
+
+Story Mode holds Start New Game, Continue and Back. Multiplayer opens sampler selection directly. Neither mode waits for the other. The title keeps its music, animated street, Settings, Credits and Exit. The solo and Online Hub file formats have not changed.

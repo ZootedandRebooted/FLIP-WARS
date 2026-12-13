@@ -11,7 +11,8 @@ DISTRICT=('flipwars','content/brick.cfg','content/street.map','content/traffic.p
 CAMPAIGN=tuple(path for path in DISTRICT if path!='content/FlipWarz.png')+('content/alternate.png','content/home.png','content/records.png','content/machines.tbl','content/opening.tbl','content/club.png','content/perform.png','content/party.png','content/tracks.tbl','content/types.tbl','content/phrases.tbl','content/cast.png','content/fade.png','content/bob.png','content/rider.png','content/shops.tbl','content/items.tbl','content/missions.tbl','content/equipment.tbl','content/districts.png','content/venues1.png','content/block.png','content/floor.png','content/tour.tbl','content/finals.tbl')
 TRAFFIC=CAMPAIGN+('content/turns.png',)
 CITY=TRAFFIC+('content/shop.png','content/cities.png','content/objects.png')
-RUNTIME=CITY+('content/title.wav',)
+SOLO=CITY+('content/title.wav',)
+RUNTIME=SOLO+('content/online.py','content/websockets-15.0.1-py3-none-any.whl','content/relay.txt')
 LAUNCH='FLIP WARS.sh'
 
 def sha(data): return hashlib.sha256(data).hexdigest()
@@ -29,7 +30,7 @@ def verified(folder,key):
     manifest=json.loads(info)
     # v0.1 street builds predate district assets. Verify the exact versioned file set.
     base_files=('flipwars','content/brick.cfg','content/street.map','content/producer.png','content/street.png','content/FlipWarz.png','content/check.beat','LICENSE','VERSION')
-    require(set(manifest) in (set(base_files),set(DISTRICT),set(CAMPAIGN),set(TRAFFIC),set(CITY),set(RUNTIME)),'Unexpected file set')
+    require(set(manifest) in (set(base_files),set(DISTRICT),set(CAMPAIGN),set(TRAFFIC),set(CITY),set(SOLO),set(RUNTIME)),'Unexpected file set')
     for name in manifest:
         require(sha((folder/name).read_bytes())==manifest[name],'Changed build file '+name)
 

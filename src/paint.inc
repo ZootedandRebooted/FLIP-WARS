@@ -118,11 +118,31 @@ static void title(Game *g){
     int bars[11];
     title_bars(g->audio,bars);
     for(int i=0;i<11;i++)box(68+i*39,y+285-bars[i],32,6+bars[i],MINT);
-    card(47,412,372,293);
-    const char *items[]={"START NEW GAME","CONTINUE","SETTINGS","CREDITS","EXIT"};
-    for(int i=0;i<5;i++)select_bar(70,437+i*50,326,items[i],i==g->row);
-    fill(47,713,372,38,INK,234);
-    print_at(73,725,2,MINT,"A  SELECT     D-PAD  MOVE");
+    bool story=g->page==STORY_MENU;
+    card(47,390,400,315);
+    if(story){
+        print_at(85,423,4,MINT,"STORY MODE");
+        box(79,470,334,4,0x5b5071);
+        const char *items[]={"START NEW GAME","CONTINUE","BACK"};
+        for(int i=0;i<3;i++)select_bar(72,499+i*58,350,items[i],i==g->row);
+    }else{
+        const char *items[]={"STORY MODE","MULTIPLAYER","SETTINGS","CREDITS","EXIT"};
+        for(int i=0;i<5;i++){
+            int y=414+52*i+(i>1?19:0);
+            select_bar(72,y,350,items[i],g->row==i);
+            if(i<2){
+                Color c=g->row==i?INK:MINT;
+                // One producer for solo play, two for the online hub.
+                for(int j=0;j<=i;j++){
+                    int x=387-j*22;
+                    box(x+4,y+8,12,12,c);box(x,y+23,20,9,c);
+                }
+            }
+        }
+        box(79,524,334,4,0x5b5071);
+    }
+    fill(47,713,400,38,INK,234);
+    print_at(78,725,2,MINT,story?"A  SELECT          B  BACK":"A  SELECT     D-PAD  MOVE");
 }
 static const SDL_Rect vee_pose={402,331,138,281};
 static void prologue(Game *g){
@@ -275,12 +295,14 @@ static void field(Game *g){
 #include "badges.inc"
 #include "venue.inc"
 #include "match.inc"
+#include "link_view.inc"
 void game_draw(SDL_Renderer *r,Game *g){
     active=g;rr=r;SDL_SetRenderDrawColor(rr,14,10,24,255);SDL_RenderClear(rr);
+    if(g->page==LINK_ROOM){link_view(g);active=NULL;return;}
     style_update(&g->p);
     if(g->page==FIGHT||g->page==RESULT){arena(g);active=NULL;return;}
     if(g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->page==BADGE_WIN||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
-    else if(g->page==TITLE)title(g);
+    else if(g->page==TITLE||g->page==STORY_MENU)title(g);
     else if(g->page==PROLOGUE)prologue(g);
     else if(g->page==SHOP||g->page==MARKET||(g->page==CHANGE&&g->sub)){shop_view(g);active=NULL;return;}
     else{street_scene(r,g->a,g->d,true);fill(0,0,1024,768,INK,155);}

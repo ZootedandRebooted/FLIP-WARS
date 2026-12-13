@@ -13,7 +13,8 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
         print(r.stdout,end='',flush=True)
         r.check_returncode()
         if mode=='--verify':
-            assert 'PASS title defaults to Start New Game' in r.stdout
+            assert 'PASS separate Story Mode and Multiplayer' in r.stdout
+            assert 'PASS Story Mode defaults to Start New Game' in r.stdout
             assert 'PASS Last Train on title, silent at home' in r.stdout
             assert re.search(r'title_frames=1920000 title_nonzero=[1-9]\d*',r.stdout)
             assert 'PASS wardrobe / 4 playable looks' in r.stdout
@@ -26,7 +27,7 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
             assert 'scripted_stick_mask=15' in r.stdout
             assert 'PASS scripted left stick through walking' in r.stdout
             assert re.search(r"collision_count=[1-9]\d* blocked_y=\d+",r.stdout)
-            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['street','pan','turn','walk','exchange','menu','tracks','studio','bodega','night','options','title','title-saved','opening','opening-saved','name','new-menu','style','home','outside','mentor','escort','shop','call','desk','desk-ep','mpc','ep','records','studio-vee','june','needle-drop','clerk','aisle-fit','desk-fit','counter-fit','resident-fit','stage-fit','low-line-fit','second-spin-fit','afterimage-fit','wave-deck-fit','kiln-fit','grand-arc-fit','bodega-menu','threads','barber','home-rig','riding','bike-bag','challenge','battle','rear-mpc','track-choice','action','report','knockout','victory','battle-gear','clothes','fitted-front','fitted-back','fitted-stage','fitted-bike','badges','badge-info','blue-cap','badges-empty','badge-royal','badge-velvet','route','bank','rail-yard','lantern','park','quay','east','neon','circuit','crowd','court','porch','champion'])
+            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['street','pan','turn','walk','exchange','menu','tracks','studio','bodega','night','options','title','story-mode','multiplayer','title-saved','opening','opening-saved','name','new-menu','style','home','outside','mentor','escort','shop','call','desk','desk-ep','mpc','ep','records','studio-vee','june','needle-drop','clerk','aisle-fit','desk-fit','counter-fit','resident-fit','stage-fit','low-line-fit','second-spin-fit','afterimage-fit','wave-deck-fit','kiln-fit','grand-arc-fit','bodega-menu','threads','barber','home-rig','riding','bike-bag','challenge','battle','rear-mpc','track-choice','action','report','knockout','victory','battle-gear','clothes','fitted-front','fitted-back','fitted-stage','fitted-bike','badges','badge-info','blue-cap','badges-empty','badge-royal','badge-velvet','route','bank','rail-yard','lantern','park','quay','east','neon','circuit','crowd','court','porch','champion'])
             pos=re.search(r'save=1 (x=\d+ y=\d+)',r.stdout).group(1)
             assert 'scripted_hat_mask=15 scripted_actions=496' in r.stdout
             assert (root/'qa/street.bmp').read_bytes()!=(root/'qa/pan.bmp').read_bytes()
@@ -54,7 +55,7 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
                     data=os.read(proc.stdout.fileno(),8192)
                     assert data,output
                     output+=data
-                assert f'startup screen=title selected=start_new_game saved_story={saved}'.encode() in output,output
+                assert f'startup screen=title selected=story_mode saved_story={saved}'.encode() in output,output
             finally:
                 proc.terminate()
                 try: proc.wait(timeout=5)

@@ -47,9 +47,19 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     TAP(0);SHOT("title");
     for(int j=0;j<360;j++){TAP(0);}
     CHECK(g.page==TITLE&&g.row==0&&d.room==STREET);
-    TAP(PLAY);CHECK(g.page==PROLOGUE&&d.room==STREET);
+    TAP(DOWN);CHECK(g.row==1);SHOT("multiplayer");
+    TAP(PLAY);CHECK(g.page==LINK_ROOM&&g.link.step==LINK_RIG&&g.link.fd==-1);
     TAP(RUN);CHECK(g.page==TITLE&&g.row==0);
+    TAP(DOWN);TAP(DOWN);TAP(PLAY);CHECK(g.page==SETTINGS);TAP(RUN);
+    TAP(UP);TAP(UP);TAP(PLAY);CHECK(g.page==CREDITS);TAP(RUN);
+    TAP(EXIT);CHECK(g.page==STORY_MENU&&g.row==0);SHOT("story-mode");
+    TAP(UP);TAP(PLAY);CHECK(g.page==TITLE&&g.row==0);
+    TAP(PLAY);TAP(RUN);CHECK(g.page==TITLE&&g.row==0);
+    TAP(PLAY);CHECK(g.page==STORY_MENU&&g.row==0);
+    TAP(PLAY);CHECK(g.page==PROLOGUE&&d.room==STREET);
+    TAP(RUN);CHECK(g.page==STORY_MENU&&g.row==0);
     TAP(PLAY);CHECK(g.page==PROLOGUE);SHOT("opening");
+    printf("PASS separate Story Mode and Multiplayer, offline sampler selection, settings, credits and back\n");
     TAP(PLAY);CHECK(!d.tick);
     CHECK(!s->title_mode&&!s->playing);
     printf("PASS Last Train on title, silent at home\n");
@@ -385,10 +395,10 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     spawn(&a,m);CHECK(open_district(&d,"content/people.tbl"));
     CHECK(game_open(&g,&a,&d,m,NULL,data)&&g.saved);
     CHECK(g.page==TITLE&&g.row==0&&d.room==STREET&&!g.p.name[0]);
-    TAP(0);SHOT("title-saved");TAP(PLAY);CHECK(g.page==PROLOGUE);SHOT("opening-saved");
-    TAP(RUN);CHECK(g.page==TITLE&&g.row==0);
+    TAP(0);SHOT("title-saved");TAP(PLAY);CHECK(g.page==STORY_MENU&&g.row==0);TAP(PLAY);CHECK(g.page==PROLOGUE);SHOT("opening-saved");
+    TAP(RUN);CHECK(g.page==STORY_MENU&&g.row==0);
     TAP(DOWN);TAP(PLAY);CHECK(g.p.champion&&g.p.medals==8);
-    printf("PASS title defaults to Start New Game, waits, opens Vee, cancels and continues saved champion\n");
+    printf("PASS Story Mode defaults to Start New Game, waits, opens Vee, cancels and continues saved champion\n");
     printf("PASS scripted left stick through walking, menus, bike, battle commands and travel\n");
     printf("PASS Start / New Game, cancel, clean journey, apartment and old save preserved\n");
     printf("PASS 8 residents, 8 champions, 3 rival returns, 4 finals and ending / %d bouts\n",attempts);

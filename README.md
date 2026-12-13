@@ -1,12 +1,12 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc11 · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.8.2-modes · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
-FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on the handheld. It needs no account, extra music program or firmware change.
+The campaign is an offline, turn-based RPG for Knulli. Choose [Multiplayer](docs/ONLINE-HUB.md) on the title screen to register a producer name, meet friends in the plaza, find a ranked battle or walk the city together. The game runs natively on the handheld. Solo play requires no connection.
 
-[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc11) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
+[Previous solo release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc9-preview2) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
 
 | Crossroads | First rival battle |
 |---|---|
@@ -18,13 +18,13 @@ FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on th
 | **Full Court** | **The Stoop** |
 | ![The crowd on the basketball court](docs/court.png) | ![The championship on the porch](docs/porch.png) |
 
-The [home-menu preview](https://github.com/ZootedandRebooted/FLIP-WARS/releases/download/v0.7.0-rc11/FLIP-WARS-rc11-Preview.mp4) follows a producer from Crossroads through Rail Yard to a Crown Room battle against Nia North. The same animation plays on the main wheel and the Play page. Both feature an 8-bit producer carrying a silver MPC Sample. The opponent’s MPC now faces the producer, with the rear ports toward the camera.
+The [home-menu preview](platform/flipwars-preview.mp4) follows a producer from Crossroads through Rail Yard to a Crown Room battle against Nia North. The same animation plays on the main wheel and the Play page. Both feature an 8-bit producer carrying a silver MPC Sample. The opponent’s MPC now faces the producer, with the rear ports toward the camera.
 
-The title screen plays [Last Train](https://github.com/ZootedandRebooted/FLIP-WARS/releases/download/v0.7.0-rc11/FLIP-WARS-Last-Train.wav), an original 96 BPM beat. The eleven bars under the logo respond to the music. Use **Settings → Title Beat** to mute or restart it. Starting a career or continuing a save fades the instrumental out.
+The title screen plays [Last Train](content/title.wav), an original 96 BPM beat. The eleven bars under the logo respond to the music. Use **Settings → Title Beat** to mute or restart it. Starting a career or continuing a save fades the instrumental out.
 
 ## First session
 
-1. The title waits on **Start New Game**, even with a saved career. Press A to hear from Miss Vee. On her message, A begins your journey and B goes back. You can also use **Start → New Game → Yes** during exploration. The first playable scene is your room. Walk down through the doorway and go right on the sidewalk. Miss Vee hears your beat, stops you and leads you to The Sound Factory. Press A to advance her dialogue.
+1. Select **Story Mode**. It highlights **Start New Game** even with a saved career. Press A to hear from Miss Vee or choose **Continue** to load your save. On her message, A begins your journey and B goes back. You can also use **Start → New Game → Yes** during exploration. The first playable scene is your room. Walk down through the doorway and go right on the sidewalk. Miss Vee hears your beat, stops you and leads you to The Sound Factory. Press A to advance her dialogue.
 2. In the shop, use the D-pad or left stick and A to enter your producer name. Press Start to accept. Choose your appearance, your rival's look and a starter machine. A confirms, B backs up. Name your rival or keep Kilo with Start.
 3. Your rival chooses the type that beats yours. Open **Tracks** for power, accuracy, plays and matchup. Pick a track with A, follow the performance and press A for the response. **Inventory** restores Hype with Juice. **Gear** swaps owned machines for a turn. **Retreat** requires confirmation and is unavailable at official shows.
 4. After the first win, go down and press A to leave the studio. Head north under the train. Press A to enter Needle Drop and bring the pressing to June at the counter.
@@ -115,7 +115,7 @@ Defeat each club leader for a unique badge. The award appears after the battle r
 The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. The included installer reads pending FLIP WARS play statistics when moving from Ports. From the extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc11.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.2-modes.zip
 ```
 
 The same command on the handheld uses `/userdata` as the destination. Refresh the game list or restart EmulationStation after installation to load the artwork. Select the **FLIP WARS** sampler badge on the main wheel. Press **A** to enter the game page and **A** again to open the title menu. Press **B** on the game page to return to the wheel. The installer moves the game out of Ports and copies its play history. It adds a silent 14-second preview to the game list and to Hypermax-Plus-PixN when installed. Other themes control how they display video. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.

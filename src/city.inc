@@ -80,7 +80,8 @@ static void avenue(Game *g,int n,int x,int y){
         pavement(left,y+535,224,235,type);
         edge_stones(left,y+526,224);edge_stones(left,y+767,224);
         prop(4,left+125,y+552,172);
-        if(i&&n>=g->p.medals){
+        if(roaming()){plaque(left+97,y+472,"CITY TOUR",trim);}
+        else if(i&&n>=g->p.medals){
             prop(10,left+105,y+546,147);plaque(left+108,y+410,"WIN TO OPEN",HOT);
         }else{
             plaque(left+97,y+472,i?n==7?"HOME >":"EAST >":n?"< WEST":"< HOME",trim);
@@ -135,7 +136,7 @@ static void avenue(Game *g,int n,int x,int y){
     fan(cast,(n+4)%12,x+1280,y+1241-abs(tick%36-18)/3,119,0);
     plaque(x+1280,y+1114,"STREET SET",GOLD);
     prop(11,x+2080,y+1321,170);
-    if(!(g->p.flags&(FOUND<<n)))plaque(x+2080,y+1150,"DIG HERE",GOLD);
+    if(!roaming()&&!(g->p.flags&(FOUND<<n)))plaque(x+2080,y+1150,"DIG HERE",GOLD);
     prop(n%2?14:6,x+865,y+1542,180);
     prop(n==5?9:n%2?12:15,x+1690,y+1560,186);
     for(int i=0;i<4;i++){
@@ -165,11 +166,14 @@ static void city_scene(Game *g){
     avenue(g,n,ox,oy);
     if(ox+CITY_W<1024&&n<7)avenue(g,n+1,ox+CITY_W,oy);
     int px=ox+a->x,py=oy+a->y;
+    Actor *other=&g->link.peer;
+    if(roaming()&&other->y<=a->y)friend_sprite(rr,other,ox+other->x,oy+other->y,110);
     if(p->riding)ride(rr,px,py,127,a->dir,g->spin);
     else hero(rr,a,px,py,110);
+    if(roaming()&&other->y>a->y)friend_sprite(rr,other,ox+other->x,oy+other->y,110);
     int w=(int)strlen(venues[n].area)*18+54;
     fill(1000-w,19,w,55,INK,238);print_at(1023-w,35,3,GOLD,"%s",venues[n].area);
-    fill(17,110,379,38,INK,225);print_at(30,122,2,MINT,"R%02d   %s   %d / 8",n+1,venues[n].name,p->medals);
+    if(!roaming()){fill(17,110,379,38,INK,225);print_at(30,122,2,MINT,"R%02d   %s   %d / 8",n+1,venues[n].name,p->medals);}
     // Miniature street plan with live marker, bridges and doors.
     fill(793,90,207,110,INK,211);
     for(int i=0;i<2;i++){
@@ -178,5 +182,6 @@ static void city_scene(Game *g){
     }
     for(int i=0;i<3;i++)box(835+55*i,101,12,12,city_lot(n,i)==n?GOLD:PAPER);
     if(detour(n))box(801+detour(n)*185/CITY_W,105,5,26,HOT);
+    if(roaming())box(800+other->x*182/CITY_W,111+(other->y-460)*64/1020,10,10,MINT);
     marker(rr,805+a->x*182/CITY_W,116+(a->y-460)*64/1020,a->dir);
 }

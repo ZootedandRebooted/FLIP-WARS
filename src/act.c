@@ -290,10 +290,23 @@ static void explore(Game *g,unsigned k,unsigned held){
 bool game_tick(Game *g,unsigned k,unsigned held){
     g->tick++;g->clock++;if(g->notice)g->notice--;
     district_step(g->d,g->a);
+    if(g->page==LINK_ROOM){link_tick(g,k,held);return false;}
     if(!tour_controls(g,k)&&!system_input(g,k))switch(g->page){
     case TITLE:
         g->row=step_index(g->row,5,k);
         if(k&(PLAY|EXIT)){
+            switch(g->row){
+            case 0:page(g,STORY_MENU);break;
+            case 1:link_begin(&g->link,!music(g));page(g,LINK_ROOM);break;
+            case 2:page(g,SETTINGS);break;
+            case 3:page(g,CREDITS);break;
+            case 4:return true;
+            }
+        }break;
+    case STORY_MENU:
+        g->row=step_index(g->row,3,k);
+        if(k&RUN)page(g,TITLE);
+        else if(k&(PLAY|EXIT)){
             switch(g->row){
             case 0:introduction(g);break;
             case 1:
@@ -303,9 +316,7 @@ bool game_tick(Game *g,unsigned k,unsigned held){
                     tell(g,"POSITION LOADED / FIND VEE AT THE EAST STUDIO");
                 }else tell(g,"NO SAVE YET / CHOOSE NEW GAME");
                 break;
-            case 2:page(g,SETTINGS);break;
-            case 3:page(g,CREDITS);break;
-            case 4:return true;
+            case 2:page(g,TITLE);break;
             }
         }break;
     case PROLOGUE:

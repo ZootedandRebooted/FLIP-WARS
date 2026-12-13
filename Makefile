@@ -3,8 +3,8 @@ BUILD ?= build
 ZIG ?= zig
 VERSION := $(shell cat VERSION)
 COMMON = -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc -D_POSIX_C_SOURCE=200809L -DFW_VERSION='"$(VERSION)"'
-SOURCES = src/main.c src/world.c src/art.c src/sound.c src/district.c src/menu.c src/act.c src/walkthrough.c src/duel.c src/round.c src/systems.c src/tour.c
-HEADERS = src/fitting.inc src/wear.inc src/badges.inc src/indoor.inc src/pad.h src/route.inc src/city.inc src/traffic.inc src/venue.inc  src/skin.inc  src/panels.inc src/shops.inc  src/duel.h src/match.inc  src/act.h src/paint.inc src/rigs.inc  src/world.h src/art.h src/sound.h src/district.h src/menu.h
+SOURCES = src/main.c src/link.c src/world.c src/art.c src/sound.c src/district.c src/menu.c src/act.c src/walkthrough.c src/duel.c src/round.c src/systems.c src/tour.c
+HEADERS = src/hub.inc src/hub_view.inc src/link_view.inc src/link.h src/fitting.inc src/wear.inc src/badges.inc src/indoor.inc src/pad.h src/route.inc src/city.inc src/traffic.inc src/venue.inc  src/skin.inc  src/panels.inc src/shops.inc  src/duel.h src/match.inc  src/act.h src/paint.inc src/rigs.inc  src/world.h src/art.h src/sound.h src/district.h src/menu.h
 PNG_PREFIX ?= $(shell sdl2-config --prefix)
 HOSTFLAGS = -DHOST_PNG -I$(PNG_PREFIX)/include $(shell sdl2-config --cflags)
 HOSTLIBS = -L$(PNG_PREFIX)/lib -lpng $(shell sdl2-config --libs)
@@ -56,3 +56,12 @@ preview: $(BUILD)/preview
 	mv "$$out" platform/flipwars-preview.mp4
 $(BUILD)/preview: tools/preview.c $(SOURCES) $(HEADERS) Makefile | $(BUILD)
 	$(CC) $(COMMON) -O2 $(HOSTFLAGS) tools/preview.c $(filter-out src/art.c src/main.c src/walkthrough.c,$(SOURCES)) $(HOSTLIBS) -lm -o "$@"
+
+LINK_SRC = tests/link_test.c $(filter-out src/main.c src/walkthrough.c,$(SOURCES))
+$(BUILD)/link-test: $(LINK_SRC) $(HEADERS) Makefile VERSION | $(BUILD)
+	$(CC) $(COMMON) -O2 $(HOSTFLAGS) $(LINK_SRC) $(HOSTLIBS) -lm -o "$@"
+PEER_SRC = tests/peer.c $(filter-out tests/link_test.c,$(LINK_SRC))
+$(BUILD)/peer: $(PEER_SRC) $(HEADERS) Makefile VERSION | $(BUILD)
+	$(CC) $(COMMON) -O2 $(HOSTFLAGS) $(PEER_SRC) $(HOSTLIBS) -lm -o "$@"
+$(BUILD)/peer-brick: $(PEER_SRC) $(HEADERS) Makefile VERSION | $(BUILD)
+	"$(ZIG)" cc -target aarch64-linux-gnu.2.31 -mcpu=cortex_a53 -O2 -s $(COMMON) -I"$(SDK)/SDL2" -I"$(SDK)" $(PEER_SRC) "$(SDK)/libSDL2.so" -lm -o "$@"

@@ -4,7 +4,8 @@
 #include "art.h"
 #include "sound.h"
 #include "duel.h"
-enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,PROLOGUE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER,BADGE_CASE,BADGE_WIN};
+#include "link.h"
+enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,PROLOGUE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER,BADGE_CASE,BADGE_WIN,LINK_ROOM,STORY_MENU};
 enum {HOME=3,WAX=4,PLAZA,CLUB};
 // Native pixels from crown to soles. Close-ups and wide venues have their own scale.
 enum {ROOM_HEIGHT=168,VENUE_HEIGHT=108,VENUE_LEFT=454,VENUE_RIGHT=570,
@@ -39,7 +40,8 @@ typedef struct {
     int resident,rivals,elite,champion,secret;
     int machines,sales;
 } Career;
-typedef struct {
+typedef struct Game {
+    Link link;
     Career p;
     Actor mentor;
     bool new_medal;

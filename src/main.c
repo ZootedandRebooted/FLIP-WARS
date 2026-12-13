@@ -328,12 +328,12 @@ int main(int argc,char **argv){
         double swap_begin=SDL_GetPerformanceCounter();
         SDL_RenderPresent(renderer);
         if(normal&&!loops)printf("startup screen=%s selected=%s saved_story=%d\n",
-            story.page==TITLE?"title":"other",story.page==TITLE&&story.row==0?"start_new_game":"other",story.saved);
+            story.page==TITLE?"title":"other",story.page==TITLE&&story.row==0?"story_mode":"other",story.saved);
         swap_ticks+=SDL_GetPerformanceCounter()-swap_begin;
         frames++;loops++;
         if(loops==75)steady=SDL_GetPerformanceCounter();
         if(!verify&&!benchmark&&!reload&&loops%600==0&&loops<=3600){
-            printf("live frames=%u fps=%.2f physical_hat_mask=%u physical_actions=%u x=%d y=%d physical_stick_mask=%u title_new_game=%d\n",
+            printf("live frames=%u fps=%.2f physical_hat_mask=%u physical_actions=%u x=%d y=%d physical_stick_mask=%u title_story_mode=%d\n",
                 loops,(loops-75)*hz/(SDL_GetPerformanceCounter()-steady),real.hat,real.buttons,a.x,a.y,real.stick_mask,
                 story.page==TITLE&&story.row==0);
         }
@@ -349,6 +349,7 @@ int main(int argc,char **argv){
         }
     }
     {
+        if(normal&&story.page==LINK_ROOM)link_close(&story.link);
         double end=SDL_GetPerformanceCounter();
         bool campaign=!verify||campaign_test(renderer,&sound,&m,data,capture);
         close_sound(&sound);
