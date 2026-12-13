@@ -63,4 +63,15 @@ int main(void){
     }
     assert(stops>0&&slow_starts==resumed);
     printf("PASS 8 long street blockages and recovery / %lu total vehicle pair checks / zero overlaps\n",checks);
+    for(unsigned seed=1;seed<=8;seed++){
+        assert(open_district(&d,"content/people.tbl"));
+        d.traffic_seed=seed*0x9e3779b9u;
+        unsigned seen=0;
+        for(int n=0;n<24000;n++){
+            step(&d,&a);
+            seen|=1u<<d.density;
+        }
+        assert(seen==7&&d.changes>=14);
+    }
+    printf("PASS eight traffic seeds, all densities / %lu vehicle pair checks overall\n",checks);
 }

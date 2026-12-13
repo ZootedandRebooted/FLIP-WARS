@@ -5,7 +5,7 @@
 #include <math.h>
 
 enum { STREET_SHOT, RIDE_SHOT, CLUB_SHOT, SET_SHOT, SHOTS };
-enum { FPS=30, WIPE=12, LOOP=14*FPS, WIDTH=1024, HEIGHT=768, TOP=8, FOOT=88 };
+enum { FPS=30, WIPE=12, LOOP=14*FPS, WIDTH=1024, HEIGHT=768, REEL_TOP=8, FOOT=88 };
 static const int length[SHOTS]={3*FPS,3*FPS,3*FPS,5*FPS};
 static const double circle=6.283185307179586;
 static double ease(double u){
@@ -15,22 +15,22 @@ static int nearest(double x){return (int)lround(x);}
 
 static void reel_border(int frame,int scene){
     const char *places[]={"CROSSROADS","RAIL YARD","CROWN ROOM","BEAT BATTLE"};
-    box(0,0,WIDTH,TOP+FOOT,INK);
+    box(0,0,WIDTH,REEL_TOP+FOOT,INK);
     box(0,1,WIDTH,4,GOLD);
-    box(0,TOP,WIDTH,4,MINT);
-    box(0,TOP+6,WIDTH,FOOT-12,0x201c34);
+    box(0,REEL_TOP,WIDTH,4,MINT);
+    box(0,REEL_TOP+6,WIDTH,FOOT-12,0x201c34);
     for(int j=0;j<12;j++){
         double beat=frame*circle/FPS;
         int h=nearest(26+13*cos(2*beat-.81*j)+9*sin(beat+1.4*j));
         int x=61+j*14;
         for(int y=0;y<h;y+=6){
             Color c=y<26?MINT:y<38?GOLD:HOT;
-            box(x,TOP+62-y,10,4,c);
-            box(WIDTH-10-x,TOP+62-y,10,4,c);
+            box(x,REEL_TOP+62-y,10,4,c);
+            box(WIDTH-10-x,REEL_TOP+62-y,10,4,c);
         }
     }
-    print_at(515-(int)strlen(places[scene])*18,TOP+23,6,PAPER,"%s",places[scene]);
-    for(int i=0;i<SHOTS;i++)box(281+118*i,TOP+77,108,5,scene==i?GOLD:0x584469);
+    print_at(515-(int)strlen(places[scene])*18,REEL_TOP+23,6,PAPER,"%s",places[scene]);
+    for(int i=0;i<SHOTS;i++)box(281+118*i,REEL_TOP+77,108,5,scene==i?GOLD:0x584469);
 }
 
 // At two steps per second each foot travels 40 world pixels in 15 frames.
@@ -175,9 +175,9 @@ static int written;
 static void emit(SDL_Surface *s,Picture *shot,int scene){
     reel_border(written++,scene);SDL_RenderPresent(rr);
     Uint8 *top=s->pixels;
-    assert(fwrite(top,s->pitch,TOP,stdout)==TOP);
+    assert(fwrite(top,s->pitch,REEL_TOP,stdout)==REEL_TOP);
     assert(fwrite(shot,sizeof *shot,1,stdout)==1);
-    assert(fwrite(top+TOP*s->pitch,s->pitch,FOOT,stdout)==FOOT);
+    assert(fwrite(top+REEL_TOP*s->pitch,s->pitch,FOOT,stdout)==FOOT);
 }
 static void transition(SDL_Surface *s,Picture *incoming,int scene,int f){
     Picture *out=&tail[f];
@@ -221,7 +221,7 @@ int main(void){
     strcpy(g.p.name,"ACE");g.p.level=2;g.p.chapter=2;g.p.won=1;
     g.p.bike=1;g.p.machine=0;g.p.machines=1;g.p.outfit[HAIR]=1;
     g.p.resident=1; // Jules is cleared. Nia North is next.
-    g.p.hp=artist(g.p.name,g.p.machine,g.p.level,0).max;
+    g.p.hp=story_artist(g.p.name,g.p.machine,g.p.level,0).max;
     active=&g;style_update(&g.p);
     for(int scene=0;scene<SHOTS;scene++){
         start_shot(&g,scene);

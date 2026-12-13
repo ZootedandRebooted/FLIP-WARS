@@ -62,10 +62,44 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     printf("PASS separate Story Mode and Multiplayer, offline sampler selection, settings, credits and back\n");
     TAP(PLAY);CHECK(!d.tick);
     CHECK(!s->title_mode&&!s->playing);
-    printf("PASS Last Train on title, silent at home\n");
+    CHECK(s->score==STORY_MUSIC);
+    // Keep the long, fixed-input championship replay on its route. The
+    // dedicated road test below uses the normal distance and cooldown logic.
+    g.distance_left=10000000;
+    puts("PASS Last Train on title and automatic Corner Store at home");
     CHECK(g.page==EXPLORE&&d.room==HOME&&!g.p.name[0]&&g.p.machine==-1);SHOT("home");
     for(int j=0;j<57&&d.room==HOME;j++){TAP(DOWN);}
     CHECK(d.room==STREET);SHOT("outside");
+    {
+        Game before=g;District street=d;Actor curb=a;
+        for(int t=0;t<14400;t++){
+            district_step(&d,&a);
+            for(int i=0;i<=d.count;i++)CHECK(!d.people[i].visible||d.people[i].y<862||d.people[i].x>532);
+        }
+        for(int i=0;i<60;i++){TAP(LEFT);}
+        CHECK(g.page==EXPLORE&&a.x<=300&&entrance(&g)==HOME);
+        SHOT("apartment-door");TAP(PLAY);CHECK(d.room==HOME);
+        TAP(PLAY);CHECK(d.room==STREET);
+        for(int i=0;i<60;i++){TAP(RIGHT);}
+        CHECK(a.x>=508&&g.page==EXPLORE);
+        g.p.chapter=2;g.notice=0;
+        a=(Actor){.x=338,.y=605,.dir=DOWN};follow_actor(&a);
+        CHECK(clear_at(g.map,a.x,a.y));
+        TAP(PLAY);TAP(SAVE);TAP(LOAD);CHECK(g.page==EXPLORE&&!g.notice);
+        a.dir=UP;TAP(PLAY);CHECK(g.page==CONVERSE&&g.speaker==0&&g.speech);
+        SHOT("neighbors");
+        const char *first=g.speech;
+        unsigned when=d.tick;
+        TAP(RIGHT);CHECK(d.tick==when&&a.x==338);
+        TAP(RUN);TAP(PLAY);CHECK(g.page==CONVERSE&&strcmp(g.speech,first));
+        TAP(PLAY);CHECK(g.page==EXPLORE);
+        TAP(EXIT);g.menu.row=OPTIONS;TAP(PLAY);TAP(UP);TAP(PLAY);
+        CHECK(g.muted&&s->score==NO_MUSIC);
+        TAP(PLAY);CHECK(!g.muted&&s->score==STORY_MUSIC);
+        g=before;d=street;a=curb;
+        puts("PASS facing a neighbor, dialogue changes, empty A, X/Y and music switch");
+        puts("PASS apartment approach, door and return / clear all day");
+    }
     for(int j=0;j<98&&g.page==EXPLORE;j++){TAP(RIGHT);}
     CHECK(g.page==APPROACH);
     for(int j=0;j<95&&g.page==APPROACH;j++){TAP(0);}
@@ -78,7 +112,23 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     Game editor_state=g;District studio=d;
     TAP(DOWN);TAP(RIGHT);TAP(DOWN);TAP(DOWN);TAP(DOWN);TAP(RIGHT);
     CHECK(g.p.outfit[CAP]==1&&g.p.outfit[JACKET]==1);
-    g.view_pose=0;SHOT("blue-cap");TAP(RUN);
+    g.view_pose=0;SHOT("blue-cap");
+    for(int i=0;i<4;i++){TAP(UP);}
+    CHECK(g.row==HAIR);
+    for(int i=0;i<4;i++){TAP(LOAD);}
+    CHECK(g.view_pose==4);
+    TAP(RIGHT);CHECK(g.p.outfit[HAIR]==2&&g.view_pose==0);
+    for(int i=1;i<PARTS;i++)CHECK(!g.p.outfit[i]);
+    TAP(DOWN);TAP(LEFT);TAP(UP);TAP(LEFT);
+    CHECK(g.p.outfit[HAIR]==1&&g.p.outfit[CAP]==1&&g.p.outfit[JACKET]==1);
+    TAP(RIGHT);CHECK(g.p.outfit[CAP]==3&&!g.p.outfit[JACKET]);
+    if(owner_available()){
+        TAP(SAVE);CHECK(g.p.outfit[HAIR]==4&&!g.p.outfit[CAP]);
+    }
+    TAP(RUN);
+    CHECK(!memcmp(g.p.outfit,editor_state.p.outfit,sizeof g.p.outfit));
+    CHECK(!memcmp(g.p.bag,editor_state.p.bag,sizeof g.p.bag)&&g.p.opponent==editor_state.p.opponent);
+    puts("PASS wardrobe / full outfit swap, preview reset, separate drafts and cancel");
     CHECK(g.page==NAME&&g.p.outfit[CAP]==0&&g.p.outfit[JACKET]==0);
     g=editor_state;d=studio;
     if(owner_available()){
@@ -108,7 +158,8 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     TAP(PLAY);CHECK(g.page==READY);
     TAP(0);CHECK(g.page==FIGHT&&g.match.mode==FACE_OFF);
     for(int i=0;i<26;i++){TAP(0);}SHOT("challenge");
-    TAP(PLAY);CHECK(g.match.mode==COMMAND);SHOT("battle");
+    TAP(PLAY);CHECK(g.match.mode==COMMAND&&s->score==BATTLE_MUSIC);SHOT("battle");
+    puts("PASS automatic Top Bill on battle commands");
     TAP(PLAY);TAP(DOWN);CHECK(g.match.mode==TRACK_LIST&&g.match.pos==2);SHOT("track-choice");
     TAP(PLAY);CHECK(g.match.mode==PERFORMING&&g.match.actor==0);
     for(int j=0;j<37;j++){TAP(0);}
@@ -128,7 +179,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(peak>1000);printf("PASS battle phrase peak %d\n",peak);
     CHECK(g.page==RESULT&&g.match.result==1&&g.p.level==2);for(int j=0;j<68;j++){TAP(0);}SHOT("victory");
     printf("PASS rival battle and level up in %d turns\n",g.match.turn);
-    TAP(PLAY);CHECK(g.page==WORDS&&g.line==5);SHOT("studio-vee");
+    TAP(PLAY);CHECK(g.page==WORDS&&g.line==5&&s->score==STORY_MUSIC);SHOT("studio-vee");
     TAP(PLAY);CHECK(g.page==EXPLORE);for(int j=0;j<50;j++){TAP(DOWN);}
     TAP(PLAY);CHECK(d.room==STREET);
     for(int j=0;j<1800&&a.y>501;j++){TAP(UP);}
@@ -148,7 +199,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(g.match.side[0].hp>7&&g.p.juice==drinks-1&&g.match.actor==0);g.p.juice=drinks;
     g.p.machines|=1;challenge(&g,0,0,"RIVAL",1,0,false);TAP(PLAY);TAP(DOWN);TAP(PLAY);TAP(LEFT);
     CHECK(g.match.gear_choice==0);SHOT("battle-gear");TAP(PLAY);
-    CHECK(g.match.side[0].rig==0&&g.match.turn==1&&g.p.machine==1&&g.match.side[0].hp==33);
+    CHECK(g.match.side[0].rig==0&&g.match.turn==1&&g.p.machine==1&&g.match.side[0].hp==41);
     TAP(PLAY);TAP(PLAY);CHECK(g.match.actor==1);g.p.machines=2;
     printf("PASS challenger, Hype, results, retained cursor, cancel, Juice and in-battle machine swap\n");
     switch_room(&d,HOME);d.inside.y=533;page(&g,EXPLORE);
@@ -197,6 +248,85 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     TAP(PLAY);CHECK(g.p.riding);int x=a.x;TAP(LEFT);CHECK(a.x==x-12);
     TAP(LEFT|RUN);SHOT("riding");CHECK(store_game(&g));g.p.bike=0;
     CHECK(resume_game(&g)&&g.p.bike&&g.p.riding&&g.p.gear==1);
+    {
+        Game on_route=g;Actor street=a;District block=d;
+        for(int mode=0;mode<2;mode++){
+            g=on_route;a=street;d=block;g.p.riding=mode;
+            for(int j=0;j<50&&d.room==STREET;j++){TAP(UP);}
+            CHECK(d.room==UPTOWN&&g.p.riding==mode);
+            for(int j=0;j<17;j++){TAP(UP);}
+            CHECK(store_game(&g)&&resume_game(&g)&&d.room==UPTOWN&&g.p.riding==mode);
+            if(mode){SHOT("uptown");}
+            for(int j=0;j<80&&d.room==UPTOWN;j++){TAP(DOWN);}
+            CHECK(d.room==STREET&&clear_at(g.map,a.x,a.y));
+            for(int j=0;j<80&&d.room==STREET;j++){TAP(LEFT);}
+            CHECK(d.room==WEST_MARKET&&g.p.riding==mode);
+            CHECK(store_game(&g)&&resume_game(&g)&&d.room==WEST_MARKET&&g.p.riding==mode);
+            HORIZONTAL(960);
+            if(mode){SHOT("west-market");}
+            VERTICAL(470);int old=g.p.bag[2];TAP(PLAY);TAP(PLAY);
+            CHECK(g.p.bag[2]==old+1);
+            VERTICAL(638);
+            for(int j=0;j<280&&d.room==WEST_MARKET;j++){TAP(LEFT);}
+            CHECK(d.room==UPTOWN);
+            for(int j=0;j<510&&d.room==UPTOWN;j++){TAP(RIGHT);}
+            CHECK(d.room==PLAZA&&g.p.station==0&&g.p.riding==mode);
+            for(int j=0;j<6&&d.room==PLAZA;j++){TAP(LEFT);}
+            CHECK(d.room==STREET&&clear_at(g.map,a.x,a.y));
+        }
+        for(int y=466;y<=800;y++){
+            g=on_route;d=block;
+            int x=y<566?1010:620;
+            while(x>0&&!clear_at(g.map,x,y))x--;
+            if(!x)continue;
+            while(clear_at(g.map,x-1,y))x--;
+            a=(Actor){.x=x,.y=y,.dir=LEFT};
+            CHECK(block_exit(&g,LEFT)&&d.room==WEST_MARKET);
+            if(y==708){
+                for(int j=0;j<12&&d.room==WEST_MARKET;j++){TAP(RIGHT);}
+                CHECK(d.room==STREET&&clear_at(g.map,a.x,a.y)&&a.y<625);
+            }
+        }
+        puts("PASS westbound road edges and protected sidewalk return");
+        for(int n=0;n<8;n++){
+            g=on_route;d=block;a=street;
+            arrive(&g,n,334,737);d.inside.dir=DOWN;
+            CHECK(city_ground(n,334,737)&&city_neighbor(&g)==1);
+            TAP(PLAY);CHECK(g.page==CONVERSE&&g.talker&&g.speech);
+            int t=g.tick;TAP(LEFT);CHECK(g.tick==t);
+            TAP(RUN);d.inside.dir=UP;TAP(PLAY);CHECK(g.page==EXPLORE);
+            Actor walker=city_walker(n,0,g.tick+1);
+            d.inside.x=walker.x;d.inside.y=615;
+            TAP(PLAY);CHECK(g.page==CONVERSE&&g.speaker==0);
+            if(!n){SHOT("city-talk");}
+            TAP(PLAY);CHECK(g.page==EXPLORE);
+        }
+        puts("PASS local tips and facing checks in all eight cities");
+        g=on_route;a=street;d=block;CHECK(store_game(&g));
+        for(int mode=0;mode<2;mode++){
+            arrive(&g,0,500,ROUTE_Y);g.p.riding=mode;g.rest_steps=0;
+            g.distance_left=52;g.notice=0;
+            TAP(PLAY);CHECK(g.page==EXPLORE&&!g.notice);
+            for(int k=0;k<60;k++){TAP(0);}
+            CHECK(g.distance_left==52);
+            for(int j=0;j<15&&g.page==EXPLORE;j++){TAP(RIGHT);}
+            CHECK(g.page==CALL_OUT&&g.rest_steps>0);
+            for(int j=0;j<25;j++){TAP(0);}
+            if(!mode){TAP(RUN);CHECK(g.page==EXPLORE);continue;}
+            SHOT("street-duel");TAP(PLAY);CHECK(g.page==FIGHT&&g.match.kind==7);
+            CHECK(g.match.side[0].max>artist(g.p.name,g.p.machine,g.p.level,g.p.gear).max);
+            int medals=g.p.medals,cash=g.p.cash;
+            g.match.side[0].hp=0;g.match.mode=FADE_OUT;g.match.timer=g.match.duration=1;
+            TAP(PLAY);CHECK(g.page==RESULT&&g.match.result<0);TAP(PLAY);
+            CHECK(g.page==RECOVERY&&d.room==HOME&&!g.p.riding&&g.p.bike&&g.p.hp==g.match.side[0].max);
+            CHECK(g.p.medals==medals&&g.p.cash==cash);
+            for(int j=0;j<35;j++){TAP(0);}
+            SHOT("restored");TAP(PLAY);CHECK(g.page==EXPLORE);
+        }
+        g=on_route;a=street;d=block;
+        puts("PASS on-foot and bike encounters, empty A, pass, Story bonus and knockout recovery");
+        puts("PASS west and north, both directions on foot and bike, reload and first city");
+    }
     TAP(EXIT);TAP(DOWN);TAP(DOWN);TAP(PLAY);TAP(PLAY);CHECK(!g.p.riding);
     unlock(&g,4);learn_next(&g);CHECK(g.page==LEARN);
     TAP(RUN);CHECK(g.p.kit[0]==0);
@@ -302,6 +432,11 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
             if(!venue&&!set){SHOT("resident-fit");}
             if(venue==5&&d.inside.y<=FRONT_ROW+16){SHOT("stage-fit");}
             TAP(PLAY);CHECK(g.page==MEET);TAP(PLAY);CHECK(g.page==FIGHT);
+            if(g.match.kind==1||g.match.kind==3){
+                Producer *act=&g.match.side[1];
+                Producer full=artist(act->name,act->rig,act->level,0);
+                CHECK(act->max<full.max&&act->style<full.style&&act->creative<full.creative);
+            }
             attempts++;
             CHECK(play_set(&g));
             if(g.page==BADGE_WIN){

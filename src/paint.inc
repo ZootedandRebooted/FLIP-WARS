@@ -210,8 +210,9 @@ static void setup_screen(Game *g){
         print_at(195,222,4,GOLD,"CREDITS");
         print_at(195,301,3,PAPER,"FLIP WARS / THE SOUND FACTORY NJ");
         print_at(195,344,3,PAPER,"TITLE THEME / LAST TRAIN");
-        print_at(195,387,3,PAPER,"STREET MUSIC / CURBSIDE");
-        print_at(195,430,3,PAPER,"CODE / GPL-3.0");
+        print_at(195,387,3,PAPER,"STORY / CORNER STORE");
+        print_at(195,430,3,PAPER,"BATTLES / TOP BILL");
+        print_at(195,470,2,LILAC,"TRACKS / CURBSIDE       CODE / GPL-3.0");
         print_at(194,508,2,MINT,"A  CONTINUE       B  BACK");
     }
 }
@@ -273,19 +274,20 @@ static void field(Game *g){
     const char *msg=NULL;
     int door=entrance(g);
     if(door)msg=door<0?"A  TO STREET":door==HOME?"A  APARTMENT":door==STUDIO?"A  STUDIO":door==WAX?"A  RECORD STORE":"A  BODEGA";
-    else if(d->room==HOME&&d->inside.y<460)msg=p->machine<0?"A  VOICE MAIL":"A  USE YOUR MACHINE";
+    else if(d->room==HOME&&d->inside.y<460&&abs(d->inside.x-438)<148)msg=p->machine<0?"A  VOICE MAIL":"A  USE YOUR MACHINE";
     else if(beside_customer(d))msg=d->room==WAX?"A  TALK TO DEZ":"A  TALK TO TAM";
-    else if((d->room==WAX||d->room==DELI)&&d->inside.y<=510)msg=d->room==WAX?(p->job?"A  GIVE JUNE THE PRESSING":"A  TALK TO JUNE"):(p->bag[6]&&!p->extra?"A  TRADE VINYL WITH LEN":"A  TALK TO LEN");
-    else if(at_console(d)||(d->room==STUDIO&&p->won&&d->inside.y<460))msg=p->won?"A  ASK MISS VEE":"A  STUDIO DESK";
+    else if(by_counter(d))msg=d->room==WAX?(p->job?"A  GIVE JUNE THE PRESSING":"A  TALK TO JUNE"):(p->bag[6]&&!p->extra?"A  TRADE VINYL WITH LEN":"A  TALK TO LEN");
+    else if(at_console(d))msg=p->won?"A  ASK MISS VEE":"A  STUDIO DESK";
     else if(talk(d,g->a))msg="A  TALK";
     if(p->chapter==-1&&d->room==HOME&&!msg)msg="WALK DOWN TO THE DOOR";
-    if(p->chapter==-1&&!d->room)msg="HEAD RIGHT ALONG THE BLOCK";
+    if(p->chapter==-1&&!d->room&&!msg)msg="HEAD RIGHT ALONG THE BLOCK";
     if(!msg&&!d->room&&p->job)msg="PRESSING / RECORD STORE NORTH";
     if(!msg&&!d->room&&p->machine<0)msg="STUDIO / LOWER SIDEWALK EAST";
     if(d->room>=PLAZA)msg=tour_prompt(g);
-    else if(p->bike&&!d->room){
+    else if(p->bike&&!d->room&&(!msg||door==WAX)){
         if(p->medals==8&&g->a->x>=476&&g->a->x<610&&g->a->y>=875)msg="A  THE STOOP / FINALS";
-        else if(g->a->y<530)msg="ROUTE 01  /  EAST TO RAIL YARD  >";
+        else if(g->a->y<=537)msg=door==WAX?"A  RECORDS   /   UP  UPTOWN   /   RIGHT  RAIL YARD":"< WEST MARKET   /   UP  UPTOWN   /   RAIL YARD >";
+        else if(g->a->x<540&&g->a->y<=697&&!door)msg="< WEST MARKET";
         else if(!msg)msg=p->medals==8?"FINALS / WEST STEPS":"NORTH THEN EAST / ROUTE 01";
     }
     if(msg&&!g->notice){int y=(!d->room&&g->a->y>777)||(d->room&&d->room!=PLAZA&&d->inside.y>=686)?115:695;
@@ -301,7 +303,7 @@ void game_draw(SDL_Renderer *r,Game *g){
     if(g->page==LINK_ROOM){link_view(g);active=NULL;return;}
     style_update(&g->p);
     if(g->page==FIGHT||g->page==RESULT){arena(g);active=NULL;return;}
-    if(g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->page==BADGE_WIN||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
+    if(g->page==CONVERSE||g->page==RECOVERY||g->page==CALL_OUT||g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->page==BADGE_WIN||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
     else if(g->page==TITLE||g->page==STORY_MENU)title(g);
     else if(g->page==PROLOGUE)prologue(g);
     else if(g->page==SHOP||g->page==MARKET||(g->page==CHANGE&&g->sub)){shop_view(g);active=NULL;return;}
@@ -311,6 +313,31 @@ void game_draw(SDL_Renderer *r,Game *g){
     case TOUR:case MEET:case CHAPTER:case FINALE:tour_ui(g);break;
     case PACK:case LIBRARY:case LEARN:case PROFILE:case JOB:panels(g);break;
     case CHANGE:case LOOK:fitting_view(g);active=NULL;return;
+    case CONVERSE:{
+        const char *name=g->talker;
+        card(26,114,968,188);
+        print_at(57,139,3,GOLD,"%s",name?name:"NEIGHBOR");
+        para(58,182,3,50,PAPER,g->speech);print_at(849,265,2,MINT,"A  CLOSE");
+        break;
+    }
+    case RECOVERY:
+        fill(0,0,1024,768,INK,g->clock<30?224-7*g->clock:14);
+        dialogue("MISS VEE / FULL HYPE",g->p.won?
+            "Take a breath. Your set is safe. Use the map to get back out there.":
+            "You're back at full Hype. Meet me by the studio console for a rematch.");
+        break;
+    case CALL_OUT:{
+        int id=g->last_road;
+        fill(0,0,1024,768,INK,97);
+        int x=g->clock<16?125+(16-g->clock)*25:125;
+        card(32,92,960,258);
+        standing(cast,artists[id],x,324,192,false);
+        print_at(232,126,3,GOLD,"%s  /  STREET BATTLE",road_names[id]);
+        para(231,179,3,40,PAPER,g->speech);
+        print_at(234,292,2,MINT,"A  BATTLE      B  KEEP MOVING");
+        if(g->clock<36)print_at(x-8,105,3,GOLD,"!");
+        break;
+    }
     case NAME:case RIVAL:editor(g);break;
     case CREDITS:case SETTINGS:setup_screen(g);break;
     case WORDS:

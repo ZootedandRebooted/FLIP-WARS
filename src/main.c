@@ -198,6 +198,8 @@ int main(int argc,char **argv){
     Game story={0};
     bool normal=!verify&&!benchmark&&!reload;
     if(normal&&!game_open(&story,&a,&city,&m,&sound,data)){SDL_SetError("Story data invalid");goto done;}
+    // Keep seeded replays deterministic. Give every live session fresh traffic.
+    if(normal)city.traffic_seed=(unsigned)SDL_GetPerformanceCounter()|1u;
     // A button held to open the port must not also choose a title item.
     bool title_wait=normal;
     const char *note=restored?"POSITION LOADED":NULL;
@@ -256,6 +258,20 @@ int main(int argc,char **argv){
             ttl=0;
         }
         int action=normal?NOTHING:decide(&ui.menu,pressed,&city,&a);
+        // The validation pad still exercises X and Y as inert field keys.
+        // Use the real Start menu path to exercise the isolated test slot.
+        if(verify&&(loops==219||loops==302)){
+            if(action!=NOTHING||(pressed&(SAVE|LOAD))==0)goto done;
+            int item=loops==219?SLOT:RESTORE;
+            Menu menu={0};
+            decide(&menu,EXIT,&city,&a);
+            for(int i=0;i<item;i++)decide(&menu,DOWN,&city,&a);
+            decide(&menu,PLAY,&city,&a);
+            if(menu.choice)decide(&menu,LEFT,&city,&a);
+            action=decide(&menu,PLAY,&city,&a);
+            if(action!=(item==SLOT?WRITE_SLOT:READ_SLOT))goto done;
+            if(item==RESTORE)puts("PASS Start menu save and load only / X and Y ignored");
+        }
         if(benchmark&&loops==2)action=TOGGLE;
         if(action==ENTER_ROOM){
             int which=doorway(&city,&a);
@@ -353,6 +369,7 @@ int main(int argc,char **argv){
         double end=SDL_GetPerformanceCounter();
         bool campaign=!verify||campaign_test(renderer,&sound,&m,data,capture);
         close_sound(&sound);
+        printf("music story_nonzero=%llu battle_nonzero=%llu\n",sound.bed[0].nonzero,sound.bed[1].nonzero);
         printf("title_frames=%d title_nonzero=%llu\n",sound.title_frames,sound.title_emitted);
         printf("frames=%u elapsed=%.3f fps=%.2f steady_fps=%.2f camera_dx=%d camera_dy=%d\n",
             loops,(end-begin)/hz,loops*hz/(end-begin),loops>75?(loops-75)*hz/(end-steady):0.,max_pan,max_vertical);
@@ -368,7 +385,7 @@ int main(int argc,char **argv){
         bool venues=!verify||location_checks(renderer,&m,data);
         bool passed=campaign&&venues&&collided&&saved&&loaded&&walked&&a.x==save_x&&a.y==save_y&&
                    max_pan>150&&max_vertical>20&&snapshots==4&&test.hat==15&&test.buttons==496&&analog.stick_mask==15&&analog.buttons==test.buttons&&
-                   audio_ok&&sound.nonzero>48000&&quit_prompt&&loops==416&&quit;
+                   audio_ok&&sound.bed[0].nonzero>0&&sound.bed[1].nonzero>0&&sound.nonzero>48000&&quit_prompt&&loops==416&&quit;
         result=verify&&!passed?4:0;
         if(verify)printf("automated=%s\n",passed?"PASS":"FAIL");
     }

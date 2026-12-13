@@ -104,16 +104,16 @@ static void avenue(Game *g,int n,int x,int y){
             int left=xx-236+j*422;
             if(!club)prop(j?8:n==5?9:n==4?11:6,left,y+492,j?101:125);
         }
-        int walk=(tick*2+337*i+66*n)%676;
-        int px=xx+(walk<338?walk:676-walk)-170;
-        SDL_Rect frame={(int[]){86,417,696,1048}[(tick/8)%4],14,(int[]){178,120,191,117}[(tick/8)%4],285};
-        if((i+n)%2)frame=(SDL_Rect){(int[]){79,395,699,1026}[(tick/8)%4],326,(int[]){196,157,190,157}[(tick/8)%4],293};
-        int wid=frame.w*89/frame.h;
-        int py=y+580;
-        blit(rr,shade,px-wid/2,py-4,wid,9);
-        SDL_RenderCopyEx(rr,locals,&frame,&(SDL_Rect){px-wid/2,py-89,wid,89},0,NULL,walk>=338?SDL_FLIP_HORIZONTAL:0);
-        fan(cast,(i*4+n)%12,xx-178,y+778-abs(tick%73-36)/7,98,0);
-        fan(party,(n+2+i*3)%12,xx+196,y+773-abs((tick+33)%68-34)/9,105,1);
+        Actor local=city_walker(n,i,tick);
+        int pose=local.walk;
+        if(g->page==CONVERSE&&g->speaker==3*i){
+            pose=0;local.dir=g->d->inside.x<local.x?LEFT:RIGHT;
+        }
+        SDL_Rect frame={(int[]){86,417,696,1048}[pose],14,(int[]){178,120,191,117}[pose],285};
+        if((i+n)%2)frame=(SDL_Rect){(int[]){79,395,699,1026}[pose],326,(int[]){196,157,190,157}[pose],293};
+        standing(locals,frame,x+local.x,y+local.y,89,local.dir==LEFT);
+        fan(cast,(i*4+n)%12,xx-178,y+778,96+abs(tick%73-36)/10,0);
+        fan(party,(n+2+i*3)%12,xx+196,y+773,103+abs((tick+33)%68-34)/12,1);
     }
     for(int i=0;i<2;i++){
         int xx=x+896+768*i;
@@ -132,8 +132,8 @@ static void avenue(Game *g,int n,int x,int y){
         plaque(bx,y+418,"DETOUR",GOLD);
     }
     prop(7,x+470,y+1326,161);plaque(x+470,y+1184,"MISS VEE",MINT);
+    fan(cast,(n+4)%12,x+1280,y+1260,123+abs(tick%36-18)/6,0);
     prop(13,x+1280,y+1330,146);
-    fan(cast,(n+4)%12,x+1280,y+1241-abs(tick%36-18)/3,119,0);
     plaque(x+1280,y+1114,"STREET SET",GOLD);
     prop(11,x+2080,y+1321,170);
     if(!roaming()&&!(g->p.flags&(FOUND<<n)))plaque(x+2080,y+1150,"DIG HERE",GOLD);
@@ -184,4 +184,79 @@ static void city_scene(Game *g){
     if(detour(n))box(801+detour(n)*185/CITY_W,105,5,26,HOT);
     if(roaming())box(800+other->x*182/CITY_W,111+(other->y-460)*64/1020,10,10,MINT);
     marker(rr,805+a->x*182/CITY_W,116+(a->y-460)*64/1020,a->dir);
+}
+
+// West Market and Uptown. The player can turn at either end of the avenue,
+// ride down the south ramp, or step up to any of the three counters.
+static int road_camera(int x){return x<512?0:x>SIDE_WIDTH-512?1024-SIDE_WIDTH:512-x;}
+static void side_scene(Game *g){
+    Actor *a=&g->d->inside;
+    bool north=g->d->room==UPTOWN;
+    int x=road_camera(a->x),y=0;
+    if(a->y>551)y=551-a->y;
+    else if(a->y<480)y=480-a->y;
+    Color trim=north?MINT:GOLD;
+    box(0,0,1024,768,north?0x1c1536:0x4a2945);
+    int type=north?1:3;
+    for(int i=0;i<10;i++){
+        int xx=x+i*192;
+        SDL_Rect src={type%2*724+i%3*182,type/2*543,187,181};
+        SDL_RenderCopy(rr,squares,&src,&(SDL_Rect){xx,y-80,193,500});
+    }
+    if(north){
+        for(int i=-1;i<3;i++)blit(rr,shade,400*i,y+85,400,49);
+        for(int i=-1;i<3;i++){
+            SDL_Rect dst={i*503+g->tick*2%503,y+27,504,103};
+            SDL_RenderCopy(rr,fleet,motors+TRAIN,&dst);
+        }
+        box(0,y+122,1024,16,INK);box(0,y+123,1024,3,trim);
+    }else for(int i=0;i<48;i++){
+        int xx=x+40*i,yy=y+93+((i%12)*(12-i%12));
+        box(xx,yy,40,3,INK);box(xx+2,yy,3,10,INK);
+        box(xx,yy+9,8,10,i%2?GOLD:PAPER);lamp(rr,xx+4,yy+14,22,112);
+    }
+    pavement(x,y+353,SIDE_WIDTH,410,type);
+    edge_stones(x,y+494,SIDE_WIDTH);edge_stones(x,y+737,SIDE_WIDTH);
+    box(0,y+514,1024,223,north?0x232336:0x483744);
+    for(int i=0;i<30;i++){
+        int u=x+i*68;
+        box(u,y+618,39,4,0xb7895b);box(u,y+628,39,3,0xb7895b);
+        box(u+25,y+690+(i*33)%29,20,2,north?0x3d3b51:0x5b434a);
+        box(u+4,y+545+(i*13)%55,36,2,north?0x35324a:0x553f44);
+    }
+    for(int j=0;j<3;j++){
+        int xx=x+372+j*588;
+        if(xx<-320||xx>1344)continue;
+        int lot=north?(int[]){8,1,10}[j]:(int[]){9,2,8}[j];
+        SDL_Rect src={lot%4*362+3,lot/4*362+2,356,355};
+        blit(rr,shade,xx-155,y+373,310,41);
+        SDL_RenderCopy(rr,facades,&src,&(SDL_Rect){xx-147,y+113,294,294});
+        plaque(xx,y+411,north?((const char *[]){"MACHINES","NIGHT TRAIN","BARBERSHOP"})[j]:
+                       ((const char *[]){"THREAD HOUSE","VINYL ROW","MACHINES"})[j],trim);
+        if(j==1){
+            standing(cast,artists[north?4:7],xx-109,y+423,103,false);
+            if(!north)prop(11,xx+116,y+431,117);
+        }
+        prop(4,xx+207,y+451,178);lamp(rr,xx+207,y+318,49,94);
+        int t=(g->tick+131*j)%388;
+        int walk=t<176?t:t<194?176:t<370?370-t:0;
+        int pos=walk*2-176;
+        SDL_Rect f=walks[(j+north)%4][3+(walk/17)%3];
+        SDL_Texture *tex=((SDL_Texture *[]){flex,producer,fade,bob})[(j+north)%4];
+        standing(tex,f,xx+pos,y+487,80,t>=194);
+        prop(north?5:8,xx-218,y+472,118);
+    }
+    for(int j=0;j<8;j++){
+        int xx=x+120+j*240;
+        prop(j%2?8:4,xx,y+861,150);
+    }
+    pavement(x+838,y+735,244,340,type);
+    for(int i=0;i<7;i++)box(x+854+i*32,y+706,16,64,0xe3c8ab);
+    plaque(x+960,y+889,"DOWN / CROSSROADS",trim);
+    plaque(x+133,y+500,north?"< WEST MARKET":"< UPTOWN",trim);
+    plaque(x+SIDE_WIDTH-125,y+500,north?"RAIL YARD >":"CROSSROADS >",trim);
+    if(g->p.riding)ride(rr,x+a->x,y+a->y,126,a->dir,g->spin);
+    else indoor_actor(rr,a,x+a->x,y+a->y,110);
+    fill(709,18,294,57,INK,232);print_at(740,36,3,trim,north?"UPTOWN":"WEST MARKET");
+    box(723,83,265,5,INK);box(724+a->x*254/SIDE_WIDTH,80,9,11,trim);
 }

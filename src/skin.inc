@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Keep one source per pose family. Only recolor a texture when it is needed
 // after a change. Never modify the original sprite sheets or the career file.
+#include "pixels.inc"
 static SDL_Texture *rider;
 static char custom_walk[1200],custom_set[1200];
 typedef struct {SDL_Surface *source; SDL_Texture *sprite; int look; bool ready;} Layer;
 static Layer streetwear,stagewear,roadwear;
 static int fitted[PARTS]={-1};
-static const Color fabric[]={0x342b46,0x318bff,0xee304e,0xfeb72e};
+static const Color fabric[]={0x342b46,0x2477e3,0xe52b43,0xf4b126};
 static const Color complexion[]={0,0x854328,0xc77a45,0xfac597};
 static const Color normal_skin[]={0xb56836,0xb46125,0xffc390,0xfbc88e,0xa45a24};
 static const Color uniform[]={0xa145b1,0xf02b20,0x788849,0x245be1,0x433b46};
+static const Color denim[]={0x43374f,0x394879,0x574336,0x353448,0x5a99d1};
+static const Color soles[]={0xb359bf,0xe92a36,0x59693a,0x255fda,0x2348cf};
 static void clear_layer(Layer *l){
     SDL_FreeSurface(l->source);SDL_DestroyTexture(l->sprite);*l=(Layer){0};
 }
@@ -91,10 +94,13 @@ static void walk_color(Uint8 *p,int x,int y,int row,int pose,int model,const int
     int ax=abs(x),lum=lightness(p);
     bool side=row==1,front=row==2;
     int head=side?head_shift(model,pose):0;
+    if(v[CAP]&&tuck(model,x-head,y,side)){p[3]=0;return;}
     int jaw=(int[]){55,55,55,54,56}[model];
     bool copper=model==2&&(y<(front?26:side?24:31)||(y<36&&p[1]*100<p[0]*56));
     bool face=y<jaw+5&&!copper&&y>18&&abs(x-head)<(side?28:22);
     bool hand=y>65&&y<112&&(side||ax>10);
+    // The exposed midriff in the cropped varsity jacket follows skin tone.
+    if(model==0&&front&&y>=82&&y<91&&ax<10)hand=true;
     if(flesh(p)&&(face||hand)){
         // Preserve jewelry and the private character's gold frames.
         if(!(p[0]>184&&p[1]>p[0]*64/100&&p[2]<p[1]*42/100))
@@ -102,7 +108,7 @@ static void walk_color(Uint8 *p,int x,int y,int row,int pose,int model,const int
         return;
     }
     if(y<jaw-2||lum<19)return;
-    if(hand&&model==4&&p[0]>143&&p[1]>101)return;
+    if(hand&&model==4&&p[0]>143&&p[1]>101&&p[2]<90)return;
     // Match the outline of the original backpack, leaving the jacket visible.
     if(row!=2&&model!=4&&y>=59&&y<=98&&(side?x< -13+head:ax<15)&&
        abs(p[0]-p[1])<30&&abs(p[1]-p[2])<38&&lum<123){
@@ -112,12 +118,14 @@ static void walk_color(Uint8 *p,int x,int y,int row,int pose,int model,const int
     if(y<57&&ax<11)return;
     if(model==4&&y<91&&(side?x< -11:!front&&ax<21))return;
     bool white=lum>145;
-    int waist=(int[]){86,97,98,93,95}[model];
+    int waist=(int[]){87,99,100,96,95}[model];
     int ankle=(int[]){130,131,132,126,130}[model];
     if(side&&pose)ankle=114+(ax<10?11:0);
     if(!side&&pose&&y>110&&white&&ax>5)ankle=114;
+    bool trim=model==1&&p[0]>65&&p[0]>p[1]*2&&p[0]>p[2]*2;
+    if(trim&&y>108)ankle=y;
     if(y>=ankle){
-        if(v[SHOES]&&lum<=222)color_cloth(p,fabric[v[SHOES]],model==4?47:118);
+        if(v[SHOES]&&lum<200)color_cloth(p,fabric[v[SHOES]],model==4?57:trim?98:103);
         return;
     }
     // The opening of each jacket tracks the tee, including the moving arm.
@@ -137,12 +145,12 @@ static void walk_color(Uint8 *p,int x,int y,int row,int pose,int model,const int
         }
         if(y<waist||white)return;
     }
-    if(v[PANTS])color_cloth(p,fabric[v[PANTS]],(int[]){70,65,56,62,159}[model]);
+    if(v[PANTS]||model==2)color_cloth(p,v[PANTS]?fabric[v[PANTS]]:denim[model],(int[]){70,65,56,62,159}[model]);
 }
 static SDL_Texture *walk_texture(const Career *p){
     int n=model_id(p);const int *v=p->outfit;
     SDL_Texture *base=((SDL_Texture *[]){flex,producer,fade,bob,private_walk})[n];
-    if(!(v[TONE]||v[JACKET]||v[PANTS]||v[SHOES]||v[TEE]||v[PACK_COLOR]||(n==4&&v[CHAIN])))return base;
+    make_palette();
     Layer *l=&streetwear;if(l->ready)return l->sprite;
     SDL_Surface *src=base_pixels(l,walk_file(n),n);if(!src)return base;
     SDL_Surface *s=SDL_ConvertSurface(src,src->format,0);if(!s)return base;
@@ -153,6 +161,7 @@ static SDL_Texture *walk_texture(const Career *p){
             for(int x=0;x<frame.w;x++,q+=4)if(q[3]>99)
                 walk_color(q,(x-frame.w/2)*144/frame.h,y*144/frame.h,i/3,i%3,n,v);
         }
+        pixel_cell(s,frame,144);
     }
     SDL_Texture *t=finish_look(l,s);return t?t:base;
 }
@@ -164,7 +173,7 @@ static SDL_Texture *set_texture(const Career *p){
     int n=model_id(p);const int *v=p->outfit;
     SDL_Texture *base=n==4?private_perf:performer;
     bool swap=n==2||n==3;
-    if(!swap&&!(v[TONE]||v[JACKET]||v[TEE]||v[PACK_COLOR]))return base;
+    make_palette();
     SDL_Surface *src=base_pixels(l,n==4?custom_set:"content/perform.png",n==4);
     if(!src)return base;
     SDL_Surface *s=SDL_ConvertSurface(src,src->format,0);if(!s)return base;
@@ -174,6 +183,7 @@ static SDL_Texture *set_texture(const Career *p){
         Uint8 *q=(Uint8*)s->pixels+(j+((n!=0&&n!=4)?627:0))*s->pitch+4*i;
         if(q[3]<96)continue;
         bool head=y<101||(x>118&&y<116&&x<164);
+        if(v[CAP]&&!swap&&tuck(n,(x-(n==0?127:n==1?122:114))*144/(n==0?298:262),(y-10)*144/(n==0?298:262),true)){q[3]=0;continue;}
         if(swap&&head){q[3]=0;continue;}
         if(head||(n==4&&x<89+(200-y)/4&&y<217)){
             if(n!=4&&y>55&&x>116&&flesh(q))skin_paint(q,n,v[TONE],false);
@@ -190,12 +200,29 @@ static SDL_Texture *set_texture(const Career *p){
         if(n==4&&flesh(q)){skin_paint(q,n,v[TONE],false);continue;}
         bool trim=n==4?y>210:y>199&&x<106&&lightness(q)>161;
         if(trim&&v[TEE])color_cloth(q,fabric[v[TEE]],n==4?44:208);
-        else if((v[JACKET]||swap)&&!trim&&lightness(q)<213)
-            color_cloth(q,v[JACKET]?fabric[v[JACKET]]:uniform[n],n==4?47:98);
+        else if((v[JACKET]||swap)&&!trim&&lightness(q)<213){
+            Color cloth=v[JACKET]?fabric[v[JACKET]]:uniform[n];
+            // Follow the shoulder as the hand hits the pads. Keep contours,
+            // seams and fabric folds below the contrast panel.
+            int arm=x-(hit?126:124),line=y-(hit?149:148)-abs(arm)*2/3;
+            bool sleeve=abs(arm)<24&&y>=122&&y<=184&&q[0]>q[1]+36;
+            if(sleeve&&n==3){
+                if(line<0)cloth=0x198e9e;
+                if((line>=0&&line<5)||(line>=8&&line<11))cloth=0xe6ebff;
+            }
+            if(sleeve&&n==2&&abs(arm)<13&&y>=148&&y<=169){
+                if(y==148||y==169||abs(arm)>10||y==155)cloth=0x242431;
+                else if(y==152&&abs(arm)<3)cloth=GOLD;
+                else cloth=(cloth&0xfefefe)>>1;
+            }
+            color_cloth(q,cloth,n==4?47:98);
+        }
     }
+    for(int i=0;i<2;i++)pixel_cell(s,(SDL_Rect){i*627,(n!=0&&n!=4)*627,627,627},192);
     SDL_Texture *t=finish_look(l,s);return t?t:base;
 }
 static SDL_Texture *bike_texture(const Career *p){
+    make_palette();
     Layer *l=&roadwear;if(l->ready)return l->sprite;
     int n=model_id(p);const int *v=p->outfit;
     SDL_Surface *base=base_pixels(l,"content/rider.png",0);if(!base)return rider;
@@ -215,17 +242,20 @@ static SDL_Texture *bike_texture(const Career *p){
         bool bag=side?x< -24&&y<92:!wheelie&&ax<18&&y<94;
         bool top=side?(wheelie?(x>=-31&&x<24&&y<=(x< -6?85:x<9?77:67)):
                                 (x>=-28&&x<22&&y<91)):y<91;
-        if(helmet){if(v[CAP]&&red)color_cloth(q,fabric[v[CAP]],102);}
+        if(helmet){
+            if(red)color_cloth(q,v[CAP]?fabric[v[CAP]]:v[JACKET]?fabric[v[JACKET]]:uniform[n],102);
+        }
         else if(flesh(q)&&!red&&(side?x>17:ax>29)&&y<90)skin_paint(q,n,v[TONE],true);
-        else if(shoe&&red)color_cloth(q,v[SHOES]?fabric[v[SHOES]]:uniform[n],96);
+        else if(shoe&&red)color_cloth(q,v[SHOES]?fabric[v[SHOES]]:soles[n],96);
         else if(v[HOOD]&&red&&top&&y<60)color_cloth(q,fabric[v[HOOD]],98);
         else if(bag&&!red){if(v[PACK_COLOR])color_cloth(q,fabric[v[PACK_COLOR]],55);}
         else if(top&&red)color_cloth(q,v[JACKET]?fabric[v[JACKET]]:uniform[n],101);
         else if(top&&v[TEE]&&lightness(q)>175&&ax<15)color_cloth(q,fabric[v[TEE]],204);
         else if(blue&&y>=74&&y<138&&(side?x<23:ax<45)){
-            if(v[PANTS]||n!=1)color_cloth(q,v[PANTS]?fabric[v[PANTS]]:n==4?0x5a99d1:0x343241,72);
+            if(v[PANTS]||n!=1)color_cloth(q,v[PANTS]?fabric[v[PANTS]]:denim[n],72);
         }
     }
+    for(int i=0;i<4;i++)pixel_cell(s,(SDL_Rect){i%2*627,i/2*627,627,627},192);
     SDL_Texture *t=finish_look(l,s);return t?t:rider;
 }
 static void ride(SDL_Renderer *r,int x,int y,int h,int dir,bool lift){

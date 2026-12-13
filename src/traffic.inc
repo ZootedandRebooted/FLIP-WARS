@@ -61,19 +61,46 @@ static void first_clump(District *d){
     create(d,FRONT,164,4);create(d,CAB,72,4);
     create(d,REAR,137,-4);create(d,BACK,58,-4);
 }
+static unsigned traffic_roll(District *d,int range){
+    unsigned x=d->traffic_seed;
+    x^=x<<13;x^=x>>17;x^=x<<5;
+    d->traffic_seed=x;
+    return x%(unsigned)range;
+}
 static void arrivals(District *d,int phase){
-    unsigned cycle=d->tick/CYCLE;
-    if(phase==65)create(d,(cycle%4==2)?MEDIC:TAXI,1490,-4);
-    if(phase==96)create(d,cycle%2?TRUCK:SEDAN,-150,4);
-    if(phase==186)create(d,cycle%3?SUV:BUS,1490,-4);
-    if(phase==284)create(d,cycle%4==2?MEDIC:cycle%2?BUS:TAXI,-160,4);
-    if(phase==703)create(d,SEDAN,1490,-3);
-    if(phase==800)create(d,SUV,-140,3);
-    if(phase==826)create(d,BIKE,1490,-5);
-    if(phase==862)create(d,QUAD,1490,-5);
-    if(phase==898)create(d,MOTO,1490,-5);
-    if(phase==457)create(d,cycle%2?FRONT:CAB,22,4);
-    if(phase==4||phase==340||phase==612)create(d,phase==340?REAR:BACK,660,-4);
+    // Independent clocks for the two through lanes and the two turns. A
+    // change of demand never removes a car or forces one into occupied space.
+    if(d->tick>=d->next_density){
+        d->density=d->changes?(d->density+1+traffic_roll(d,2))%3:traffic_roll(d,3);
+        d->changes++;d->next_density=d->tick+540+traffic_roll(d,1081);
+    }
+    for(int i=0;i<4;i++){
+        if(d->tick<d->next_arrival[i])continue;
+        int delay=(int[]){284,146,68}[d->density];
+        int west=0,turning=0;
+        for(int z=0;z<CARS;z++){
+            Car *v=&d->fleet[z];if(!v->on)continue;
+            west+=inbound(v->kind)||(v->kind<FRONT&&v->speed<0);
+            turning+=inbound(v->kind)&&v->distance<STRAIGHT*16;
+        }
+        if((i==1&&west>=5)||(i==2&&(turning>=2||west>=5))){
+            d->next_arrival[i]=d->tick+40;continue;
+        }
+        if(i<2){
+            int type=traffic_roll(d,12);
+            int kind=type<9?type:type==9?TAXI:type==10?SEDAN:SUV;
+            int speed=(kind>=BIKE?4:3)+traffic_roll(d,2);
+            create(d,kind,i?ART_W+144:-144,i?-speed:speed);
+        }else if(i==2){
+            create(d,traffic_roll(d,2)?FRONT:CAB,22,4);
+            delay+=85;
+        }else{
+            create(d,traffic_roll(d,2)?REAR:BACK,660,-4);
+            delay+=95;
+        }
+        // Thin out new queues during pedestrian phases.
+        d->next_arrival[i]=d->tick+delay+traffic_roll(d,delay)+(phase>=442&&i<2?96:0);
+    }
 }
 static int nose(const Car *c){return c->x+(c->speed>0?1:-1)*((car_width(c)+1)/2);}
 static int limit(const District *d,const Car *c,int phase){
@@ -125,6 +152,7 @@ static void traffic(District *d,const Actor *a,int phase){
         int s=c->distance/16;
         int target=abs(c->speed)*16;
         if(c->kind>=FRONT&&s<STRAIGHT)target=s<CORNER?7+s/11:27+(s-CORNER)*37/170;
+        if(outbound(c->kind)&&s<=STRAIGHT+24&&target>48)target=48;
         int v=clamp(target,c->velocity-3,c->velocity+2);
         int room=limit(d,c,phase);
         // Predict the stopping distance. A new obstacle may require an
@@ -138,7 +166,7 @@ static void traffic(District *d,const Actor *a,int phase){
         if(v&&hazard(d,a,c,v))v=0;
         c->velocity=v;
         if(v)locate(c,c->distance+(c->speed>0?v:-v));
-        if(c->x>1550||c->x< -200||(outbound(c->kind)&&c->distance<22*16)){
+        if(c->x>ART_W+155||c->x< -200||(outbound(c->kind)&&c->distance<22*16)){
             c->on=false;d->departed++;
         }
     }

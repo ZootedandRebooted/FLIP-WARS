@@ -16,95 +16,158 @@ static void patch(Fit f,int x,int y,int w,int h,int k,Color c){
     if(k>=4)stitch(f,x+2,y+2,w-4,h-4,c);
 }
 static Color darken(Color c){return (c&0xfefefe)>>1;}
-static void headgear(Fit f,int row,int n,const int *v){
-    bool side=row==1,front=row==2;
-    int cap=v[CAP],cans=v[CANS],beard=v[BEARD];
-    int ear=(int[]){42,43,43,43,42}[n];
-    int width=(int[]){21,23,20,23,24}[n];
-    if(cap){
-        Color c=fabric[cap],d=darken(c);
-        int w=width+3;
-        for(int j=0;j<8;j++){
-            int r=w-((int[]){15,9,6,4,2,2,0,0})[j];
-            stitch(f,-r,j*3,2*r,4,INK);
-            if(j){
-                stitch(f,-r+2,j*3,2*r-4,3,d);
-                stitch(f,-r+7,j*3,2*r-11,3,c);
+// Hand-placed pixel runs. Each layer uses the same ink, shadow and highlight
+// ramp as the clothing. Art stays anchored to the ears and jaw as feet move.
+static Color glint(Color c){return ((c&0xfefefe)>>1)+0x7e7e7e;}
+static void cap_art(Fit f,int row,int n,int cap){
+    Color c=fabric[cap],s=darken(c),d=darken(s),h=glint(c);
+    int w=(int[]){24,26,24,26,26}[n];
+    bool side=row==1;
+    // Rounded panels, seam, button and a stitched brim.
+    int seam=side?8:0;
+    for(int i=0;i<12;i++){
+        int a=w-((int[]){17,12,9,6,4,3,2,1,1,0,0,0})[i];
+        int x=-a;
+        stitch(f,x,2*i,2*a,3,INK);
+        if(!i)continue;
+        stitch(f,x+2,2*i,2*a-4,2,s);
+        stitch(f,x+5,2*i,2*a-9,2,c);
+        if(i<7)stitch(f,x+6,2*i,9-i,1,h);
+        stitch(f,seam*i/12,2*i,1,2,s);
+        if(i>2)stitch(f,x+9+i/3,2*i,1,2,s);
+    }
+    patch(f,-3,-1,6,4,1,INK);stitch(f,-2,0,4,2,h);
+    stitch(f,-w+2,21,2*w-4,2,s);
+    if(!row){
+        patch(f,-10,15,20,10,3,INK);patch(f,-8,20,16,4,1,c);
+        for(int j=-5;j<=5;j+=3)stitch(f,j,21,1,1,PAPER);
+        stitch(f,5,19,2,5,GOLD);
+        return;
+    }
+    int b=side?6:-23;
+    int brim=side?34:46;
+    patch(f,b,21,brim,6,2,INK);stitch(f,b+1,22,brim-3,2,c);
+    stitch(f,b+4,24,brim-8,1,h);stitch(f,b+7,25,brim-14,1,d);
+    if(side){
+        stitch(f,b+21,26,12,2,INK);stitch(f,b+29,27,7,2,INK);
+        stitch(f,-12,11,3,2,d);stitch(f,-12,13,2,1,h);
+    }else for(int j=-1;j<=1;j+=2){
+        stitch(f,17*j-1,10,3,2,d);stitch(f,17*j-1,12,2,1,h);
+    }
+    // Embroidered F.
+    int logo=side?12:-4;
+    stitch(f,logo+1,8,3,11,s);stitch(f,logo,7,3,11,PAPER);
+    stitch(f,logo+3,7,side?4:6,3,PAPER);stitch(f,logo+3,12,side?2:4,2,PAPER);
+}
+static void phones(Fit f,int n,bool side,int cap,int cans,int ear,int width){
+    Color c=fabric[cans],s=darken(c),hi=glint(c);
+    int edge=width+(cap?4:2);
+    int top=cap?-4:0;
+    if(side){
+        for(int i=0;i<9;i++){
+            int x=-9+(i*i)/10,y=top+4*i;
+            stitch(f,x,y,7,6,INK);stitch(f,x+2,y,3,4,s);stitch(f,x+3,y,2,4,c);
+        }
+    }else if(n!=0||cap){
+        stitch(f,-edge+12,top,2*edge-24,5,INK);
+        stitch(f,-edge+12,top+1,2*edge-24,2,c);
+        for(int j=-1;j<=1;j+=2){
+            for(int i=0;i<8;i++){
+                int x=j*(edge-12+((int[]){0,4,7,9,11,12,12,12})[i]);
+                int y=top+((int[]){0,1,3,6,9,13,18,23})[i];
+                stitch(f,x-3,y,7,7,INK);stitch(f,x-1,y+1,3,5,c);
+                stitch(f,x,y+1,1,3,hi);
             }
         }
-        stitch(f,-3,-1,7,3,INK);stitch(f,-w+9,9,6,2,PAPER);
-        stitch(f,-4,3,2,16,d);stitch(f,-w+4,18,2*w-8,2,d);
-        if(row!=0){
-            int b=side?9:-24;
-            patch(f,b,20,side?30:48,7,2,INK);
-            stitch(f,b+2,21,side?26:44,3,c);
-            int z=side?11:4;
-            for(int j=-1;j<=1;j++)stitch(f,z+j*4,7+abs(j)*2,2,10-abs(j)*4,PAPER);
-            stitch(f,b+5,21,side?17:32,1,PAPER);
-        }else{
-            patch(f,-9,16,18,9,3,INK);stitch(f,-7,22,14,2,PAPER);
-        }
     }
-    if(cans){
-        Color c=fabric[cans];
-        int edge=side?2:width+1;
+    for(int i=0;i<(side?1:2);i++){
+        int x=side?-1:i?width+1:-width-1;
+        int hanger=side?x:i?edge:-edge;
+        stitch(f,hanger-3,ear-15,6,9,INK);
+        stitch(f,hanger-1,ear-14,2,7,0xb0b7d5);
+        int w=side?9:6;
+        for(int j=-10;j<=10;j++){
+            int r=w-(abs(j)>9?5:abs(j)>8?3:abs(j)>6?2:abs(j)>4?1:0);
+            stitch(f,x-r,ear+j,2*r+1,1,INK);
+            if(abs(j)<9)stitch(f,x-r+2,ear+j,2*r-3,1,j<2?0x494055:0x30253b);
+            if(abs(j)<8)stitch(f,x-r+3,ear+j,2*r-5,1,j<-5?hi:j>3?s:c);
+        }
         if(side){
-            for(int j=0;j<5;j++){
-                int x=-9+j;stitch(f,x,2+j*6,8,9,INK);stitch(f,x+2,3+j*6,4,7,c);
-            }
-        }else if(n!=0||cap){
-            int top=cap?-3:0;
-            patch(f,-edge+1,top,2*edge-2,6,3,INK);
-            stitch(f,-edge+6,top+1,2*edge-12,2,c);
-            for(int j=-1;j<=1;j+=2){
-                stitch(f,j*(edge-1)-3,top+3,8,9,INK);
-                stitch(f,j*(edge-1)-1,top+4,4,8,c);
-            }
-        }
-        for(int i=0;i<(side?1:2);i++){
-            int x=side?-3:i?edge:-edge;
-            if(!side){
-                int y=n==0&&!cap?17:5;
-                stitch(f,x-3,y,7,35-y,INK);stitch(f,x-1,y,3,34-y,c);
-            }
-            patch(f,x-8,ear-13,16,22,4,INK);
-            patch(f,x-6,ear-11,12,17,3,darken(c));
-            patch(f,x-5,ear-10,10,13,3,c);
-            stitch(f,x-3,ear-7,6,6,INK);stitch(f,x-2,ear-7,3,3,PAPER);
-        }
-    }
-    if(beard&&row){
-        Color c=beard==1?0x604033:beard==2?0x30202b:0x211725;
-        int chin=(int[]){55,54,54,53,55}[n];
-        if(front){
-            if(beard==3){
-                for(int j=-1;j<=1;j+=2)for(int i=0;i<4;i++)
-                    stitch(f,(14-i*3)*j-3,chin-12+i*3,6,8,c);
-            }
-            if(beard!=1){stitch(f,-7,chin-7,5,2,c);stitch(f,2,chin-7,5,2,c);}
-            int w=beard*2+3;
-            patch(f,-w,chin-3,w*2,3+beard*2,2,c);
-            stitch(f,-3,chin-3,6,2,0x8f6050);
+            patch(f,x-5,ear-5,11,11,3,INK);
+            for(int j=-1;j<2;j++)stitch(f,x-1+j*2,ear-3+abs(j)*2,1,7-abs(j)*4,PAPER);
         }else{
-            int end=n==0||n==4?19:16;
-            if(beard==3)for(int i=0;i<4;i++)stitch(f,end-14+i*3,chin-12+i*3,6,8,c);
-            patch(f,end-6,chin-5,6+beard*2,3+beard*2,2,c);
+            stitch(f,x-1,ear-5,2,8,INK);stitch(f,x-1,ear-5,1,4,hi);
         }
     }
 }
+static void facial_hair(Fit f,int row,int n,int beard){
+    if(!beard||!row)return;
+    Color hair=((Color[]){0x25151d,0x261822,0x773616,0x191728,0x211821})[n];
+    Color shade=((Color[]){0x462934,0x492832,0xad5628,0x322739,0x453038})[n];
+    int chin=(int[]){55,55,54,53,55}[n];
+    if(row==2){
+        // Leave a narrow skin highlight under the lip and taper at the ears.
+        for(int j=-1;j<=1;j+=2){
+            for(int i=0;i<8;i++){
+                int x=j*(15-2*i),y=chin-((int[]){12,8,6,4,3,2,2,2})[i];
+                if(beard==1){
+                    stitch(f,x,y,1,2,shade);stitch(f,x-j,y+2,1,1,hair);
+                }else if(beard==3||i>=5){
+                    const int h[]={6,6,7,7,7,7,8,8};
+                    stitch(f,x-2,y,4,h[i],i>3?INK:hair);
+                    stitch(f,x-1,y,3,h[i]-2,hair);stitch(f,x-1,y+i%2,1,2,shade);
+                }
+            }
+            if(beard!=1){
+                stitch(f,j<0?-6:1,chin-9,5,2,hair);
+                stitch(f,j<0?-7:5,chin-8,3,2,hair);
+                if(beard==2)stitch(f,j*6-1,chin-6,2,4,hair);
+            }
+        }
+        if(beard>1)stitch(f,-2,chin-4,4,3,hair);
+    }else{
+        int end=(int[]){20,17,20,18,20}[n];
+        for(int i=0;i<8;i++){
+            int x=end-15+2*i,y=chin-((int[]){12,8,6,5,4,3,2,3})[i];
+            if(beard==1)stitch(f,x,y+i%2,1,2,hair);
+            else if(beard==3||i>=5){
+                stitch(f,x-1,y,4,i?7:6,INK);stitch(f,x-1,y,3,5,hair);
+                stitch(f,x,y+1,1,2,shade);
+            }
+        }
+        if(beard>1){stitch(f,end-3,chin-9,6,2,hair);stitch(f,end-4,chin-8,2,3,hair);}
+    }
+}
+static void headgear(Fit f,int row,int n,const int *v){
+    int ear=(int[]){40,40,39,39,41}[n];
+    int width=(int[]){18,18,18,19,21}[n];
+    if(v[CAP])cap_art(f,row,n,v[CAP]);
+    facial_hair(f,row,n,v[BEARD]);
+    if(v[CANS])phones(f,n,row==1,v[CAP],v[CANS],ear,width);
+}
 static void chain(Fit f,int value,bool side){
     if(!value)return;
-    Color c=((Color[]){0,0xd0dfef,GOLD,0x89ffff})[value];
-    for(int i=0;i<5;i++)for(int j=0;j<(side?1:2);j++){
-        int x=side?i*3:(j?-1:1)*(10-i*2);
-        stitch(f,x-2,i*3,5,5,INK);stitch(f,x-1,i*3,3,3,i==2?PAPER:c);
+    Color c=((Color[]){0,0xcad5ee,GOLD,0x89ffff})[value];
+    Color d=darken(c);
+    for(int j=0;j<(side?1:2);j++)for(int i=0;i<8;i++){
+        int x=side?2*i:(j?-1:1)*(12-((int[]){0,1,2,3,5,7,9,12})[i]);
+        int y=side?i*2:((int[]){0,3,6,9,11,13,14,15})[i];
+        stitch(f,x-2,y,4,4,INK);stitch(f,x-1,y,2,3,d);
+        stitch(f,x-1,y,2,2,c);stitch(f,x-1,y,1,1,i%2?PAPER:c);
     }
-    f=shift_fit(f,side?12:0,16);
-    int w=value==1?3:4;
-    patch(f,-w-1,-3,2*w+2,2*w+3,2,INK);
-    patch(f,-w,-2,2*w,2*w+1,2,c);
-    if(value==3){stitch(f,-2,-1,4,8,PAPER);stitch(f,-4,2,8,2,PAPER);}
-    else stitch(f,-1,0,3,3,value==2?0xb25f17:PAPER);
+    f=shift_fit(f,side?14:0,19);
+    if(value==3){
+        for(int i=-5;i<=5;i++){
+            int w=6-abs(i);
+            stitch(f,-w,i,2*w,1,INK);
+            if(w>1)stitch(f,1-w,i,2*w-2,1,i>0?d:c);
+        }
+        stitch(f,-1,-3,2,5,PAPER);stitch(f,-3,-1,6,2,PAPER);
+    }else{
+        patch(f,-5,-3,10,10,3,INK);patch(f,-4,-2,8,8,2,d);
+        patch(f,-4,-2,7,7,2,c);patch(f,-2,0,4,3,1,INK);
+        stitch(f,-2,-2,3,1,PAPER);stitch(f,1,3,1,1,PAPER);
+    }
 }
 static void pack_art(Fit f,int value,int w,int h){
     Color c=fabric[value],d=darken(c);
@@ -145,7 +208,7 @@ static void stage_player(int x,int y,int size,bool hit){
     const Career *p=&active->p;int n=model_id(p);const int *v=p->outfit;
     SDL_Rect src={hit*627,(n!=0&&n!=4)*627,627,627};
     SDL_RenderCopy(rr,set_texture(p),&src,&(SDL_Rect){x,y,size,size});
-    int cx=x+(n==4?113:112)*size/240;
+    int cx=x+((int[]){128,123,112,112,114})[n]*size/240;
     Fit head={cx,y+9*size/240,size*255/240,false};
     if(n==2||n==3){
         SDL_Rect face=walks[n][3];face.h=face.h*56/144;
@@ -168,5 +231,11 @@ static void stage_player(int x,int y,int size,bool hit){
             stitch(head,4+i*2,53+i,4,3,INK);stitch(head,4+i*2,53+i,2,2,i%3?metal:PAPER);
         }
     }
-    headgear(head,1,n,v);
+    // The two original performance profiles face away from the camera.
+    // Their ears sit forward of the crown center in the three-quarter view.
+    if(n<=1){
+        if(v[CAP])cap_art(head,1,n,v[CAP]);
+        if(v[BEARD])facial_hair(shift_fit(head,1,0),1,n,v[BEARD]);
+        if(v[CANS])phones(shift_fit(head,5,0),n,true,v[CAP],v[CANS],40,18);
+    }else headgear(head,1,n,v);
 }

@@ -15,7 +15,11 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
         if mode=='--verify':
             assert 'PASS separate Story Mode and Multiplayer' in r.stdout
             assert 'PASS Story Mode defaults to Start New Game' in r.stdout
-            assert 'PASS Last Train on title, silent at home' in r.stdout
+            assert 'PASS Last Train on title and automatic Corner Store at home' in r.stdout
+            assert 'PASS automatic Top Bill' in r.stdout
+            assert 'PASS Start menu save and load only' in r.stdout
+            assert 'PASS apartment approach' in r.stdout
+            assert re.search(r'music story_nonzero=[1-9]\d* battle_nonzero=[1-9]\d*',r.stdout)
             assert re.search(r'title_frames=1920000 title_nonzero=[1-9]\d*',r.stdout)
             assert 'PASS wardrobe / 4 playable looks' in r.stdout
             assert 'PASS eight leader badges' in r.stdout

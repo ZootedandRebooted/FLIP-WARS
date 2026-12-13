@@ -9,7 +9,7 @@ static int clamp(int x,int low,int high){return x<low?low:x>high?high:x;}
 static int proximity(int x,int y,int range){return clamp(100-(abs(x)+abs(y))*100/range,0,100);}
 #include "traffic.inc"
 bool open_district(District *d,const char *file){
-    *d=(District){.rail=690};
+    *d=(District){.rail=690,.traffic_seed=0x42bd8u};
     FILE *f=fopen(file,"r");if(!f)return false;
     char line[180];
     while(fgets(line,sizeof line,f)){
@@ -20,7 +20,11 @@ bool open_district(District *d,const char *file){
            p->look<0||p->look>=16||p->period<0||p->period==1||p->start<0||p->end>24||
            p->start>=p->end||p->offset<0||p->x0<0||p->y0<0||p->x1<0||p->y1<0||
            p->x0>=ART_W||p->x1>=ART_W||p->y0>=ART_H||p->y1>=ART_H){fclose(f);return false;}
-        p->x=p->x0;p->y=p->y0;
+        p->x=p->x0;p->y=p->y0;p->route=p->offset;
+        if(p->period){
+            int t=p->route%p->period,f=2*t>p->period?(p->period-t)*2:t*2;
+            p->x+=(p->x1-p->x0)*f/p->period;p->y+=(p->y1-p->y0)*f/p->period;
+        }
     }
     fclose(f);
     first_clump(d);
@@ -31,18 +35,29 @@ static void advance_people(District *d,const Actor *a,int hour){
         Local *p=&d->people[i];p->visible=hour>=p->start&&hour<p->end;
         if(!p->visible)continue;
         unsigned t=d->tick+p->offset;
-        if(p->period){
-            int n=t%p->period;
-            int fraction=n*2>p->period?(p->period-n)*2:n*2;
-            int x=p->x0+(p->x1-p->x0)*fraction/p->period;
-            int y=p->y0+(p->y1-p->y0)*fraction/p->period;
-            p->facing=(n*2>p->period)^(p->x1<p->x0);
-            if(!d->room&&abs(x-a->x)<29&&abs(y-a->y)<16){
-                p->pose=1;continue;
-            }
-            p->x+=clamp(x-p->x,-3,3);p->y+=clamp(y-p->y,-2,2);
-            p->pose=(t/9)%4;
-        }else p->pose=(t/20)%4;
+        if(p->pause){p->pause--;p->pose=1;continue;}
+        if(!p->period){
+            // The court and the stoop have stationary poses. Let them
+            // glance toward a passerby and keep both feet planted.
+            p->pose=(int)(t%180)>158?1:0;
+            if(!d->room&&abs(a->x-p->x)<82&&abs(a->y-p->y)<60)p->facing=a->x<p->x;
+            continue;
+        }
+        int n=(p->route+1)%p->period;
+        int f=n*2>p->period?(p->period-n)*2:n*2;
+        int x=p->x0+(p->x1-p->x0)*f/p->period;
+        int y=p->y0+(p->y1-p->y0)*f/p->period;
+        // Pause the actual route clock instead of sprinting to catch up.
+        if(!d->room&&abs(x-a->x)<29&&abs(y-a->y)<16&&
+           abs(x-a->x)+abs(y-a->y)<abs(p->x-a->x)+abs(p->y-a->y)){
+            p->pose=1;continue;
+        }
+        p->route++;
+        if(x!=p->x)p->facing=x<p->x;
+        p->stride+=abs(x-p->x)+abs(y-p->y);
+        p->x=x;p->y=y;
+        p->pose=p->stride/11%4;
+        if(!n||n==p->period/2)p->pause=28+(t+37*i)%93;
     }
 }
 int train_age(const District *d){return (int)((d->tick+186)%980);}
@@ -108,21 +123,41 @@ void district_walk(District *d,Actor *a,const Map *m,unsigned held){
         return;
     }
     Actor before=*a;
-    move_player(a,m,held);
+    // Guide a horizontal walk along the curb around the basketball. Keep
+    // every step and every saved position on the original walkable map.
+    if(a->y>=875&&a->y<902&&(((held&LEFT)&&a->x>=490&&a->x<507)||
+       ((held&RIGHT)&&a->x<=437&&a->x>420))&&!clear_at(m,a->x+((held&LEFT)?-6:6),a->y)){
+        move_player(a,m,DOWN);a->dir=(held&LEFT)?LEFT:RIGHT;
+    }else move_player(a,m,held);
     if(blocked(d,a->x,a->y,before.x,before.y)){
         before.dir=a->dir;before.walk=0;before.collisions++;*a=before;
     }
 }
-const char *talk(const District *d,const Actor *a){
-    if(d->room)return NULL;
-    static const char *lines[]={"CATCH THE TRAIN ON THE FOUR","I HEAR THAT BASS THROUGH THE WALL",
-      "THE CORNER GETS LOUD AT DUSK","MEET ME AT THE CROSSWALK","THAT STUDIO STAYS OPEN LATE",
-      "YOU GOT A BEAT FOR THE CYPHER","MY VERSE STARTS AFTER THE BREAK","RUN IT BACK ONE MORE TIME"};
-    for(int i=0;i<d->count+(d->count<LOCALS);i++){
-        const Local *p=&d->people[i];
-        if(p->visible&&abs(p->x-a->x)<51&&abs(p->y-a->y)<45)return lines[i%8];
+int talk_distance(const Actor *a,int x,int y){
+    int dx=x-a->x,dy=y-a->y;
+    if(abs(dx)>53||abs(dy)>48)return -1;
+    int dot=a->dir==LEFT?-dx:a->dir==RIGHT?dx:a->dir==UP?-dy:dy;
+    int cross=(a->dir==LEFT||a->dir==RIGHT)?abs(dy):abs(dx);
+    if(dot<=0||cross>dot+8)return -1;
+    return dx*dx+dy*dy;
+}
+int nearby_local(const District *d,const Actor *a){
+    if(d->room)return -1;
+    int nearest=-1,best=100000;
+    // Only people on this sidewalk can talk. Don't stop a crossing walker.
+    for(int i=0;i<d->count;i++){
+        const Local *p=d->people+i;
+        if(!p->visible)continue;
+        int score=talk_distance(a,p->x,p->y);
+        if(score>=0&&score<best){nearest=i;best=score;}
     }
-    return NULL;
+    return nearest;
+}
+const char *talk(const District *d,const Actor *a){
+    int i=nearby_local(d,a);
+    if(i<0)return NULL;
+    static const char *names[]={"MAL","KEKE","NASHA","DREW","ELI","MO","JO","SOL","KAI","LIZ","LEE","JAY","KIM","SAM","RENE","TY"};
+    return i<16?names[i]:"NEIGHBOR";
 }
 Ambience levels(const District *d,const Actor *a){
     Ambience out={0};

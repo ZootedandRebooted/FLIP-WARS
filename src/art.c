@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "act.h"
 #include <stdarg.h>
+#include <math.h>
 #include <ctype.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -199,7 +200,7 @@ static void indoor_actor(SDL_Renderer *r,const Actor *p,int x,int feet,int h){
     int pose=(int[]){0,1,0,2}[p->walk/20];
     int row=p->dir==UP?0:p->dir==DOWN?2:1;
     SDL_Texture *sheet=active?walk_texture(&active->p):producer;
-    int lift=pose?2:0;
+    int lift=0;
     blit(r,shade,x-h/4,feet-7,h/2,12);
     person(r,sheet,walks[look][3*row+pose],x,feet-lift,h,p->dir==LEFT||(row!=1&&pose==2));
     if(active)costume(x,feet-lift,h,p->dir,pose);
@@ -257,7 +258,7 @@ static void pedestrian(SDL_Renderer *r,const Actor *a,const Local *p,unsigned ti
     int h=45+(p->y-325)*67/585;
     if(type==12||type==13)h=p->y<300?62:87;
     if(type==14||type==15)h=72;
-    if(type==11||type==15)y-=(int[]){0,3,7,3}[(tick/6)%4];
+    if(type==11||type==15)h+=(int[]){0,1,3,1}[(tick/15)%4];
     if(type==10||type==8)h+=p->pose;
     int w=src.w*h/src.h;
     SDL_Rect box={x-w/2,y-h,w,h};
@@ -360,7 +361,7 @@ static void friend_sprite(SDL_Renderer *r,const Actor *p,int x,int feet,int h){
     int pose=(int[]){0,1,0,2}[p->walk/20];
     int row=p->dir==UP?0:p->dir==DOWN?2:1;
     blit(r,shade,x-h/4,feet-7,h/2,12);
-    person(r,faces[look],walks[look][3*row+pose],x,feet-(pose?2:0),h,p->dir==LEFT||(row!=1&&pose==2));
+    person(r,faces[look],walks[look][3*row+pose],x,feet,h,p->dir==LEFT||(row!=1&&pose==2));
 }
 static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool weather){
     SDL_Rect region={a->cx,a->cy,W,H};
@@ -397,7 +398,7 @@ static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool w
             friend_sprite(r,peer,vx(a,peer->x),vy(a,peer->y),55+(peer->y-448)*57/392);
             break;
         }
-        case 0:if(active&&!roaming()&&active->page!=EXPLORE&&active->page!=WORDS&&active->page!=APPROACH&&active->page!=INVITE&&active->page!=ESCORT)break;hero(r,a,vx(a,a->x),vy(a,a->y),55+(a->y-448)*57/392);break;
+        case 0:if(active&&!roaming()&&active->page!=EXPLORE&&active->page!=CONVERSE&&active->page!=CALL_OUT&&active->page!=WORDS&&active->page!=APPROACH&&active->page!=INVITE&&active->page!=ESCORT)break;hero(r,a,vx(a,a->x),vy(a,a->y),55+(a->y-448)*57/392);break;
         case 1:pedestrian(r,a,&d->people[n],d->tick);break;
         case 2:vehicle(r,a,&d->fleet[n],d->tick,d->night);break;
         case 3:{
@@ -506,10 +507,10 @@ static SDL_Texture *make_menu(SDL_Renderer *r,const Hud *ui,int location){
             text(75,230,"BADGE CASE",3,GOLD);
             text(75,292,"BEAT EACH CLUB LEADER",2,PAPER);break;
         case OPTIONS:
-            for(int i=0;i<2;i++){
-                if(m->choice==i)pointer(73,244+i*64,GOLD);
-                text(102,234+i*64,i?"WEATHER":"STREET AUDIO",3,PAPER);
-                text(449,234+i*64,(i?m->no_weather:m->quiet)?"OFF":"ON",3,0x74e6df);
+            for(int i=0;i<3;i++){
+                if(m->choice==i)pointer(73,234+i*47,GOLD);
+                text(102,224+i*47,i==2?"MUSIC":i?"WEATHER":"STREET AUDIO",3,PAPER);
+                text(449,224+i*47,(i==2?m->mute_score:i?m->no_weather:m->quiet)?"OFF":"ON",3,0x74e6df);
             }
             text(75,366,"LEFT / RIGHT TO CHANGE",2,GOLD);break;
         default:
@@ -572,7 +573,7 @@ int draw_scene(SDL_Renderer *r,const Actor *a,const Hud *ui,const District *d){
     }
     if(ui->menu.active){
         const Menu *m=&ui->menu;
-        int code=m->row+16*m->detail+32*m->choice+64*m->quiet+128*m->no_weather+
+        int code=m->row+16*m->detail+32*m->choice+16384*m->quiet+128*m->no_weather+32768*m->mute_score+
                  256*ui->music+512*ui->pad+1024*d->room+8192*(active!=NULL);
         if(!menu_panel||menu_code!=code){
             if(menu_panel)SDL_DestroyTexture(menu_panel);

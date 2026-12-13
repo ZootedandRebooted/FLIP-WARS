@@ -5,8 +5,6 @@ int decide(Menu *m,unsigned pressed,const District *d,const Actor *a){
         m->active=!m->active;m->detail=false;m->choice=0;return NOTHING;
     }
     if(!m->active){
-        if(pressed&SAVE)return WRITE_SLOT;
-        if(pressed&LOAD)return READ_SLOT;
         if(pressed&PLAY){
             int door=doorway(d,a);
             if(door)return door<0?STEP_OUT:ENTER_ROOM;
@@ -28,9 +26,10 @@ int decide(Menu *m,unsigned pressed,const District *d,const Actor *a){
     }
     bool arrow=pressed&(UP|DOWN|LEFT|RIGHT);
     if(m->row==OPTIONS){
-        if(pressed&(UP|DOWN))m->choice^=1;
+        if(pressed&(UP|DOWN))m->choice=(m->choice+(pressed&UP?2:1))%3;
         if(pressed&(LEFT|RIGHT|PLAY)){
-            if(m->choice)m->no_weather=!m->no_weather;else m->quiet=!m->quiet;
+            if(m->choice==2)m->mute_score=!m->mute_score;
+            else if(m->choice)m->no_weather=!m->no_weather;else m->quiet=!m->quiet;
         }
     }else if(m->row==TRACKS&&(pressed&PLAY))return TOGGLE;
     else if(m->row==NEW_STORY||m->row==QUIT||m->row==SLOT||m->row==RESTORE){

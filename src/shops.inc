@@ -20,7 +20,7 @@ static void shopper(const District *d,const Actor *c){
     SDL_Rect src=wax?(SDL_Rect){427,26,104,267}:(SDL_Rect){407,647,127,280};
     int lift=(tick/28)%3==0?2:0;
     blit(rr,shade,c->x-42,c->y-7,84,12);
-    person(rr,locals,src,c->x,c->y-lift,ROOM_HEIGHT,face_left);
+    person(rr,locals,src,c->x,c->y,ROOM_HEIGHT+lift,face_left);
 }
 static void room_people(const District *d){
     const Actor *b=&d->inside,*c=customer(d->room);

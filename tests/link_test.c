@@ -113,6 +113,12 @@ int main(void){
     goto_row(0,0);UNTIL(u->status==SEEKING);goto_row(1,0);
     wait_for(0,LINK_PICK);wait_for(1,LINK_PICK);shot(0,"battle");shot(1,"guest");
     assert(u->ranked&&v->ranked&&!strcmp(a->duel.side[1].name,"ECHO"));
+    for(int j=0;j<2;j++){
+        Producer *p=&a->duel.side[j];
+        Producer standard=artist(p->name,p->rig,10,0);
+        assert(p->level==10&&p->max==standard.max&&p->style==standard.style&&p->creative==standard.creative);
+    }
+    puts("PASS both online producers use level 10 without solo bonuses");
     puts("PASS matchmaking, canceled search, names and both perspectives");
     for(int i=0;i<16;i++){
         assert(a->duel.turn==b->duel.turn&&a->duel.turn==i+1);

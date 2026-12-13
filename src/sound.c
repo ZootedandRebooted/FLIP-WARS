@@ -49,6 +49,7 @@ static bool synth(Sound *s,int volume,const char *path) {
     }
     return true;
 }
+#include "score.inc"
 static void stream(void *ctx,Uint8 *out,int len) {
     Sound *s=ctx;
     int16_t *dst=(int16_t *)out;
@@ -78,6 +79,7 @@ static void stream(void *ctx,Uint8 *out,int len) {
             s->emitted++;s->nonzero+=!!(l||r);
             if(++s->index==s->frames)s->index=0;
         }
+        backing(s,&l,&r);
         if(s->pos<s->length){
             int sample=s->phrase[s->pos++];
             l+=sample;r+=sample;
@@ -90,9 +92,8 @@ static void stream(void *ctx,Uint8 *out,int len) {
         s->noise+=(hiss-s->noise)/9;
         s->rumble+=(s->noise-s->rumble)/115;
         s->studio_filter+=(s->samples[n*2]-s->studio_filter)/28;
-        int clicks=(n%8500)<870?s->noise/2:0;
-        int street=(s->rumble+clicks)*g[1]/118+hiss*g[4]/6500+s->noise*g[5]/2200;
-        int ambient=s->studio_filter*g[0]/260;
+        int street=s->rumble*g[1]/168+s->noise*g[4]/1950+s->noise*g[5]/2500;
+        int ambient=s->studio_filter*g[0]/540;
         int car=s->rumble+s->noise/12;
         l+=ambient+(street+car*g[2]/215)*s->volume/84;
         r+=ambient+(street+car*g[3]/215)*s->volume/84;
@@ -109,6 +110,9 @@ void set_ambience(Sound *s,Ambience v){
 bool open_sound(Sound *s,int volume,const char *score) {
     *s=(Sound){.seed=956,.volume=volume};
     if(!synth(s,volume,score)){SDL_SetError("Cannot render check.beat");return false;}
+    if(!arrange(s->bed,0)||!arrange(s->bed+1,1)){
+        close_sound(s);SDL_SetError("Cannot allocate music");return false;
+    }
     SDL_AudioSpec wav;
     Uint8 *data=NULL;
     Uint32 bytes=0;
@@ -173,6 +177,7 @@ int sound_meter(Sound *s) {
 void close_sound(Sound *s){
     if(s->device) SDL_CloseAudioDevice(s->device);
     if(s->title)SDL_FreeWAV((Uint8 *)s->title);
+    for(int i=0;i<2;i++){free(s->bed[i].pcm);s->bed[i].pcm=NULL;}
     free(s->samples);free(s->phrase);
     s->device=0;s->title=s->samples=s->phrase=NULL;
 }

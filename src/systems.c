@@ -46,7 +46,7 @@ void learn_next(Game *g){
     page(g,EXPLORE);
 }
 static void buy(Game *g){
-    Career *p=&g->p;int id=stock[g->d->room==PLAZA?2:g->d->room==WAX][g->row];
+    Career *p=&g->p;int id=stock[g->d->room>=PLAZA?2:g->d->room==WAX][g->row];
     if(id==1&&p->gear>=5){tell(g,"MACHINE FULLY UPGRADED");return;}
     int price=id==1?costs[p->gear+1]:items[id].price;
     if((id==3||id==4||id==5||id==7)&&p->bag[id]){tell(g,"ALREADY OWNED");return;}
@@ -55,14 +55,14 @@ static void buy(Game *g){
     p->cash-=price;p->bag[id]++;
     if(id==5||id==7){tell(g,"%s UNLOCKED / START - BAG - WARDROBE",items[id].name);return;}
     if(id==0)p->juice++;
-    if(id==1){p->gear++;p->hp=artist(p->name,p->machine,p->level,p->gear).max;}
+    if(id==1){p->gear++;p->hp=story_artist(p->name,p->machine,p->level,p->gear).max;}
     if(id==4){unlock(g,9);learn_next(g);return;}
     tell(g,"%s / %s IS YOURS",g->d->room==WAX?"JUNE":g->d->room==DELI?"LEN":"SOL",items[id].name);
 }
 static void use_bike(Game *g){
     Career *p=&g->p;
     if(!p->bike){tell(g,p->job?"DELIVER THE PRESSING AT THE RECORD STORE":"WIN THE RIVAL BATTLE FIRST");return;}
-    if(g->d->room&&g->d->room!=PLAZA){tell(g,"TAKE IT OUTSIDE FIRST");return;}
+    if(g->d->room&&g->d->room!=PLAZA&&g->d->room<WEST_MARKET){tell(g,"TAKE IT OUTSIDE FIRST");return;}
     p->riding=!p->riding;g->menu.active=false;
     page(g,EXPLORE);tell(g,p->riding?"DIRT BIKE / HOLD B FOR A WHEELIE":"ON FOOT");
 }
@@ -73,6 +73,11 @@ const Actor *customer(int room){
 bool beside_customer(const District *d){
     const Actor *c=customer(d->room);
     return c&&abs(d->inside.x-c->x)<121&&abs(d->inside.y-c->y)<155;
+}
+bool by_counter(const District *d){
+    if(d->inside.y>510)return false;
+    return (d->room==DELI&&abs(d->inside.x-791)<172)||
+        (d->room==WAX&&abs(d->inside.x-512)<141);
 }
 bool interact(Game *g,unsigned k){
     Career *p=&g->p;District *d=g->d;
@@ -87,9 +92,9 @@ bool interact(Game *g,unsigned k){
     }
     if(!(k&PLAY))return false;
     if(d->room>=PLAZA)return true;
-    if(d->room==STUDIO&&p->won&&d->inside.y<460){advice(g);return true;}
-    if(d->room==STUDIO&&p->machine>=0&&!p->won&&!entrance(g)){page(g,READY);return true;}
-    if(d->room==HOME&&d->inside.y<460&&p->machine>=0&&p->bag[2]){
+    if(at_console(d)&&p->won){advice(g);return true;}
+    if(at_console(d)&&p->machine>=0&&!p->won){page(g,READY);return true;}
+    if(d->room==HOME&&d->inside.y<460&&abs(d->inside.x-438)<148&&p->machine>=0&&p->bag[2]){
         p->bag[2]--;int pay=p->bag[3]?155:85;p->cash+=pay;p->rep+=2;p->sales++;
         tell(g,"BEAT SOLD / PLUS %d CASH",pay);phrase(g->audio,phrases[0],0);return true;
     }
@@ -98,7 +103,7 @@ bool interact(Game *g,unsigned k){
         else tell(g,p->bag[2]?"TAM / TRY THAT SAMPLE PACK ON YOUR MACHINE AT HOME.":"TAM / I SOLD MY FIRST BEAT WITH ONE OF LEN'S SAMPLE PACKS.");
         return true;
     }
-    if((d->room==DELI||d->room==WAX)&&d->inside.y<=510){
+    if(by_counter(d)){
         if(d->room==WAX&&p->job&&!p->bike){
             p->bike=1;p->job=0;p->cash+=75;p->rep+=3;say(g,6,EXPLORE);
         }else if(d->room==DELI&&p->bag[6]&&!p->extra){
@@ -172,7 +177,7 @@ bool system_input(Game *g,unsigned k){
                 p->cash-=rigs[id].price;p->machines|=1<<id;
             }
             p->machine=id;
-            p->hp=artist(p->name,id,p->level,p->gear).max;
+            p->hp=story_artist(p->name,id,p->level,p->gear).max;
             page(g,EXPLORE);tell(g,"KIT / YOUR %s IS READY",rigs[id].name);
         }
         break;
@@ -199,6 +204,16 @@ int fitting_options(const Career *p,int row){
     if(row==BEARD||row==CHAIN||row<=TONE||p->bag[5])return 4;
     return 2;
 }
+static void change_look(Game *g,int next){
+    int *wear=g->p.outfit;
+    memcpy(g->drafts[wear[HAIR]],wear,sizeof g->p.outfit);
+    memcpy(wear,g->drafts[next],sizeof g->p.outfit);
+    wear[HAIR]=next;
+    // Always show the full character when browsing, even after a bike preview.
+    g->view_pose=0;
+    g->row=HAIR;
+    g->notice=0;
+}
 void fitting_input(Game *g,unsigned k){
     bool first=g->page==LOOK;
     if(k&RUN){
@@ -219,9 +234,14 @@ void fitting_input(Game *g,unsigned k){
         else if(g->row==BEARD||g->row==CHAIN||g->row==TEE||g->row==TONE)g->view_pose=0;
     }
     if(k&LOAD)g->view_pose=(g->view_pose+1)%(g->sub?3:5);
-    if((k&SAVE)&&owner_available()){g->p.outfit[HAIR]=4;g->notice=0;}
+    if((k&SAVE)&&owner_available()){change_look(g,4);return;}
     if(!(k&(LEFT|RIGHT)))return;
     int row=g->row,count=fitting_options(&g->p,row);
+    if(row==HAIR){
+        int current=g->p.outfit[HAIR];
+        int next=current>=count?(k&LEFT?count-1:0):step_index(current,count,k&(LEFT|RIGHT));
+        change_look(g,next);return;
+    }
     if(count==1){tell(g,"BACKPACK / BUY AT THREAD HOUSE OR THE BODEGA");return;}
     int *value=row==PARTS?&g->p.opponent:&g->p.outfit[row];
     *value=step_index(*value,count,k&(LEFT|RIGHT));g->notice=0;

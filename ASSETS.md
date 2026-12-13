@@ -29,7 +29,7 @@ The MPC Sample in the battle is plotted in code. Its case proportions and port l
 
 Last Train is a 16-bar original composition for the FLIP WARS title screen. The game includes its stereo 48 kHz PCM master at `content/title.wav`. The score, drum synthesis, keyboard patches, bass, lead, scratches and mix are in `tools/title_song.py`. To render the track again, run `python3 tools/title_song.py` with NumPy and SciPy installed. These packages are only needed to render the music on a computer.
 
-Curbside, the battle phrases and the ambient sounds are synthesized from the project's scores and code. No commercial samples, ROMs, extracted game assets or Pocket Rocket files are included.
+Corner Store and Top Bill are original eight-bar stereo loops generated at startup by `src/score.inc`. Curbside, the battle phrases and the ambient sounds are synthesized from the project's scores and code. No commercial samples, ROMs, extracted game assets or Pocket Rocket files are included.
 
 The handheld supplies SDL2 and SDL2_image under the zlib license, and glibc and libm under LGPL terms. The host renderer uses libpng under the libpng license. The package does not distribute those shared libraries. Zig, Python, GNU Make and the SDL development files are build tools. Knulli supplies its own graphics drivers and audio stack.
 

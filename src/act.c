@@ -40,6 +40,8 @@ void tell(Game *g,const char *fmt,...){
 void page(Game *g,int id){
     if(id==CHANGE||id==LOOK){
         memcpy(g->fitting,g->p.outfit,sizeof g->fitting);
+        // Drafts live for this fitting only. Keep the save file layout intact.
+        memset(g->drafts,0,sizeof g->drafts);
         g->prior_rival=g->p.opponent;
         g->return_to=g->page;
         g->view_pose=0;
@@ -58,14 +60,15 @@ static bool file_name(Game *g,char *tmp,const char *ext){
 }
 static bool valid(Game *g,Career *p){
     if(!memchr(p->name,0,sizeof p->name)||!memchr(p->rival,0,sizeof p->rival))return false;
-    if(p->room<0||p->room>CLUB||p->station<0||p->station>8||p->medals<0||p->medals>8||p->elite<0||p->elite>4||p->level<1||p->level>100||p->machine< -1||p->machine>=rigcount||
+    if(p->room<0||p->room>UPTOWN||p->station<0||p->station>8||p->medals<0||p->medals>8||p->elite<0||p->elite>4||p->level<1||p->level>100||p->machine< -1||p->machine>=rigcount||
        p->enemy<0||p->enemy>=rigcount||!clear_at(g->map,p->x,p->y))return false;
     for(int i=0;i<4;i++)if(p->kit[i]<0||p->kit[i]>=track_count)return false;
-    if(p->riding&&(!p->bike||(p->room&&p->room!=PLAZA)))return false;
+    if(p->riding&&(!p->bike||(p->room&&p->room!=PLAZA&&p->room<WEST_MARKET)))return false;
     if(p->gear>5||((p->bike||p->room>=PLAZA)&&p->machine<0))return false;
     if(p->opponent<0||p->opponent>11||p->gear<0)return false;
     for(int i=0;i<PARTS;i++)if(p->outfit[i]<0||p->outfit[i]>(i?3:4))return false;
     if(p->chapter<0&&(p->chapter!=-1||p->machine>=0||(p->room!=STREET&&p->room!=HOME)))return false;
+    if(p->room>=WEST_MARKET)return p->bike&&side_ground(p->ix,p->iy);
     if(p->room==PLAZA&&(p->flags&(REACHED<<p->station)))return p->station<8&&city_ground(p->station,p->ix,p->iy);
     return !p->room||(p->ix>0&&p->ix<1024&&p->iy>=226&&p->iy<=744);
 }
@@ -133,16 +136,18 @@ static void fit_saved_room(Game *g){
 }
 bool resume_game(Game *g){
     Career p;if(!fetch(g,&p))return false;
+    if(p.level==100)p.xp=100;
     if(p.machine>=0)p.machines|=1<<p.machine;
+    if(p.machine>=0)p.hp=story_artist(p.name,p.machine,p.level,p.gear).max;
     g->p=p;*g->a=(Actor){.x=p.x,.y=p.y,.dir=p.dir};
     follow_actor(g->a);
     switch_room(g->d,p.room);g->d->inside.x=p.ix;g->d->inside.y=p.iy;
     fit_saved_room(g);
     if(p.room==PLAZA&&!(p.flags&(REACHED<<p.station)))arrive(g,p.station,p.station==8?0:city_door(p.station),ROUTE_Y);
-    page(g,EXPLORE);g->menu=(Menu){.quiet=g->quiet,.no_weather=g->dry};return true;
+    page(g,EXPLORE);g->menu=(Menu){.quiet=g->quiet,.no_weather=g->dry,.mute_score=g->muted};return true;
 }
 static void fresh(Game *g){
-    g->p=(Career){.name="",.rival="KILO",.level=1,.machine=-1,.opponent=9,.cash=60,.hp=28,.known=15,.kit={0,1,2,3},.juice=3};
+    g->p=(Career){.name="",.rival="KILO",.level=1,.machine=-1,.opponent=9,.cash=60,.hp=35,.known=15,.kit={0,1,2,3},.juice=3};
 }
 static bool music(Game *g){return g->audio&&g->audio->device&&g->audio->playing;}
 static void play(Game *g,bool on){if(g->audio&&music(g)!=on)toggle_sound(g->audio);}
@@ -151,13 +156,17 @@ static void introduction(Game *g){
     page(g,PROLOGUE);
     g->next=origin;
 }
+#include "encounters.inc"
 static void new_story(Game *g){
     // Only commit to a new session after the player advances the opening.
     District first;
     if(!open_district(&first,"content/people.tbl")){
         tell(g,"CANNOT OPEN CROSSROADS / B  BACK");return;
     }
+    first.traffic_seed=g->d->traffic_seed;
     *g->d=first;
+    reset_trip(g);g->last_road=-1;
+    memset(g->greetings,0,sizeof g->greetings);
     g->tick=0;g->new_medal=false;g->mentor=(Actor){0};
     g->from=g->line=g->next=g->fast=g->selected=0;
     fresh(g);
@@ -165,7 +174,7 @@ static void new_story(Game *g){
     g->p.chapter=-1;g->p.outfit[0]=1;
     g->a->x=508;g->a->y=906;g->a->dir=RIGHT;follow_actor(g->a);
     switch_room(g->d,HOME);g->d->inside.y=529;g->d->inside.dir=DOWN;
-    g->menu=(Menu){.quiet=g->quiet,.no_weather=g->dry};
+    g->menu=(Menu){.quiet=g->quiet,.no_weather=g->dry,.mute_score=g->muted};
     g->match=(Duel){0};g->spin=g->hold=0;
     page(g,EXPLORE);
     title_music(g->audio,false);
@@ -173,6 +182,7 @@ static void new_story(Game *g){
 bool game_open(Game *g,Actor *a,District *d,const Map *m,Sound *s,const char *path){
     *g=(Game){.a=a,.map=m,.d=d,.dir=path,.audio=s};
     if(!book()||!load_tracks()||!load_items()||!load_tour())return false;
+    g->encounter_seed=(unsigned)SDL_GetPerformanceCounter();g->last_road=-1;reset_trip(g);
     owner_open(path);
     Career p;g->saved=fetch(g,&p);fresh(g);
     page(g,TITLE);
@@ -203,10 +213,10 @@ static void choose(Game *g){
 int entrance(Game *g){
     Actor *a=g->a;
     if(!g->d->room){
-        if(a->y>=875&&a->x<=475)return HOME;
-        if(a->y<527&&a->x>=939)return WAX;
+        if(a->y>=875&&a->x<=367)return HOME;
+        if(a->y<527&&a->x>=939&&a->x<=1112)return WAX;
     }
-    return doorway(g->d,a);
+    return g->d->room>=PLAZA?0:doorway(g->d,a);
 }
 static int toward(int x,int to){
     return x<to-4?x+4:x>to+4?x-4:to;
@@ -243,15 +253,15 @@ static void explore(Game *g,unsigned k,unsigned held){
         if(door<0&&p->machine<0&&p->chapter>=0)tell(g,"FOLLOW THE LOWER WALK RIGHT TO THE STUDIO");
         return;
     }
-    if(!g->menu.active&&(k&PLAY)&&d->room==HOME&&d->inside.y<460){
+    if(!g->menu.active&&(k&PLAY)&&d->room==HOME&&d->inside.y<460&&abs(d->inside.x-438)<148){
         if(p->machine<0)say(g,0,EXPLORE);
         else{play(g,!music(g));tell(g,"%s / %s",rigs[p->machine].name,music(g)?"PLAYING":"STOPPED");}
         return;
     }
-    if(!g->menu.active&&(k&PLAY)&&d->room==STUDIO&&p->machine<0){page(g,DESK);return;}
+    if(!g->menu.active&&(k&PLAY)&&at_console(d)&&p->machine<0){page(g,DESK);return;}
     bool before=g->menu.active;
     act=decide(&g->menu,k,d,g->a);
-    g->dry=g->menu.no_weather;g->quiet=g->menu.quiet;
+    g->dry=g->menu.no_weather;g->quiet=g->menu.quiet;g->muted=g->menu.mute_score;
     if(act==BEGIN_STORY){introduction(g);return;}
     if(act==LEAVE){g->silent=true;return;}
     if(act==WRITE_SLOT)tell(g,store_game(g)?"STORY SAVED":"SAVE FAILED");
@@ -261,7 +271,7 @@ static void explore(Game *g,unsigned k,unsigned held){
         tell(g,ok?"SAVE LOADED":"NO SAVE FOUND");
     }
     if(act==TOGGLE)play(g,!music(g));
-    if(act==CHAT)tell(g,"%s",talk(d,g->a));
+    if(act==CHAT){conversation(g);return;}
     if((held&EXIT)&&g->menu.active){
         if(++g->hold==90){g->menu.row=QUIT;g->menu.detail=true;g->menu.choice=1;}
     }else g->hold=0;
@@ -270,27 +280,40 @@ static void explore(Game *g,unsigned k,unsigned held){
     if(d->room>=PLAZA){walk_plaza(g,held);return;}
     Actor b=d->inside;
     district_walk(d,g->a,g->map,held);
-    if(p->chapter==-1&&!d->room&&(g->a->x>=774||g->a->y<=848||g->a->x<=450)){
+    if(p->chapter==-1&&!d->room&&(g->a->x>=774||g->a->y<=848)){
         g->a->dir=RIGHT;g->a->walk=0;
         g->mentor=(Actor){.x=1034,.y=904,.dir=LEFT};
         page(g,APPROACH);return;
     }
-    if(!d->room&&p->bike&&(held&RIGHT)&&g->a->y<=525&&g->a->x>=1112){
-        arrive(g,0,4,ROUTE_Y);return;
-    }
+    if(block_exit(g,held))return;
     if(p->riding&&!d->room){
         district_walk(d,g->a,g->map,held);
+        if(block_exit(g,held))return;
         if(!(held&RUN))district_walk(d,g->a,g->map,held);
+        if(block_exit(g,held))return;
         g->spin=!!((held&RUN)&&(held&15));
     }
     if(!room_floor(d->room,d->inside.x,d->inside.y)){
         b.dir=d->inside.dir;b.walk=0;d->inside=b;
     }
 }
+static void sync_music(Game *g){
+    int mode=NO_MUSIC;
+    if(g->page==LINK_ROOM){
+        int step=g->link.step;
+        if(step==LINK_CITY)mode=STORY_MUSIC;
+        else if(step>=LINK_PICK&&step<=LINK_END)mode=BATTLE_MUSIC;
+    }else if(g->page==FIGHT||g->page==READY||g->page==RESULT)mode=BATTLE_MUSIC;
+    else if(g->page!=TITLE&&g->page!=STORY_MENU&&g->page!=SETTINGS&&g->page!=CREDITS&&
+           (g->page!=PROLOGUE||g->next==EXPLORE))mode=STORY_MUSIC;
+    soundtrack(g->audio,g->muted?NO_MUSIC:mode);
+}
 bool game_tick(Game *g,unsigned k,unsigned held){
-    g->tick++;g->clock++;if(g->notice)g->notice--;
-    district_step(g->d,g->a);
-    if(g->page==LINK_ROOM){link_tick(g,k,held);return false;}
+    if(g->page!=CONVERSE)g->tick++;
+    g->clock++;if(g->notice)g->notice--;
+    if(g->rest_steps>0&&g->page==EXPLORE&&!g->menu.active)g->rest_steps--;
+    if(g->page!=CONVERSE)district_step(g->d,g->a);
+    if(g->page==LINK_ROOM){link_tick(g,k,held);sync_music(g);return false;}
     if(!tour_controls(g,k)&&!system_input(g,k))switch(g->page){
     case TITLE:
         g->row=step_index(g->row,5,k);
@@ -343,7 +366,18 @@ bool game_tick(Game *g,unsigned k,unsigned held){
             else page(g,g->next);
         }break;
     case APPROACH:case INVITE:case ESCORT:meeting(g,k);break;
-    case EXPLORE:explore(g,k,held);break;
+    case EXPLORE:{
+        int room=g->d->room;Actor before=room?g->d->inside:*g->a;
+        explore(g,k,held);
+        road_encounter(g,&before,room);break;
+    }
+    case CONVERSE:case RECOVERY:
+        if(k&(PLAY|RUN))page(g,EXPLORE);
+        break;
+    case CALL_OUT:
+        if(k&RUN)page(g,EXPLORE);
+        else if((k&PLAY)&&g->clock>=12)street_challenge(g);
+        break;
     case DESK:
         g->row=step_index(g->row,3,k);
         if(k&RUN)page(g,g->p.chapter==-2?LOOK:EXPLORE);
@@ -357,7 +391,8 @@ bool game_tick(Game *g,unsigned k,unsigned held){
     case FIGHT:fight_input(g,k);break;
     case RESULT:
         if(k&PLAY){
-            if(g->match.kind==4&&g->match.result==1&&g->p.elite==4&&!g->p.champion){g->p.champion=1;page(g,FINALE);}
+            if(g->match.result<0)recover(g);
+            else if(g->match.kind==4&&g->match.result==1&&g->p.elite==4&&!g->p.champion){g->p.champion=1;page(g,FINALE);}
             else if(g->match.kind==6&&g->p.station==6&&g->match.result==1)say(g,58,LEARN);
             else if(g->new_medal){g->new_medal=false;page(g,BADGE_WIN);}
             else if(!g->p.won&&g->match.result!=2)page(g,READY);
@@ -375,7 +410,8 @@ bool game_tick(Game *g,unsigned k,unsigned held){
     if(g->d->room==CLUB)b.studio=80;
     if(g->quiet||g->page!=EXPLORE)b=(Ambience){0};
     if(g->dry)b.rain=0;
-    if(music(g))b.studio=0;
+    sync_music(g);
+    b.studio=0;
     if(g->audio)set_ambience(g->audio,b);
     return g->silent;
 }

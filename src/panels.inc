@@ -7,7 +7,7 @@ static void panels(Game *g){
     int xp=115;
     if(g->page==PROFILE){
         print_at(xp,112,4,GOLD,"%s",p->name);avatar(g);
-        Producer a=artist(p->name,p->machine<0?0:p->machine,p->level,p->gear);
+        Producer a=story_artist(p->name,p->machine<0?0:p->machine,p->level,p->gear);
         print_at(436,181,3,MINT,"LV %d    XP %d / 100",p->level,p->xp);
         print_at(436,236,3,PAPER,"REP %d    CASH %d",p->rep,p->cash);
         print_at(436,293,2,MINT,"%s / %s",p->machine<0?"NO MACHINE":rigs[p->machine].name,tiers[p->gear]);

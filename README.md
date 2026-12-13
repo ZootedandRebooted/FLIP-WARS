@@ -1,6 +1,6 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.8.2-modes · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.8.3-style · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
@@ -20,7 +20,7 @@ The campaign is an offline, turn-based RPG for Knulli. Choose [Multiplayer](docs
 
 The [home-menu preview](platform/flipwars-preview.mp4) follows a producer from Crossroads through Rail Yard to a Crown Room battle against Nia North. The same animation plays on the main wheel and the Play page. Both feature an 8-bit producer carrying a silver MPC Sample. The opponent’s MPC now faces the producer, with the rear ports toward the camera.
 
-The title screen plays [Last Train](content/title.wav), an original 96 BPM beat. The eleven bars under the logo respond to the music. Use **Settings → Title Beat** to mute or restart it. Starting a career or continuing a save fades the instrumental out.
+The title screen plays [Last Train](content/title.wav), an original 96 BPM beat. The eleven bars under the logo respond to the music. Use **Settings → Title Beat** to mute or restart it. When the title fades, **Corner Store** starts at home and follows you through the city. **Top Bill** plays during battle. **Start → Options → Music** controls the score. **Street Audio** controls ambience independently.
 
 ## First session
 
@@ -28,8 +28,8 @@ The title screen plays [Last Train](content/title.wav), an original 96 BPM beat.
 2. In the shop, use the D-pad or left stick and A to enter your producer name. Press Start to accept. Choose your appearance, your rival's look and a starter machine. A confirms, B backs up. Name your rival or keep Kilo with Start.
 3. Your rival chooses the type that beats yours. Open **Tracks** for power, accuracy, plays and matchup. Pick a track with A, follow the performance and press A for the response. **Inventory** restores Hype with Juice. **Gear** swaps owned machines for a turn. **Retreat** requires confirmation and is unavailable at official shows.
 4. After the first win, go down and press A to leave the studio. Head north under the train. Press A to enter Needle Drop and bring the pressing to June at the counter.
-5. Go outside and head east under the train to Route 01. Walk or select **Start → Bag → Dirt Bike** to ride. Repeat to dismount. Hold B for a wheelie while riding sideways. Club doors dismount automatically.
-6. The gold mark on the local map shows the club. Enter with A. Approach the resident in the center aisle, win the set, then move up to the headliner. Read the clue and Vee's message. Walk down and press A at the exit. Each badge opens the east crossing to the next city. **Start → Map** returns to visited stops.
+5. After June gives you the bike, go outside. Head east under the train for Route 01, up for Uptown or left for West Market. Walk or select **Start → Bag → Dirt Bike** to ride. Repeat to dismount. Hold B for a wheelie while riding sideways. Club doors dismount automatically.
+6. The gold mark on the local map shows the club. Enter with A. Beat the resident in the center aisle, then walk up to the headliner. In Lantern Row, Salt Quay and Cinder Point, your rival goes on before the resident. The club shows how many openers remain. Read the clue and Vee's message. Walk down and press A at the exit. Each badge opens the east crossing to the next city. **Start → Map** returns to visited stops.
 
 | Stop | Venue | What to look for |
 |---|---|---|
@@ -42,6 +42,14 @@ The title screen plays [Last Train](content/title.wav), an original 96 BPM beat.
 | Cinder Point | Kiln | Play Soot at the boombox on the south bank |
 | Neon Ward | Grand Arc | Collect Vee's letter from the southwest mailbox |
 | Crossroads | The Stoop | Take the east bridge home and press A by the steps |
+
+### Out on the road
+
+Face a neighbor and press **A** when you see **Talk**. Listen for local tips and check back after a badge win. At a marked doorway, shop or object, A uses the action shown. Pressing A on empty pavement does nothing.
+
+After you earn the bike, traveling on foot or riding can draw a challenge from a street producer. **A** accepts and **B** keeps you moving. Standing still never starts a street battle. Each challenge gives you a stretch of quiet travel afterward.
+
+Your story producer starts with 35 Hype. Level and gear add power as you progress. Losing a set returns you to the apartment with full Hype. You keep your cash, gear, badges and completed opening sets. For a first-rival rematch, talk to Miss Vee at the studio console. Later, use the map to revisit the club. Multiplayer uses standard level 10 stats.
 
 The blue mailboxes carry messages from Miss Vee. Each south bank also has a street set and crates with two samples and cash. At home, the studio console lets you consult Vee again.
 
@@ -61,8 +69,8 @@ These affinities belong to the game. Fire beats Earth, Earth beats Water, and Wa
 | Start | Escape | Accept a name or toggle the RPG menu |
 | A | C | Talk, enter, select, confirm or advance dialogue |
 | B | Z | Back out, hold to run or lift the bike's front wheel |
-| X | S | Quick save while exploring or audition a track in Tracks |
-| Y | L | Quick load while exploring or use an equipped field track in Tracks |
+| X | S | Audition a track in Tracks |
+| Y | L | Change wardrobe view or use an equipped field track in Tracks |
 
 Tilt the left stick to move one way. Center it to stop or to prepare another menu press. B works the same with either control. The D-pad takes priority while pressed.
 
@@ -83,14 +91,14 @@ Walk up to the counter and press **A**. Change the selection to hear what the wo
 
 **Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight badges, return to The Stoop for four championship sets. Save after the broadcast for rematches and a secret encounter.
 
-**Start → Save** writes one career slot with your room, position, outfit, gear and progress. Save before closing the game. New Game replaces the old story only when you save. Continue can also load a previous street-only position if there is no career. The old position file stays separate. **Quit Game** asks before returning to the launcher. Title settings include battle speed. Settings apply to the current session.
+X and Y do nothing during normal exploration. **Start → Load** asks before restoring your career. **Start → Save** writes one career slot with your room, position, outfit, gear and progress. Save before closing the game. New Game replaces the old story only when you save. Continue can also load a previous street-only position if there is no career. The old position file stays separate. **Quit Game** asks before returning to the launcher. Title settings include battle speed. Settings apply to the current session.
 
 
 ## Wardrobe
 
 **Start → Bag → Wardrobe** and **Start → Producer → A** open the same fitting screen. Up and down select a category. Left and right change it. **Y** cycles front, side, back, stage and dirt bike. The barber has a three-way mirror. **A** equips the look. **B** cancels the whole fitting. Use **Start → Save** to keep your outfit across launches.
 
-Pick Puffs, Twists, Curls or Bob. A private local look is also available on devices with both custom sheets. X selects it directly in the fitting screen. Hair, cap, headphones, skin tone, beard and chain choices are available from the start. Threads costs 60 cash and adds red and gold to the jacket, pants, shoes, tee and hoodie. A backpack costs 45 and includes all three colors. Both are one-time purchases at Thread House or the bodega. The bike helmet follows the cap color. Clothing hidden by the helmet or the sampler is visible in the other views.
+Changing **Hair / Look** switches the whole character, including the outfit, complexion and silhouette. Try Puffs, Twists, Curls or Bob. Your edits to each look stay separate until you leave the fitting screen. A private local look is also available on devices with both custom sheets. X selects it directly in the fitting screen. Hair, cap, headphones, skin tone, beard and chain choices are available from the start. Threads costs 60 cash and adds red and gold to the jacket, pants, shoes, tee and hoodie. A backpack costs 45 and includes all three colors. Both are one-time purchases at Thread House or the bodega. The bike helmet follows the cap color. Clothing hidden by the helmet or the sampler is visible in the other views.
 
 ## Badge case
 
@@ -115,7 +123,7 @@ Defeat each club leader for a unique badge. The award appears after the battle r
 The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. The included installer reads pending FLIP WARS play statistics when moving from Ports. From the extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.2-modes.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.3-style.zip
 ```
 
 The same command on the handheld uses `/userdata` as the destination. Refresh the game list or restart EmulationStation after installation to load the artwork. Select the **FLIP WARS** sampler badge on the main wheel. Press **A** to enter the game page and **A** again to open the title menu. Press **B** on the game page to return to the wheel. The installer moves the game out of Ports and copies its play history. It adds a silent 14-second preview to the game list and to Hypermax-Plus-PixN when installed. Other themes control how they display video. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.
@@ -124,7 +132,7 @@ The same command on the handheld uses `/userdata` as the destination. Refresh th
 python3 install.py /path/to/userdata --rollback
 ```
 
-A rollback requires two installed builds. The launcher stays in the FLIP WARS menu. The active and previous identifiers swap, so a second rollback restores the newer build. The package contains source under `source/`. Local hashes check integrity. This release candidate has no remote update feed or signing key.
+Before rolling back, save in Crossroads or a familiar city. Version 0.8.2 cannot open a save made in Uptown or West Market. A rollback requires two installed builds. The launcher stays in the FLIP WARS menu. The active and previous identifiers swap, so a second rollback restores the newer build. The package contains source under `source/`. Local hashes check integrity. This release candidate has no remote update feed or signing key.
 
 | On-card location relative to userdata | Purpose |
 |---|---|

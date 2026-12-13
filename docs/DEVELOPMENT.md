@@ -174,3 +174,12 @@ The Brick Pro reported a 548.466-second clock resolution. Python treated pending
 ## 0.8.2-modes • Title screen
 
 Story Mode holds Start New Game, Continue and Back. Multiplayer opens sampler selection directly. Neither mode waits for the other. The title keeps its music, animated street, Settings, Credits and Exit. The solo and Online Hub file formats have not changed.
+
+## 0.8.3-style · 2026-12-13
+
+* Story Mode adds West Market and Uptown, walking and bike exits, contextual conversations and optional challenges. The original eight-city gates, opening sets, rival appearances, championship and badge rewards remain in place. Opening acts have lower stats. A knockout returns the producer home at full Hype with completed wins and items intact.
+* The look editor switches complete pixel-art character sets. Each look retains its own draft until the fitting ends. Full counter fronts, contact shadows and anchored poses keep the opponent and sampler together on stage. The home-menu reel uses the updated battle renderer.
+* Corner Store and Top Bill start automatically in exploration and battle. Street Audio and Music can be switched separately. X and Y no longer affect the save slot during exploration.
+* The desktop replay completed all 23 circuit and finals bouts. Separate tests exercised both new streets on foot and by bike, save and reload, passing or accepting a street challenge, recovery, conversation direction, all eight cities, exposed doorways and the music switch. The full campaign replay suppresses unscheduled encounters to keep its input sequence deterministic.
+* The traffic simulation exercised all three densities and eight additional seeds. The wardrobe test passed on the four included character sets and a fifth local set. A two-client loopback test checked level 10 parity, a four-turn battle, travel together in Crossroads and eight cities, and isolation of solo careers.
+* These are host results. The handheld check uses a separate QA slot. Nonzero PCM in the logs tests the audio stream, and an audible speaker check still needs a listener. Before downgrading to 0.8.2, save outside West Market or Uptown.

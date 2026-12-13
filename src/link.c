@@ -66,7 +66,9 @@ static unsigned mix(unsigned h,unsigned n){return (h^n)*16777619u;}
 static unsigned signature(void){
     const char *files[]={"content/machines.tbl","content/tracks.tbl","content/types.tbl","content/phrases.tbl","content/tour.tbl"};
     unsigned h=2166136261u;
-    for(const char *s=FW_VERSION;*s;s++)h=mix(h,*s);
+    // Keep the matchmaking namespace stable for cosmetic-only revisions.
+    // Bump when changing duel rules or transport compatibility.
+    for(const char *s="0.8.2-modes";*s;s++)h=mix(h,*s);
     for(int i=0;i<5;i++){
         FILE *f=fopen(files[i],"rb");if(!f)return 0;
         int c;while((c=fgetc(f))!=EOF)h=mix(h,c);
@@ -198,6 +200,7 @@ static void roam(Game *g,unsigned held){
     if(g->audio){
         Ambience ambience=l->area?(Ambience){.crowd=p->y>1110?44:20,.train=p->y<705?28:0}:
                                    levels(&l->street,p);
+        ambience.studio=0;
         if(g->dry)ambience.rain=0;
         set_ambience(g->audio,g->quiet?(Ambience){0}:ambience);
     }

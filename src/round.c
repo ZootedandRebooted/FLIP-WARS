@@ -3,15 +3,25 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+Producer story_artist(const char *name,int rig,int level,int gear){
+    Producer p=artist(name,rig,level,gear);
+    p.max+=p.max/4;p.hp=p.shown=p.max;
+    p.style+=p.style/6;p.creative+=p.creative/6;
+    return p;
+}
 void challenge(Game *g,int kind,int id,const char *name,int level,int rig,bool official){
     Career *p=&g->p;Duel *d=&g->match;
     if(g->audio&&g->audio->playing)toggle_sound(g->audio);
     g->new_medal=false;
     *d=(Duel){.rng=(unsigned)g->tick+686u,.kind=kind,.id=id,.official=official,.clip=-1};
-    d->side[0]=artist(p->name,p->machine,p->level,p->gear);
+    d->side[0]=story_artist(p->name,p->machine,p->level,p->gear);
     d->side[1]=artist(name,rig,level,0);
     Producer *a=&d->side[0],*b=&d->side[1];
     for(int i=0;i<4;i++){a->moves[i]=p->kit[i];a->left[i]=tracks[p->kit[i]].limit;}
+    if(kind==1||kind==3){
+        b->max-=b->max/5;b->hp=b->shown=b->max;
+        b->style-=b->style/6;b->creative-=b->creative/6;
+    }
     if(kind>0){b->moves[0]=10+id%8;b->left[0]=tracks[b->moves[0]].limit;}
     if(!kind){b->max=b->hp=b->shown=20;}
     d->start_xp=p->xp;
@@ -25,13 +35,14 @@ static void finish_round(Game *g,int result){
     d->result=result;d->mode=COMMAND;
     if(result==1){
         int prize=60+15*d->side[1].level;
-        p->cash+=prize;p->rep+=d->official?12:4;p->xp+=110;
-        if(p->level<100){p->level+=p->xp/100;if(p->level>100)p->level=100;p->xp%=100;}
+        p->cash+=prize;p->rep+=d->official?12:4;
+        if(p->level<100){p->xp+=110;p->level+=p->xp/100;p->xp%=100;}
+        if(p->level>=100){p->level=100;p->xp=100;}
         p->won++;p->chapter=2;reward(g);
         snprintf(d->message,144,"You beat %s! 110 XP and %d cash. Level %d.",d->side[1].name,prize,p->level);
         tour_reward(g);
-    }else snprintf(d->message,144,result==2?"You left the set.":"Out of hype! Take a breath and try again.");
-    p->hp=artist(p->name,p->machine,p->level,p->gear).max;
+    }else snprintf(d->message,144,result==2?"You left the set.":"Out of Hype! Miss Vee takes you home to recover.");
+    p->hp=result<0?0:story_artist(p->name,p->machine,p->level,p->gear).max;
     page(g,RESULT);
 }
 static void command(Duel *d){
@@ -49,7 +60,7 @@ static void cue(Game *g,int who,int slot){
         // Equipment swaps reassign stats for this set only. Keep plays,
         // statuses and current Hype. The rival still gets a response.
         int id=slot-5;
-        Producer fresh=artist(a->name,id,a->level,g->p.gear);
+        Producer fresh=story_artist(a->name,id,a->level,g->p.gear);
         a->rig=id;a->style=fresh.style;a->presence=fresh.presence;
         a->creative=fresh.creative;a->calm=fresh.calm;a->tempo=fresh.tempo;
         d->actor=who;d->clip=-1;d->miss=d->critical=false;d->damage=0;

@@ -22,6 +22,7 @@ bool load_tour(void){
     fclose(f);return true;
 }
 #include "route.inc"
+#include "side_roads.inc"
 static bool rival_due(Career *p){
     int n=p->station;return n>0&&n<8&&n%2==0&&!(p->rivals&(1<<n));
 }
@@ -66,6 +67,7 @@ void tour_reward(Game *g){
 }
 const char *tour_prompt(Game *g){
     District *d=g->d;Career *p=&g->p;Actor *a=&d->inside;
+    if(d->room>=WEST_MARKET)return side_hint(g);
     if(d->room==PLAZA)return city_prompt(g);
     if(d->room==CLUB){
         if(a->y>=658)return "A  EXIT TO STREET";
@@ -91,7 +93,8 @@ bool visit(Game *g,unsigned k){
         p->station=8;p->flags|=REACHED<<8;enter_club(g);return true;
     }
     if(d->room<PLAZA)return false;
-    if(d->room==PLAZA)street_stop(g);
+    if(d->room>=WEST_MARKET)side_stop(g);
+    else if(d->room==PLAZA)street_stop(g);
     else if(a->y>=658){
         if(p->station==8)return_block(g,true);
         else arrive(g,p->station,city_door(p->station),530);
@@ -109,6 +112,7 @@ void walk_plaza(Game *g,unsigned held){
     if(!dx&&!dy){a->walk=0;return;}
     a->dir=dx?(dx>0?RIGHT:LEFT):(dy>0?DOWN:UP);
     int x=a->x+dx*speed,y=a->y+dy*speed;
+    if(d->room>=WEST_MARKET){side_step(g,x,y,speed);return;}
     if(d->room==CLUB){
         if(x<VENUE_LEFT||x>VENUE_RIGHT||y>705||y<(gate(p)?RESIDENT_ROW:FRONT_ROW)){
             a->walk=0;return;
@@ -139,7 +143,7 @@ bool tour_controls(Game *g,unsigned k){
         if(k&PLAY){
             int n=g->row-1;
             if(n<0){
-                if(g->d->room==PLAZA||g->d->room==CLUB)return_block(g,false);
+                if(g->d->room>=PLAZA)return_block(g,false);
                 else page(g,EXPLORE);
                 return true;
             }

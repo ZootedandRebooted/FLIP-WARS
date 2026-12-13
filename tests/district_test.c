@@ -17,7 +17,7 @@ static void route_test(const Map *map){
             district_walk(&d,&a,map,route[i][0]);
         }
         if(i==1)assert(d.signal==WALK);
-        if(i==2)assert(decide(&menu,PLAY,&d,&a)==CHAT&&talk(&d,&a));
+        if(i==2)assert(decide(&menu,PLAY,&d,&a)==CHAT&&!strcmp(talk(&d,&a),"DREW"));
         if(i==3||i==6){
             assert(doorway(&d,&a)==(i==3?DELI:STUDIO));
             assert(decide(&menu,PLAY,&d,&a)==ENTER_ROOM);
@@ -33,6 +33,9 @@ int main(void){
     assert(!open_district(&d,"content/street.map"));
     assert(open_district(&d,"content/people.tbl"));spawn(&a,&m);
     Menu menu={0};
+    assert(decide(&menu,SAVE,&d,&a)==NOTHING&&decide(&menu,LOAD,&d,&a)==NOTHING);
+    assert(decide(&menu,SAVE|LOAD,&d,&a)==NOTHING&&!menu.active);
+    puts("PASS X and Y cannot save or load while exploring");
     assert(decide(&menu,EXIT,&d,&a)==NOTHING&&menu.active);
     decide(&menu,UP,&d,&a);assert(menu.row==QUIT);
     decide(&menu,PLAY,&d,&a);assert(menu.detail&&menu.choice==1);

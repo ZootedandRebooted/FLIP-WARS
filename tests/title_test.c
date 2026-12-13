@@ -40,6 +40,25 @@ int main(void){
     assert(toggle_sound(&s)==1);
     stream(&s,(Uint8 *)pcm,sizeof pcm);
     assert(memcmp(s.samples,pcm,sizeof pcm)==0);
+    assert(!toggle_sound(&s));
+    for(int mode=1;mode<=2;mode++){
+        soundtrack(&s,mode);
+        Bed *b=s.bed+mode-1;
+        int peak=0;
+        for(int j=0;j<b->frames;j+=512){
+            stream(&s,(Uint8 *)pcm,sizeof pcm);
+            for(int k=0;k<1024;k++)if(abs(pcm[k])>peak)peak=abs(pcm[k]);
+        }
+        assert(b->nonzero>(unsigned)b->frames*9/10&&peak>4500&&peak<16000);
+        printf("PASS score %d stereo peak=%d nonzero=%llu\n",mode,peak,b->nonzero);
+        phrase(&s,(int[]){99,35,0,2,4,6,2,1,3,0},0);
+        stream(&s,(Uint8 *)pcm,sizeof pcm);assert(b->gain==190);
+        for(int j=0;j<200;j++)stream(&s,(Uint8 *)pcm,sizeof pcm);
+        assert(b->gain==2048);
+    }
+    soundtrack(&s,0);
+    for(int j=0;j<6;j++)stream(&s,(Uint8 *)pcm,sizeof pcm);
+    for(int i=0;i<1024;i++)assert(!pcm[i]);
     close_sound(&s);
     SDL_Quit();
     puts("PASS Last Train stereo loop, meter, mute, resume, fade and Curbside isolation");

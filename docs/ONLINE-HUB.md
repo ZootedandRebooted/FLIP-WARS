@@ -1,5 +1,5 @@
 # FLIP WARS • Online Hub
-**Brick Pro multiplayer beta · 0.8.2-modes**
+**Brick Pro multiplayer beta · 0.8.3-style**
 
 Choose **Story Mode** for the offline campaign. Select **Start New Game** to begin at home or **Continue** to load your career.
 
@@ -38,13 +38,13 @@ If a connection drops, reopen Online Hub. The current set ends. A certificate er
 
 ## Get a friend set up on another Brick Pro
 
-Share **FLIP-WARS-0.8.2-modes.zip**. Your friend uses their own save folder and chooses their own producer name. Keep personal profiles and saves off the shared copy.
+Share **FLIP-WARS-0.8.3-style.zip**. Your friend uses their own save folder and chooses their own producer name. Keep personal profiles and saves off the shared copy.
 
 1. Quit FLIP WARS. With the handheld powered down, mount the Knulli userdata volume on a Mac or Linux computer with Python 3.10 or later. The volume should already have a `roms/ports` directory.
 2. Extract the game ZIP and keep the original ZIP. From the extracted folder, run the command below with the actual paths to the mounted userdata volume and ZIP.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.2-modes.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.3-style.zip
 ```
 
 3. Eject the card safely, put it back into the handheld, and turn it on. Refresh the game list if needed. Open the FLIP WARS sampler icon, then choose **Multiplayer**. Both of you should see each other under **Producers**.

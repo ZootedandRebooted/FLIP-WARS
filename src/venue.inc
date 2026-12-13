@@ -10,6 +10,7 @@ static void scenery(int n,int h){
 static void club_scene(Game *g){
     Career *p=&g->p;Actor *a=&g->d->inside;int n=p->station;
     Venue *v=venues+n;
+    if(g->d->room>=WEST_MARKET){side_scene(g);return;}
     if(g->d->room==PLAZA){
         city_scene(g);return;
     }else{
@@ -33,12 +34,12 @@ static void club_scene(Game *g){
             int stride=(int[]){89,100,97,100,99,96,92,90,119}[n];
             int x=368-stride*j-12*(row%2);
             if(side)x=1024-x;
-            int y=337+108*row+(j==1?9:0)-abs((g->tick+7*i)%40-20)/4;
+            int y=337+108*row+(j==1?9:0);
             if(n==6)y-=16;
             int pose=(i*7+3*n)%20;
             bool guest=pose>=16;
             if(guest)pose-=4;
-            standing(guest?cast:party,guest?artists[pose]:dancers[pose],x,y,VENUE_HEIGHT-6,side);
+            standing(guest?cast:party,guest?artists[pose]:dancers[pose],x,y,VENUE_HEIGHT-6+abs((g->tick+7*i)%40-20)/4,side);
         }
         if(n<8&&!(p->resident&(1<<n))){
             bool rival=n&&!(n%2)&&!(p->rivals&(1<<n));
@@ -49,6 +50,12 @@ static void club_scene(Game *g){
     }
     int w=(int)strlen(v->name)*18+58;
     fill(997-w,30,w,52,INK,225);print_at(1020-w,46,3,GOLD,"%s",v->name);
+    if(n<8){
+        int left=(!(p->resident&(1<<n)))+(n&&!(n%2)&&!(p->rivals&(1<<n)));
+        fill(749,87,248,38,INK,232);
+        if(left)print_at(765,99,2,MINT,"OPENERS LEFT  %d",left);
+        else print_at(765,99,2,MINT,"HEADLINER READY");
+    }
 }
 static void tour_ui(Game *g){
     Career *p=&g->p;
@@ -63,7 +70,7 @@ static void tour_ui(Game *g){
         if(!g->row){
             blit(rr,radar,615,180,199,199);
             marker(rr,635+(g->a->x-112)*150/1210,200+(g->a->y-448)*146/480,g->a->dir);
-            para(517,423,2,34,PAPER,"Bodega: red awning. Studio: lower east gate. Records: north under the train. Apartment: lower west steps.");
+            para(517,423,2,34,PAPER,"West Market to the left. Uptown under the train. Rail Yard to the right. Home by the west steps.");
         }else{
             Venue *v=venues+g->row-1;
             print_at(523,172,3,MINT,"%s",v->name);

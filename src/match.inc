@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 static void fan(SDL_Texture *sheet,int n,int x,int y,int size,int flip){
-    int l=(n%4)*313,t=(n/4)*313;
-    if(sheet==party){t=(int[]){1,325,632,944}[n/4];}
-    int h=sheet==party?(int[]){320,300,305,309}[n/4]:310;
-    SDL_Rect src={l+2,t,309,h},dest={x-size/2,y-size,size,size};
-    SDL_RenderCopyEx(rr,sheet,&src,&dest,0,NULL,flip?SDL_FLIP_HORIZONTAL:SDL_FLIP_NONE);
+    SDL_Rect src=sheet==party?dancers[n]:artists[n];
+    standing(sheet,src,x,y,size,flip);
 }
 static Color type_ink(int id){
     return (Color[]){0xff857b,0xe3ce80,0x6ed8ff,0xb8f2ca,0xb0a4fe,0x63e0ae,0xffb5e0,0xe1efee}[id%8];
@@ -17,7 +14,7 @@ static void hype(Game *g,Producer *a,int x,int y,bool player){
     Color color=a->shown*4<=a->max?HOT:a->shown*2<=a->max?GOLD:0x79eb98;
     Color accent=type_ink(rigs[a->rig].stat[5]);
     card(x,y,460,player?168:148);
-    int xp=d->start_xp,level=a->level;
+    int xp=a->level>=100?100:d->start_xp,level=a->level;
     if(player&&g->page==RESULT&&d->result==1){
         int advance=(g->clock<65?g->clock:65)*110/65;
         int gained=(xp+advance)/100;
@@ -87,7 +84,7 @@ static void battle_menu(Game *g){
     card(13,573,997,183);
     if(g->page==FIGHT&&d->mode==BATTLE_GEAR){
         int id=d->gear_choice;
-        Producer stats=artist(a->name,id,g->p.level,g->p.gear);
+        Producer stats=story_artist(a->name,id,g->p.level,g->p.gear);
         machine(45,595,138,id,g->tick/7);
         print_at(213,603,3,GOLD,"%s / %s",rigs[id].name,rigs[id].type);
         print_at(213,648,2,PAPER,"STYLE %d   PRESENCE %d   CREATIVITY %d",stats.style,stats.presence,stats.creative);
@@ -109,6 +106,40 @@ static void battle_menu(Game *g){
         if(d->mode==REPORT&&g->tick%48<30)arrow_mark(955,719,MINT);
     }
 }
+// The far deck, flight case, side monitors and floor shadow move as one.
+static void far_booth(int cx,int rig,int beat,bool live){
+    int x=cx-146;
+    blit(rr,shade,x-28,367,348,31);
+    for(int j=0;j<22;j++){
+        int edge=42-2*j;
+        box(x+edge,240+3*j,292-edge*2,3,j?0x211c30:0x827087);
+        if(j)box(x+edge+6,240+3*j,280-edge*2,3,j<3?0x53455b:0x3e364d);
+    }
+    box(x,305,292,78,INK);box(x+3,309,286,67,0x4b4057);
+    box(x+7,313,278,60,0x1a1628);
+    box(x+3,305,286,4,GOLD);box(x+7,377,278,3,0x7c6270);
+    for(int i=0;i<2;i++){
+        int center=x+35+i*222;
+        box(center-26,312,52,62,0x343046);
+        box(center-23,315,46,56,0x100e1d);
+        for(int j=-19;j<=19;j++){
+            int w=(int)sqrt(361-j*j);
+            box(center-w,345+j,w*2+1,1,abs(j)>16?0x796171:0x4d435e);
+            if(w>3)box(center-w+3,345+j,2*w-5,1,0x231f32);
+        }
+        patch((Fit){center,345,144,false},-7,-7,14,14,4,live?GOLD:0x927178);
+        for(int z=0;z<2;z++)box(center-21+z*39,317,3,3,0xb2a4b0);
+        box(x+4+i*274,373,10,11,0xaca0a6);
+        box(x+4+i*274,382,10,4,INK);
+    }
+    box(x+66,319,160,47,0x42354c);box(x+69,322,154,41,0x100e1d);
+    for(int i=0;i<18;i++){
+        int amp=live?2+abs((beat*2+i*7)%12-6):1+abs(i%6-3);
+        for(int j=0;j<amp;j++)box(x+75+i*8,355-4*j,6,3,j>=6?HOT:j>=3?GOLD:0x46b8b6);
+    }
+    blit(rr,shade,cx-94,286,188,24);
+    rear_machine(cx-82,301,164,rig,beat);
+}
 static void arena(Game *g){
     Duel *d=&g->match;Producer *a=d->side,*b=a+1;
     bool live=d->mode==PERFORMING&&g->page==FIGHT;
@@ -120,37 +151,44 @@ static void arena(Game *g){
     int fall=d->mode==FADE_OUT?((d->duration-d->timer)*300/d->duration):g->page==RESULT?320:0;
     if(d->kind&&g->d->room==CLUB&&g->p.station)scenery(g->p.station,614);
     else blit(rr,stage,0,0,1024,614);
-    for(int i=0;i<15;i++){
-        int height=89+(i*19%28),lift=abs((g->tick+13*i)%42-21)/4;
-        if(live&&!d->miss)lift+=impact/2;
-        if(fall&&!b->hp)lift+=abs((g->tick+5*i)%38-19);
-        fan(i%3?party:cast,8+i%4,i*74,385-lift+(live&&d->miss?14:0),height,i%2);
+    // Anchor crowd shoes to the stage. Pulse their shoulders, never the floor.
+    for(int i=0;i<14;i++){
+        int x=i*78+12;
+        if(x>570&&x<947)continue;
+        int pulse=abs((g->tick+13*i)%42-21)/4;
+        int height=90+(i*19%22)+pulse+(live&&!d->miss?impact/3:0);
+        fan(i%3?party:cast,8+i%4,x,383,height,i%2);
     }
     lamp(rr,55,271,64+impact,138);lamp(rr,969,267,64+impact,138);
     int shake=(g->tick%6<3?1:-1)*impact/2;
-    int enemy_x=757+slide+(!d->actor?shake:0);
-    SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,346});
-    if(g->link.step>=LINK_PICK&&g->link.step<=LINK_END){
-        int model=g->link.seat;
-        person(rr,model?producer:flex,walks[model][6],enemy_x,358-(d->actor?wave:0),261,false);
-    }else fan(cast,d->kind?d->id%12:g->p.opponent,enemy_x,335-(d->actor?wave:0)+(!b->hp?fall:0),244,false);
+    int cx=757+slide;
+    int enemy_x=cx+(!d->actor?shake:0);
+    bool online=g->link.step>=LINK_PICK&&g->link.step<=LINK_END;
+    int model=g->link.seat;
+    int portrait=d->kind?d->id%12:g->p.opponent;
+    SDL_Rect enemy=online?walks[model][6]:artists[portrait];
+    SDL_Texture *actor=online?(model?producer:flex):cast;
+    int drop=!b->hp?fall:0;
+    // Continue the figure behind the entire console, including during entrances.
+    SDL_RenderSetClipRect(rr,&(SDL_Rect){cx-127,0,254,274});
+    person(rr,actor,enemy,enemy_x,378+drop,285+(d->actor?wave:0),false);
     SDL_RenderSetClipRect(rr,NULL);
-    // Support the receding sampler on a tabletop behind its front apron.
-    if(!b->rig){
-        for(int i=0;i<16;i++){
-            int edge=48-3*i;
-            box(618+slide+edge,252+3*i,282-2*edge,3,i?0x363049:0x7b6784);
-        }
-    }
-    box(618+slide,300,282,55,INK);box(618+slide,303,282,4,GOLD);
-    rear_machine(675+slide,331,164,b->rig,live&&d->actor?beat:2);
+    far_booth(cx,b->rig,live&&d->actor?beat:2,live&&d->actor);
     int kick=live&&!d->actor&&d->timer%18<11;
     int shift=slide+(d->actor?shake:0);
     int sink=!a->hp?fall:0;
-    SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,574});
-    box(176-slide,518,286,83,INK);box(174-slide,514,286,4,MINT);
-    machine(248-slide,418,155,a->rig,live&&!d->actor?beat:2);
+    SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,575});
+    // The player's waist and the pad deck both end behind the foreground rail.
+    for(int i=0;i<19;i++){
+        int edge=37-2*i;
+        box(126-slide+edge,478+4*i,361-edge*2,4,i==0?0x82718b:0x393047);
+    }
+    blit(rr,shade,221-slide,529,220,27);
+    machine(248-slide,397,155,a->rig,live&&!d->actor?beat:2);
     stage_player(-17-shift,193+sink,376,kick);
+    box(-slide,549,488,26,INK);box(-slide,552,488,4,MINT);
+    box(-slide,558,486,4,0x45415a);
+    for(int i=0;i<12;i++)box(12+i*40-slide,565,24,4,0x3e334c);
     SDL_RenderSetClipRect(rr,NULL);
     if(live&&d->clip>=0){
         int origin=d->actor?732:333,target=d->actor?333:732;
