@@ -4,7 +4,7 @@
 #include "art.h"
 #include "sound.h"
 #include "duel.h"
-enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,PROLOGUE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER};
+enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,PROLOGUE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER,BADGE_CASE,BADGE_WIN};
 enum {HOME=3,WAX=4,PLAZA,CLUB};
 // Native pixels from crown to soles. Close-ups and wide venues have their own scale.
 enum {ROOM_HEIGHT=168,VENUE_HEIGHT=108,VENUE_LEFT=454,VENUE_RIGHT=570,
@@ -28,9 +28,10 @@ extern Venue venues[9];
 typedef struct {char name[20];int portrait,rig,level;} Finalist;
 extern Finalist finalists[4];
 typedef struct {char name[21],type[13],hint[39];int counter,stat[6],price;} Machine;
+enum { HAIR,CAP,CANS,TONE,JACKET,PANTS,SHOES,BEARD,CHAIN,TEE,HOOD,PACK_COLOR,PARTS };
 typedef struct {
     char name[17],rival[17];
-    int outfit[12],machine,enemy,chapter,level,hp,xp,cash,rep;
+    int outfit[PARTS],machine,enemy,chapter,level,hp,xp,cash,rep;
     int room,x,y,dir,ix,iy;
     int kit[4],gear,juice,won,opponent;
     unsigned known,pending;
@@ -45,6 +46,7 @@ typedef struct {
     int page,row,sub,tick,line,next,clock,notice,hold;
     bool saved,silent,quiet,dry,muted;
     int speed,selected,from,fast,spin;
+    int fitting[PARTS],return_to,view_pose,prior_rival;
     char toast[100];
     Menu menu;
     Duel match;
@@ -73,6 +75,9 @@ int library_size(Career *p);
 void unlock(Game *g,int id);
 void reward(Game *g);
 void learn_next(Game *g);
+bool wardrobe_test(SDL_Renderer *r,const Game *game);
+int fitting_options(const Career *p,int row);
+void fitting_input(Game *g,unsigned k);
 bool system_input(Game *g,unsigned k);
 bool interact(Game *g,unsigned k);
 const Actor *customer(int room);

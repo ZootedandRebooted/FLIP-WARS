@@ -138,15 +138,7 @@ static void arena(Game *g){
     SDL_RenderSetClipRect(rr,&(SDL_Rect){0,0,1024,574});
     box(176-slide,518,286,83,INK);box(174-slide,514,286,4,MINT);
     machine(248-slide,418,155,a->rig,live&&!d->actor?beat:2);
-    int skin=g->p.outfit[0];
-    if(skin>=2&&skin!=4){
-        Actor pose={.dir=UP,.walk=kick?20:0};hero(rr,&pose,166-shift,669+sink,384);
-        box(211-shift,444+kick*20+sink,94,32,0x193d53);box(289-shift,451+kick*20+sink,36,27,0xd29c72);
-    }else{
-        SDL_Rect src={kick*627,(skin==1)*627,627,627},dst={-17-shift,193+sink,376,376};
-        SDL_RenderCopy(rr,skin==4&&private_perf?private_perf:styled_perf?styled_perf:performer,&src,&dst);
-        costume(rr,155-shift,556+sink,363,UP);
-    }
+    stage_player(-17-shift,193+sink,376,kick);
     SDL_RenderSetClipRect(rr,NULL);
     if(live&&d->clip>=0){
         int origin=d->actor?732:333,target=d->actor?333:732;

@@ -38,29 +38,7 @@ static void select_bar(int x,int y,int w,const char *name,bool on){
     if(on)box(x,y,w,40,GOLD);
     print_at(x+13,y+10,3,on?INK:PAPER,"%s",name);
 }
-static void costume(SDL_Renderer *r,int x,int y,int h,int dir){
-    (void)r;
-    Career *p=&active->p;
-    int u=h/24;if(u<2)u=2;
-    if(p->outfit[7]&&dir==DOWN)box(x-2*u,y-h+10*u,4*u,u,INK);
-    if(p->outfit[8]&&dir!=UP){
-        box(x-2*u,y-h+13*u,4*u,u,GOLD);box(x-u,y-h+14*u,2*u,u,GOLD);
-    }
-    if(p->outfit[10])box(x-4*u,y-h+10*u,8*u,u,tint[p->outfit[10]]);
-    if(p->outfit[11]&&dir==UP){
-        box(x-3*u,y-h+12*u,6*u,5*u,INK);box(x-2*u,y-h+13*u,4*u,3*u,tint[p->outfit[11]]);
-    }
-    if(p->outfit[1]){
-        box(x-u*5,y-h+u*2,u*10,u*2,tint[p->outfit[1]]);
-        box(x-u*4,y-h+u,u*8,u,tint[p->outfit[1]]);
-        if(dir!=UP)box(x-(dir==LEFT?8:dir==RIGHT?3:5)*u,y-h+4*u,11*u,u,INK);
-    }
-    if(p->outfit[2]){
-        Color c=tint[p->outfit[2]];
-        box(x-5*u,y-h+6*u,u*2,u*4,c);box(x+3*u,y-h+6*u,u*2,u*4,c);
-        box(x-4*u,y-h+2*u,u,5*u,c);box(x+3*u,y-h+2*u,u,5*u,c);box(x-4*u,y-h+u,8*u,u,c);
-    }
-}
+#include "wear.inc"
 static SDL_Texture *showroom,*objects,*facades;
 // Dark indigo atlas key. Keep outlines and all interior near-blacks opaque.
 static SDL_Texture *tiles(SDL_Renderer *r,const char *file,int w,int h){
@@ -118,8 +96,9 @@ bool game_art(SDL_Renderer *r){
     font_atlas=finish(r);return font_atlas!=NULL;
 }
 void game_free(void){
-    SDL_Texture *extra[]={objects,facades,showroom,squares,floor_art,show1,show2,rider,styled,styled_perf,stage,performer,cast,party,private_perf,private_walk,fade,bob};
+    SDL_Texture *extra[]={objects,facades,showroom,squares,floor_art,show1,show2,rider,stage,performer,cast,party,private_perf,private_walk,fade,bob};
     for(size_t i=0;i<sizeof extra/sizeof *extra;i++)SDL_DestroyTexture(extra[i]);
+    release_looks();
     SDL_DestroyTexture(flex);SDL_DestroyTexture(apartment);SDL_DestroyTexture(records);SDL_DestroyTexture(font_atlas);
 }
 #include "rigs.inc"
@@ -182,19 +161,7 @@ static void avatar(Game *g){
 static void fan(SDL_Texture *,int,int,int,int,int);
 #include "panels.inc"
 static void editor(Game *g){
-    card(67,75,890,605);print_at(111,114,4,GOLD,g->page==NAME?"YOUR PRODUCER NAME":g->page==RIVAL?"NAME YOUR RIVAL":"YOUR LOOK");
-    if(g->page==LOOK){
-        avatar(g);
-        fan(cast,g->p.opponent,362,552,119,0);
-        for(int i=0;i<5;i++){
-            print_at(451,174+77*i,2,MINT,"%s",i==4?"RIVAL":labels[i]);
-            select_bar(442,195+i*77,393,i==4?"RIVAL LOOK":part(&g->p,i),g->row==i);
-            if(i==4)print_at(741,205+77*i,2,GOLD,"%d",g->p.opponent+1);
-        }
-        print_at(110,585,3,PAPER,"LEFT / RIGHT   CHANGE     A   DONE");
-        if(owner_available())print_at(110,628,2,MINT,"X  USE LOCAL LOOK");
-        return;
-    }
+    card(67,75,890,605);print_at(111,114,4,GOLD,g->page==NAME?"YOUR PRODUCER NAME":"NAME YOUR RIVAL");
     const char *input=g->page==NAME?g->p.name:g->p.rival;
     print_at(114,188,4,MINT,"%s",input);
     if(strlen(input)<16&&g->tick%54<36)box(114+24*(int)strlen(input),218,20,4,MINT);
@@ -301,21 +268,24 @@ static void field(Game *g){
         int w=(int)strlen(msg)*12+40;fill(512-w/2,y,w,42,INK,240);print_at(532-w/2,y+13,2,GOLD,"%s",msg);}
 }
 #include "city.inc"
+#include "badges.inc"
 #include "venue.inc"
 #include "match.inc"
 void game_draw(SDL_Renderer *r,Game *g){
     active=g;rr=r;SDL_SetRenderDrawColor(rr,14,10,24,255);SDL_RenderClear(rr);
     style_update(&g->p);
     if(g->page==FIGHT||g->page==RESULT){arena(g);active=NULL;return;}
-    if(g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
+    if(g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->page==BADGE_WIN||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
     else if(g->page==TITLE)title(g);
     else if(g->page==PROLOGUE)prologue(g);
     else if(g->page==SHOP||g->page==MARKET||(g->page==CHANGE&&g->sub)){shop_view(g);active=NULL;return;}
     else{street_scene(r,g->a,g->d,true);fill(0,0,1024,768,INK,155);}
     switch(g->page){
+    case BADGE_CASE:case BADGE_WIN:badge_screen(g);break;
     case TOUR:case MEET:case CHAPTER:case FINALE:tour_ui(g);break;
-    case PACK:case LIBRARY:case LEARN:case CHANGE:case PROFILE:case JOB:panels(g);break;
-    case NAME:case LOOK:case RIVAL:editor(g);break;
+    case PACK:case LIBRARY:case LEARN:case PROFILE:case JOB:panels(g);break;
+    case CHANGE:case LOOK:fitting_view(g);active=NULL;return;
+    case NAME:case RIVAL:editor(g);break;
     case CREDITS:case SETTINGS:setup_screen(g);break;
     case WORDS:
         if(g->line==4){
@@ -332,4 +302,55 @@ void game_draw(SDL_Renderer *r,Game *g){
         fill(512-w/2,y,w,45,INK,251);print_at(531-w/2,y+16,2,GOLD,"%s",g->toast);
     }
     active=NULL;
+}
+
+// Compare only the figure, on a fixed background. A label changing while the
+// sprite stays identical must fail this test. No custom sprite is written out.
+static unsigned fitting_hash(SDL_Renderer *r,SDL_Surface *target){
+    SDL_Rect src={0,0,target->w,target->h};
+    if(SDL_RenderReadPixels(r,&src,target->format->format,target->pixels,target->pitch))return 0;
+    unsigned sum=2166136261u;
+    for(int y=0;y<target->h;y++){
+        const Uint32 *p=(Uint32*)((Uint8*)target->pixels+y*target->pitch);
+        for(int x=0;x<target->w;x++)sum=(sum^p[x])*16777619u;
+    }
+    return sum;
+}
+bool wardrobe_test(SDL_Renderer *r,const Game *game){
+    SDL_Surface *plate=SDL_CreateRGBSurfaceWithFormat(0,420,212,32,SDL_PIXELFORMAT_ARGB8888);
+    if(!plate)return false;
+    Game g=*game;active=&g;rr=r;bool ok=true;
+    int count=owner_available()?5:4;
+    for(int n=0;n<count&&ok;n++){
+        int *v=g.p.outfit;memset(v,0,sizeof g.p.outfit);v[HAIR]=n;
+        for(int part=CAP;part<PARTS&&ok;part++){
+            unsigned hashes[4]={0};
+            for(int i=0;i<4&&ok;i++){
+                v[part]=i;style_update(&g.p);
+                box(0,0,420,212,PLUM);
+                for(int j=0;j<3;j++){
+                    Actor b={.dir=((int[]){DOWN,RIGHT,UP})[j]};
+                    indoor_actor(r,&b,70+140*j,207,194);
+                }
+                hashes[i]=fitting_hash(r,plate);
+                if(!hashes[i])ok=false;
+                for(int k=0;k<i;k++)if(hashes[i]==hashes[k])ok=false;
+                if(!ok)printf("wardrobe mismatch model=%d part=%d option=%d\n",n,part,i);
+            }
+            v[part]=0;
+        }
+        for(int j=CAP;j<PARTS;j++)v[j]=1+j%3;
+        style_update(&g.p);
+        if(!walk_texture(&g.p)||!streetwear.ready)ok=false;
+        unsigned prev=0;
+        for(int t=0;t<2;t++){
+            box(0,0,420,212,PLUM);stage_player(0,0,202,t);ride(r,321,204,178,RIGHT,t);
+            unsigned curr=fitting_hash(r,plate);
+            if(!curr||prev==curr||!stagewear.ready||!roadwear.ready||!streetwear.ready)ok=false;
+            prev=curr;
+        }
+    }
+    SDL_FreeSurface(plate);active=NULL;
+    if(ok)printf("PASS wardrobe / %d playable looks, 11 categories with 4 distinct choices, stage and rider\n",count);
+    return ok;
 }

@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-static const char *looks[]={"PUFFS","TWISTS","CURLS","BOB","CUSTOM"};
-static const char *tones[]={"ORIGINAL","DEEP","WARM","LIGHT"};
-static const char *labels[]={"HAIR","CAP","HEADPHONES","SKIN","JACKET","PANTS","SNEAKERS","BEARD","CHAIN","TEE","HOOD","BACKPACK"};
-static const char *part(Career *p,int j){
-    int v=p->outfit[j];return !j?looks[v]:j==3?tones[v]:((const char *[]){"ORIGINAL","BLUE","RED","GOLD"})[v%4];
-}
+#include "fitting.inc"
 #include "shops.inc"
 static void panels(Game *g){
     Career *p=&g->p;int i=g->row;
@@ -19,7 +14,7 @@ static void panels(Game *g){
         print_at(436,347,2,PAPER,"AURA %d      STYLE %d",a.max,a.style);
         print_at(436,393,2,PAPER,"PRESENCE %d  CREATIVITY %d",a.presence,a.creative);
         print_at(436,437,2,PAPER,"COMPOSURE %d TEMPO %d",a.calm,a.tempo);
-        print_at(436,488,2,GOLD,"WINS %d   MEDALLIONS %d / 8",p->won,p->medals);
+        print_at(436,488,2,GOLD,"WINS %d   BADGES %d / 8",p->won,p->medals);
         print_at(xp,590,3,GOLD,"A  WARDROBE      B  BACK");
     }else if(g->page==PACK){
         print_at(xp,111,4,GOLD,"BAG");print_at(635,120,3,MINT,"CASH %d",p->cash);
@@ -45,15 +40,6 @@ static void panels(Game *g){
         if(p->champion)print_at(xp,600,2,GOLD,"ENCORE / VISIT THE WEST SHOP IN SALT QUAY");
         else if(p->bike)print_at(xp,600,2,GOLD,"MISS VEE / %s IN %s",venues[p->medals].name,venues[p->medals].area);
         else print_at(xp,600,2,GOLD,p->job?"MISS VEE / NORTH TO NEEDLE DROP":"MISS VEE / MEET ME OUTSIDE");
-    }else if(g->page==CHANGE){
-        print_at(xp,109,4,GOLD,"WARDROBE");avatar(g);
-        for(int j=0;j<12;j++){
-            int y=165+35*j;
-            if(j==i)box(435,y-6,456,30,GOLD);
-            print_at(449,y,2,j==i?INK:PAPER,"%s",labels[j]);
-            print_at(703,y,2,j==i?INK:MINT,"%s",part(p,j));
-        }
-        print_at(xp,617,2,LILAC,"LEFT / RIGHT  CHANGE   A  DONE    MORE COLORS AT BODEGA");
     }else if(g->page==LEARN){
         print_at(xp,118,3,GOLD,"EQUIP %s",tracks[g->selected].name);
         print_at(xp,188,2,MINT,"CHOOSE A SLOT TO REPLACE");
@@ -77,7 +63,7 @@ static void panels(Game *g){
             print_at(545,226,3,MINT,"%s",types[t->type]);
             print_at(545,295,2,PAPER,"POWER %d    ACC %d",t->power,t->accuracy);
             print_at(545,350,2,PAPER,"PLAYS %d    CRIT %d",t->limit,t->crit);
-            if(t->field)print_at(545,475,2,MINT,"FIELD / %d MEDALLIONS",t->field-1);
+            if(t->field)print_at(545,475,2,MINT,"FIELD / %d BADGES",t->field-1);
             print_at(545,414,2,GOLD,"%s",((const char *[]){"DIRECT","RECOVER","BOOST","SLOW","ECHO","STUN","CHARGE","DRAIN"})[t->effect]);
         }
         print_at(xp,602,2,LILAC,"A  EQUIP / PLAY    X  PREVIEW    Y  FIELD    B  BACK");

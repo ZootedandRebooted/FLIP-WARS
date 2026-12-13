@@ -123,3 +123,10 @@ The movement checks reserve furniture and shopper space. When an old save places
 The handheld registered one visible FLIP WARS game in the new system and none in Ports. Its logo and video matched the packaged hashes, and the device decoded all 240 frames. The 24-battle replay passed. A second process restored the test save. The normal launch waited at Start New Game for the first 3,600 logged frames. Both manual save hashes stayed unchanged. Physical wheel playback is still a visual check.
 
 Knulli had deferred recent play statistics to its recovery file. The original installer read the older game list. The live record was reconciled with the recovery file and verified. The updated standalone installer also checks the recovery file during a move and preserves the shared list's byte length for other games' recovery records. It uses the same rc7 package.
+
+## 0.7.0-rc8 · Clothing and club badges
+
+* All four public looks and the optional private character use the same wardrobe. Outfits use pose-relative layers and recoloring. Heads, hands, fabric, shoes and backpacks have separate regions. Curls and Bob now play the sampler with animated hands. The helmet covers the rider's hair.
+* The fitting screen previews five views. The barber shows three directions. Cancel returns the entire outfit to the previous choices, including the rival at character creation. Threads and the backpack are separate unlocks. A backpack works without a second purchase.
+* Each club's first leader victory gives a distinct enamel pin before the next story clue. Start opens Badges. The case and the map read the original ordered career count. No save conversion or separate badge inventory is necessary.
+* Host tests check distinct rendered choices in isolation, an outfit save round trip, all leader awards, the locked case, the completed case and rematch protection. All four standard looks passed. A separate run with the two local sheets covered the fifth character. Private art stays off the public repository.

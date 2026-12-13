@@ -37,7 +37,15 @@ void tell(Game *g,const char *fmt,...){
     va_list args;va_start(args,fmt);vsnprintf(g->toast,sizeof g->toast,fmt,args);va_end(args);
     g->notice=148;
 }
-void page(Game *g,int id){g->page=id;g->sub=g->row=g->clock=g->notice=0;}
+void page(Game *g,int id){
+    if(id==CHANGE||id==LOOK){
+        memcpy(g->fitting,g->p.outfit,sizeof g->fitting);
+        g->prior_rival=g->p.opponent;
+        g->return_to=g->page;
+        g->view_pose=0;
+    }
+    g->page=id;g->sub=g->row=g->clock=g->notice=0;
+}
 void say(Game *g,int line,int next){page(g,WORDS);g->line=line;g->next=next;}
 static unsigned check(const Career *p){
     const unsigned char *c=(const unsigned char *)p;
@@ -56,7 +64,7 @@ static bool valid(Game *g,Career *p){
     if(p->riding&&(!p->bike||(p->room&&p->room!=PLAZA)))return false;
     if(p->gear>5||((p->bike||p->room>=PLAZA)&&p->machine<0))return false;
     if(p->opponent<0||p->opponent>11||p->gear<0)return false;
-    for(int i=0;i<12;i++)if(p->outfit[i]<0||p->outfit[i]>(i?3:4))return false;
+    for(int i=0;i<PARTS;i++)if(p->outfit[i]<0||p->outfit[i]>(i?3:4))return false;
     if(p->chapter<0&&(p->chapter!=-1||p->machine>=0||(p->room!=STREET&&p->room!=HOME)))return false;
     if(p->room==PLAZA&&(p->flags&(REACHED<<p->station)))return p->station<8&&city_ground(p->station,p->ix,p->iy);
     return !p->room||(p->ix>0&&p->ix<1024&&p->iy>=226&&p->iy<=744);
@@ -316,14 +324,7 @@ bool game_tick(Game *g,unsigned k,unsigned held){
         break;
     case CREDITS:if(k&(PLAY|RUN))page(g,TITLE);break;
     case NAME:case RIVAL:keyboard_input(g,k);break;
-    case LOOK:
-        g->row=step_index(g->row,5,k&(UP|DOWN));
-        if(g->row==4)g->p.opponent=step_index(g->p.opponent,12,k&(RIGHT|LEFT));
-        else if(k&(LEFT|RIGHT))g->p.outfit[g->row]=step_index(g->p.outfit[g->row],4,k&(RIGHT|LEFT));
-        if((k&SAVE)&&owner_available())g->p.outfit[0]=4;
-        if(k&RUN)page(g,NAME);
-        if(k&(PLAY|EXIT))page(g,DESK);
-        break;
+    case LOOK: fitting_input(g,k);break;
     case WORDS:
         if(k&PLAY){
             if(g->line==6)g->line++;
@@ -347,7 +348,7 @@ bool game_tick(Game *g,unsigned k,unsigned held){
         if(k&PLAY){
             if(g->match.kind==4&&g->match.result==1&&g->p.elite==4&&!g->p.champion){g->p.champion=1;page(g,FINALE);}
             else if(g->match.kind==6&&g->p.station==6&&g->match.result==1)say(g,58,LEARN);
-            else if(g->new_medal){g->new_medal=false;page(g,CHAPTER);}
+            else if(g->new_medal){g->new_medal=false;page(g,BADGE_WIN);}
             else if(!g->p.won&&g->match.result!=2)page(g,READY);
             else if(g->p.won==1&&!g->match.kind&&!g->p.bike)say(g,5,EXPLORE);
             else learn_next(g);

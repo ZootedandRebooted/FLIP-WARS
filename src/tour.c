@@ -45,7 +45,7 @@ void tour_reward(Game *g){
     case 2:
         if(p->station==p->medals&&p->station<8){
             g->new_medal=true;p->medals++;p->cash+=v->prize;unlock(g,v->track);
-            snprintf(d->message,144,"%s medallion! Bonus %d cash. Learned %s. East bridge open.",v->medal,v->prize,tracks[v->track].name);
+            snprintf(d->message,144,"%s badge! Bonus %d cash. Learned %s. East bridge open.",v->medal,v->prize,tracks[v->track].name);
         }
         break;
     case 3:p->rivals|=1<<p->station;break;
@@ -78,6 +78,9 @@ const char *tour_prompt(Game *g){
 bool visit(Game *g,unsigned k){
     District *d=g->d;Career *p=&g->p;Actor *a=&d->inside;
     if(g->menu.active){
+        if(!g->menu.detail&&g->menu.row==BADGES&&(k&PLAY)){
+            g->menu.active=false;page(g,BADGE_CASE);g->row=p->medals?p->medals-1:0;return true;
+        }
         if(!g->menu.detail&&g->menu.row==MAP&&(k&PLAY)){
             g->menu.active=false;page(g,TOUR);g->row=p->bike?p->medals+1:0;return true;
         }
@@ -118,6 +121,18 @@ void walk_plaza(Game *g,unsigned held){
 bool tour_controls(Game *g,unsigned k){
     Career *p=&g->p;
     switch(g->page){
+    case BADGE_WIN:
+        if(k&PLAY)page(g,CHAPTER);
+        return true;
+    case BADGE_CASE:
+        if(k&EXIT)page(g,EXPLORE);
+        else if(g->sub){
+            if(k&(PLAY|RUN))g->sub=0;
+        }else if(k&RUN){g->menu.active=true;page(g,EXPLORE);}
+        else if(k&PLAY)g->sub=1;
+        else if(k&(UP|DOWN))g->row^=4;
+        else g->row=step_index(g->row,8,k&(LEFT|RIGHT));
+        return true;
     case TOUR:
         g->row=step_index(g->row,10,k);
         if(k&(RUN|EXIT)){page(g,EXPLORE);return true;}
@@ -129,7 +144,7 @@ bool tour_controls(Game *g,unsigned k){
                 return true;
             }
             if(!p->bike||p->machine<0){tell(g,"COMPLETE FIRST PRESS TO TRAVEL");return true;}
-            if(n>p->medals){tell(g,"NEED %d MEDALLIONS",n);return true;}
+            if(n>p->medals){tell(g,"NEED %d BADGES",n);return true;}
             if(n==p->medals&&!(p->flags&(REACHED<<n))){
                 tell(g,n?"CROSS THE EAST BRIDGE FIRST":"GO EAST UNDER THE TRAIN FIRST");return true;
             }

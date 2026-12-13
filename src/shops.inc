@@ -81,11 +81,11 @@ static void cut_view(Game *g){
     card(24,19,280,68);print_at(50,42,3,GOLD,"BARBERSHOP");
     pole(84,182,g->tick);pole(892,182,g->tick);
     standing(party,dancers[14],328,404,262,false);
-    Actor b={.dir=DOWN};
+    Actor b={.dir=((int[]){DOWN,RIGHT,UP})[g->view_pose]};
     indoor_actor(rr,&b,626,404,262);
     card(28,423,968,326);
     print_at(60,453,3,MINT,"DRE");print_at(154,456,2,PAPER,"TAKE A LOOK IN THE MIRROR. WHAT ARE WE DOING TODAY?");
-    for(int j=0;j<12;j++){
+    for(int j=0;j<PARTS;j++){
         int y=495+j%6*32,x=58+463*(j/6);
         bool on=g->row==j;
         if(on)box(x,y-6,436,28,GOLD);
@@ -93,7 +93,7 @@ static void cut_view(Game *g){
         print_at(x+250,y,2,on?INK:MINT,"%s",part(&g->p,j));
     }
     if(g->notice)print_at(62,707,2,GOLD,"%s",g->toast);
-    else print_at(62,707,2,LILAC,"LEFT / RIGHT  CHANGE      A  DONE      B  LEAVE");
+    else print_at(62,707,2,LILAC,"LEFT / RIGHT  CHANGE    Y  TURN    A  EQUIP    B  CANCEL");
 }
 static void counter_view(Game *g,int who){
     int tick=g->tick;
@@ -166,6 +166,7 @@ static void shop_view(Game *g){
         select_bar(53,y,480,rigs_for_sale?rigs[n].name:items[n].name,on);
         Color c=on?INK:GOLD;
         if(rigs_for_sale&&(p->machines&(1<<n)))print_at(444,y+14,2,c,p->machine==n?"IN USE":"OWNED");
+        else if(!rigs_for_sale&&(n==3||n==4||n==5||n==7)&&p->bag[n])print_at(444,y+14,2,c,"OWNED");
         else if(!rigs_for_sale&&n==1&&p->gear==5)print_at(444,y+14,2,c,"MAX");
         else print_at(444,y+14,2,c,"%d",rigs_for_sale?rigs[n].price:n==1?costs[p->gear+1]:items[n].price);
     }

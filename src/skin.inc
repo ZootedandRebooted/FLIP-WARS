@@ -1,58 +1,238 @@
 // SPDX-License-Identifier: GPL-3.0-only
-static SDL_Texture *rider,*styled,*styled_perf;
-static int style_code=-1;
+// Keep one source per pose family. Only recolor a texture when it is needed
+// after a change. Never modify the original sprite sheets or the career file.
+static SDL_Texture *rider;
+static char custom_walk[1200],custom_set[1200];
+typedef struct {SDL_Surface *source; SDL_Texture *sprite; int look; bool ready;} Layer;
+static Layer streetwear,stagewear,roadwear;
+static int fitted[PARTS]={-1};
+static const Color fabric[]={0x342b46,0x318bff,0xee304e,0xfeb72e};
+static const Color complexion[]={0,0x854328,0xc77a45,0xfac597};
+static const Color normal_skin[]={0xb56836,0xb46125,0xffc390,0xfbc88e,0xa45a24};
+static const Color uniform[]={0xa145b1,0xf02b20,0x788849,0x245be1,0x433b46};
+static void clear_layer(Layer *l){
+    SDL_FreeSurface(l->source);SDL_DestroyTexture(l->sprite);*l=(Layer){0};
+}
+static void release_looks(void){
+    clear_layer(&streetwear);clear_layer(&stagewear);clear_layer(&roadwear);fitted[0]=-1;
+    private_walk=private_perf=NULL;
+}
+void owner_open(const char *path){
+    if(private_walk)return;
+    snprintf(custom_walk,sizeof custom_walk,"%s/owner.png",path);
+    FILE *f=fopen(custom_walk,"rb");if(!f)return;fclose(f);
+    private_walk=people_sheet(rr,custom_walk,walks[4],3);
+    snprintf(custom_set,sizeof custom_set,"%s/owner-perform.png",path);
+    private_perf=asset(rr,custom_set,1254,1254,NULL);
+    if(!private_walk||!private_perf){
+        SDL_DestroyTexture(private_walk);SDL_DestroyTexture(private_perf);
+        private_walk=private_perf=NULL;
+    }
+}
+bool owner_available(void){return private_walk&&private_perf;}
+static int model_id(const Career *p){
+    return p->outfit[HAIR]==4&&!owner_available()?1:p->outfit[HAIR];
+}
+static const char *walk_file(int n){
+    return ((const char *[]){"content/alternate.png","content/producer.png","content/fade.png","content/bob.png",custom_walk})[n];
+}
+static void style_update(const Career *p){
+    if(!memcmp(fitted,p->outfit,sizeof fitted))return;
+    memcpy(fitted,p->outfit,sizeof fitted);
+    streetwear.ready=stagewear.ready=roadwear.ready=false;
+}
+static SDL_Surface *base_pixels(Layer *l,const char *file,int model){
+    if(l->source&&l->look!=model)clear_layer(l);
+    if(!l->source){
+        SDL_Surface *s=read_image(file);if(!s)return NULL;
+        if(s->w==1254&&s->h==1254)l->source=SDL_ConvertSurfaceFormat(s,SDL_PIXELFORMAT_RGBA32,0);
+        SDL_FreeSurface(s);l->look=model;
+    }
+    return l->source;
+}
+static SDL_Texture *finish_look(Layer *l,SDL_Surface *s){
+    if(!l->sprite)l->sprite=SDL_CreateTexture(rr,SDL_PIXELFORMAT_RGBA32,SDL_TEXTUREACCESS_STATIC,s->w,s->h);
+    if(l->sprite&&!SDL_UpdateTexture(l->sprite,NULL,s->pixels,s->pitch)){
+        SDL_SetTextureBlendMode(l->sprite,SDL_BLENDMODE_BLEND);
+        SDL_SetTextureScaleMode(l->sprite,SDL_ScaleModeNearest);l->ready=true;
+    }
+    SDL_FreeSurface(s);return l->ready?l->sprite:NULL;
+}
+static int bounded(int v){return v<0?0:v>255?255:v;}
+static void shade_rgb(Uint8 *p,Color c,int level){
+    for(int j=0;j<3;j++){
+        int value=c>>(16-j*8)&255;
+        p[j]=(Uint8)bounded(level<=200?value*level/200:value+(255-value)*(level-200)/120);
+    }
+}
+static int lightness(const Uint8 *p){return (3*p[0]+5*p[1]+2*p[2])/10;}
+static bool flesh(const Uint8 *p){
+    return p[0]>49&&p[0]>p[1]+14&&p[1]>p[2]+6&&p[1]*100>p[0]*29&&p[1]*100<p[0]*87;
+}
+static void skin_paint(Uint8 *p,int model,int value,bool borrowed){
+    int r=borrowed?181:(int[]){179,180,252,246,164}[model];
+    if(value||borrowed)shade_rgb(p,value?complexion[value]:normal_skin[model],200*p[0]/r);
+}
+static void color_cloth(Uint8 *p,Color c,int reference){
+    int v=lightness(p);
+    if(!c||v<19)return;
+    // Retain the dark seams, shadows, laces and highlights in the pixel art.
+    int level=(v-15)*175/(reference-15);
+    if(level>221)level=221+(level-221)/4;
+    shade_rgb(p,c,level>282?282:level);
+}
+static int head_shift(int model,int pose){
+    static const int offset[5][3]={{5,3,0},{0,-2,-3},{1,0,-4},{0,-2,-4},{5,0,0}};
+    return offset[model][pose];
+}
+// Coordinates are relative to the visible crown and feet of each individual
+// pose. In particular a raised shoe is well above the other shoe's baseline.
+static void walk_color(Uint8 *p,int x,int y,int row,int pose,int model,const int *v){
+    int ax=abs(x),lum=lightness(p);
+    bool side=row==1,front=row==2;
+    int head=side?head_shift(model,pose):0;
+    int jaw=(int[]){55,55,55,54,56}[model];
+    bool copper=model==2&&(y<(front?26:side?24:31)||(y<36&&p[1]*100<p[0]*56));
+    bool face=y<jaw+5&&!copper&&y>18&&abs(x-head)<(side?28:22);
+    bool hand=y>65&&y<112&&(side||ax>10);
+    if(flesh(p)&&(face||hand)){
+        // Preserve jewelry and the private character's gold frames.
+        if(!(p[0]>184&&p[1]>p[0]*64/100&&p[2]<p[1]*42/100))
+            skin_paint(p,model,v[TONE],false);
+        return;
+    }
+    if(y<jaw-2||lum<19)return;
+    if(hand&&model==4&&p[0]>143&&p[1]>101)return;
+    // Match the outline of the original backpack, leaving the jacket visible.
+    if(row!=2&&model!=4&&y>=59&&y<=98&&(side?x< -13+head:ax<15)&&
+       abs(p[0]-p[1])<30&&abs(p[1]-p[2])<38&&lum<123){
+        if(v[PACK_COLOR])color_cloth(p,fabric[v[PACK_COLOR]],64);
+        return;
+    }
+    if(y<57&&ax<11)return;
+    if(model==4&&y<91&&(side?x< -11:!front&&ax<21))return;
+    bool white=lum>145;
+    int waist=(int[]){86,97,98,93,95}[model];
+    int ankle=(int[]){130,131,132,126,130}[model];
+    if(side&&pose)ankle=114+(ax<10?11:0);
+    if(!side&&pose&&y>110&&white&&ax>5)ankle=114;
+    if(y>=ankle){
+        if(v[SHOES]&&lum<=222)color_cloth(p,fabric[v[SHOES]],model==4?47:118);
+        return;
+    }
+    // The opening of each jacket tracks the tee, including the moving arm.
+    if(y<waist+2){
+        bool tee=(front&&ax<(model==4?12:9))||(side&&x>=10+head&&x<=19+head);
+        if(tee&&(white||(model==4&&lum<100))){
+            if(v[TEE])color_cloth(p,fabric[v[TEE]],model==4?45:216);
+            return;
+        }
+        if(model==4&&p[0]>134&&p[1]>92&&p[2]<p[1]*8/10){
+            if(v[CHAIN])color_cloth(p,((Color[]){0,0xcbddfb,GOLD,0x71e7f9})[v[CHAIN]],146);
+            return;
+        }
+        if(!front&&model!=4&&y>=61&&y<=96&&(side?x< -15+head:ax<13)&&lum>110)return;
+        if(y<waist&&v[JACKET]&&!(white&&lum>202)){
+            color_cloth(p,fabric[v[JACKET]],(int[]){107,101,112,94,46}[model]);
+        }
+        if(y<waist||white)return;
+    }
+    if(v[PANTS])color_cloth(p,fabric[v[PANTS]],(int[]){70,65,56,62,159}[model]);
+}
+static SDL_Texture *walk_texture(const Career *p){
+    int n=model_id(p);const int *v=p->outfit;
+    SDL_Texture *base=((SDL_Texture *[]){flex,producer,fade,bob,private_walk})[n];
+    if(!(v[TONE]||v[JACKET]||v[PANTS]||v[SHOES]||v[TEE]||v[PACK_COLOR]||(n==4&&v[CHAIN])))return base;
+    Layer *l=&streetwear;if(l->ready)return l->sprite;
+    SDL_Surface *src=base_pixels(l,walk_file(n),n);if(!src)return base;
+    SDL_Surface *s=SDL_ConvertSurface(src,src->format,0);if(!s)return base;
+    for(int i=0;i<9;i++){
+        SDL_Rect frame=walks[n][i];
+        for(int y=0;y<frame.h;y++){
+            Uint8 *q=(Uint8 *)s->pixels+(y+frame.y)*s->pitch+frame.x*4;
+            for(int x=0;x<frame.w;x++,q+=4)if(q[3]>99)
+                walk_color(q,(x-frame.w/2)*144/frame.h,y*144/frame.h,i/3,i%3,n,v);
+        }
+    }
+    SDL_Texture *t=finish_look(l,s);return t?t:base;
+}
+
+// Both performance poses use the same pad-playing hands. Curls and Bob borrow
+// the animated sleeves, with their own side-profile artwork above the collar.
+static SDL_Texture *set_texture(const Career *p){
+    Layer *l=&stagewear;if(l->ready)return l->sprite;
+    int n=model_id(p);const int *v=p->outfit;
+    SDL_Texture *base=n==4?private_perf:performer;
+    bool swap=n==2||n==3;
+    if(!swap&&!(v[TONE]||v[JACKET]||v[TEE]||v[PACK_COLOR]))return base;
+    SDL_Surface *src=base_pixels(l,n==4?custom_set:"content/perform.png",n==4);
+    if(!src)return base;
+    SDL_Surface *s=SDL_ConvertSurface(src,src->format,0);if(!s)return base;
+    for(int j=0;j<627;j++)for(int i=0;i<1254;i++){
+        bool hit=i>=627;
+        int x=(i%627)*240/627,y=j*240/627;
+        Uint8 *q=(Uint8*)s->pixels+(j+((n!=0&&n!=4)?627:0))*s->pitch+4*i;
+        if(q[3]<96)continue;
+        bool head=y<101||(x>118&&y<116&&x<164);
+        if(swap&&head){q[3]=0;continue;}
+        if(head||(n==4&&x<89+(200-y)/4&&y<217)){
+            if(n!=4&&y>55&&x>116&&flesh(q))skin_paint(q,n,v[TONE],false);
+            if(n==4&&x>132&&flesh(q)&&q[1]<q[0]*63/100)skin_paint(q,n,v[TONE],false);
+            continue;
+        }
+        bool hands=n==4?x>126&&y<201:x>(hit&&y>=171?178:y<164?156:161);
+        if(hands&&flesh(q)){skin_paint(q,n,v[TONE],swap);continue;}
+        if(n!=0&&n!=4&&x<92&&y>121&&y<216&&q[0]<q[1]+36){
+            if(v[PACK_COLOR])color_cloth(q,fabric[v[PACK_COLOR]],60);
+            continue;
+        }
+        if(n==0&&q[0]>q[1]&&q[1]>q[2]&&y<205)continue;
+        if(n==4&&flesh(q)){skin_paint(q,n,v[TONE],false);continue;}
+        bool trim=n==4?y>210:y>199&&x<106&&lightness(q)>161;
+        if(trim&&v[TEE])color_cloth(q,fabric[v[TEE]],n==4?44:208);
+        else if((v[JACKET]||swap)&&!trim&&lightness(q)<213)
+            color_cloth(q,v[JACKET]?fabric[v[JACKET]]:uniform[n],n==4?47:98);
+    }
+    SDL_Texture *t=finish_look(l,s);return t?t:base;
+}
+static SDL_Texture *bike_texture(const Career *p){
+    Layer *l=&roadwear;if(l->ready)return l->sprite;
+    int n=model_id(p);const int *v=p->outfit;
+    SDL_Surface *base=base_pixels(l,"content/rider.png",0);if(!base)return rider;
+    SDL_Surface *s=SDL_ConvertSurface(base,base->format,0);if(!s)return rider;
+    for(int j=0;j<s->h;j++)for(int i=0;i<s->w;i++){
+        Uint8 *q=(Uint8*)s->pixels+j*s->pitch+4*i;if(q[3]<100)continue;
+        int x=i*480/1254,y=j*480/1254;
+        bool side=y<240,wheelie=x>=240;
+        if(side){x-=wheelie?326:115;y-=wheelie?22:26;}
+        else{x-=wheelie?355:120;y-=258;}
+        if(y<0||y>159||abs(x)>57)continue;
+        int ax=abs(x);
+        bool red=q[0]>60&&q[0]>q[1]*2&&q[0]>q[2]*2;
+        bool blue=q[2]>q[0]+8&&q[2]>q[1]+2;
+        bool helmet=y<51||(side&&y<57&&x>0);
+        bool shoe=side?x>=-24&&x<22&&y>(wheelie?115:127)&&y<(wheelie?139:152):ax>=20&&ax<=40&&y>126;
+        bool bag=side?x< -24&&y<92:!wheelie&&ax<18&&y<94;
+        bool top=side?(wheelie?(x>=-31&&x<24&&y<=(x< -6?85:x<9?77:67)):
+                                (x>=-28&&x<22&&y<91)):y<91;
+        if(helmet){if(v[CAP]&&red)color_cloth(q,fabric[v[CAP]],102);}
+        else if(flesh(q)&&!red&&(side?x>17:ax>29)&&y<90)skin_paint(q,n,v[TONE],true);
+        else if(shoe&&red)color_cloth(q,v[SHOES]?fabric[v[SHOES]]:uniform[n],96);
+        else if(v[HOOD]&&red&&top&&y<60)color_cloth(q,fabric[v[HOOD]],98);
+        else if(bag&&!red){if(v[PACK_COLOR])color_cloth(q,fabric[v[PACK_COLOR]],55);}
+        else if(top&&red)color_cloth(q,v[JACKET]?fabric[v[JACKET]]:uniform[n],101);
+        else if(top&&v[TEE]&&lightness(q)>175&&ax<15)color_cloth(q,fabric[v[TEE]],204);
+        else if(blue&&y>=74&&y<138&&(side?x<23:ax<45)){
+            if(v[PANTS]||n!=1)color_cloth(q,v[PANTS]?fabric[v[PANTS]]:n==4?0x5a99d1:0x343241,72);
+        }
+    }
+    SDL_Texture *t=finish_look(l,s);return t?t:rider;
+}
 static void ride(SDL_Renderer *r,int x,int y,int h,int dir,bool lift){
     int pose=dir==UP?2:dir==DOWN?3:lift?1:0;
     SDL_Rect src=(SDL_Rect[]){{62,60,532,520},{690,47,523,543},{169,663,294,553},{774,661,306,554}}[pose];
     int w=src.w*h/src.h;
     blit(r,shade,x-w/2,y-10,w,13);
     SDL_Rect dest={x-w/2,y-h,w,h};
-    SDL_RenderCopyEx(r,rider,&src,&dest,0,NULL,dir==LEFT?SDL_FLIP_HORIZONTAL:SDL_FLIP_NONE);
-}
-void owner_open(const char *path){
-    if(private_walk)return;
-    char file[1200];snprintf(file,sizeof file,"%s/owner.png",path);
-    FILE *f=fopen(file,"rb");if(!f)return;fclose(f);
-    private_walk=people_sheet(rr,file,walks[4],3);
-    snprintf(file,sizeof file,"%s/owner-perform.png",path);
-    private_perf=asset(rr,file,1254,1254,NULL);
-}
-bool owner_available(void){return private_walk&&private_perf;}
-// Palette changes happen at outfit selection time, never in the frame loop.
-static SDL_Texture *dress(const char *file,const Career *p,bool battle){
-    SDL_Surface *src=read_image(file);if(!src)return NULL;
-    SDL_Surface *s=SDL_ConvertSurfaceFormat(src,SDL_PIXELFORMAT_RGBA32,0);
-    SDL_FreeSurface(src);if(!s)return NULL;
-    static const int dyes[][3]={{0,0,0},{42,133,255},{239,44,60},{255,182,35}};
-    static const int tones_rgb[][3]={{0,0,0},{113,60,38},{194,115,69},{249,191,151}};
-    for(int y=0;y<s->h;y++)for(int x=0;x<s->w;x++){
-        Uint8 *pix=(Uint8 *)s->pixels+s->pitch*y+4*x;
-        if(pix[3]<110)continue;
-        int r=pix[0],g=pix[1],b=pix[2],lum=(r*3+g*5+b*2)/10;
-        int band=battle?50:(y%418)*100/418;
-        bool skin=r>55&&r>g+12&&g>b+7&&g>r*26/100&&g<r*85/100&&b<r*8/10;
-        if(skin&&p->outfit[3]&&band<79){
-            int norm=(int[]){159,163,233,231,170}[p->outfit[0]];
-            for(int j=0;j<3;j++){
-                int v=tones_rgb[p->outfit[3]][j]*r/norm;
-                pix[j]=v>255?255:v;
-            }
-        }else if(!skin&&lum>30&&band>37){
-            int k=band>81?6:band>64?5:lum>185?9:4;
-            if(p->outfit[k])for(int j=0;j<3;j++){
-                int v=dyes[p->outfit[k]][j]*(lum+45)/175;
-                pix[j]=v>255?255:v;
-            }
-        }
-    }
-    SDL_Texture *out=SDL_CreateTextureFromSurface(rr,s);SDL_FreeSurface(s);return out;
-}
-static void style_update(Career *p){
-    int code=0;for(int i=0;i<12;i++)code=code*5+p->outfit[i];
-    if(style_code==code)return;
-    style_code=code;SDL_DestroyTexture(styled);SDL_DestroyTexture(styled_perf);
-    styled=styled_perf=NULL;
-    if(p->outfit[0]==4||!(p->outfit[3]||p->outfit[4]||p->outfit[5]||p->outfit[6]||p->outfit[9]))return;
-    styled=dress(((const char *[]){"content/alternate.png","content/producer.png","content/fade.png","content/bob.png"})[p->outfit[0]],p,false);
-    styled_perf=dress("content/perform.png",p,true);
+    SDL_RenderCopyEx(r,active?bike_texture(&active->p):rider,&src,&dest,0,NULL,dir==LEFT?SDL_FLIP_HORIZONTAL:SDL_FLIP_NONE);
 }

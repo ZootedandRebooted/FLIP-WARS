@@ -54,7 +54,7 @@ static void tour_ui(Game *g){
     Career *p=&g->p;
     if(g->page==TOUR){
         card(30,41,964,680);print_at(68,85,4,GOLD,"THE CIRCUIT");
-        print_at(685,96,2,MINT,"%d / 8 MEDALLIONS",p->medals);
+        print_at(685,96,2,MINT,"%d / 8 BADGES",p->medals);
         for(int i=0;i<=9;i++){
             int y=156+49*i;
             select_bar(63,y,356,!i?"CROSSROADS":i==9?"THE STOOP":venues[i-1].area,g->row==i);
@@ -72,7 +72,10 @@ static void tour_ui(Game *g){
             fan(cast,g->row==9?11:g->row-1,709,398,158,0);
             print_at(523,418,3,PAPER,"%s / LV %d",v->boss,v->level);
             print_at(523,480,2,GOLD,"%s / %s",v->genre,rigs[v->rig].type);
-            print_at(523,524,2,PAPER,"%s MEDALLION",v->medal);
+            if(g->row<9){
+                badge_pin(g->row-1,860,319,4,g->row<=p->medals);
+                print_at(523,524,2,PAPER,"%s BADGE",v->medal);
+            }else print_at(523,524,2,PAPER,"CIRCUIT CHAMPIONSHIP");
             print_at(523,565,2,MINT,"%s",g->row==9?"FINAL BROADCAST":tracks[v->track].name);
         }
         print_at(68,653,2,LILAC,"A  RETURN TO A VISITED CITY     B  CLOSE     EAST BRIDGES OPEN AFTER WINS");

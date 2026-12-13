@@ -1,12 +1,12 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc7 · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.7.0-rc8 · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
 FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on the handheld. It needs no account, extra music program or firmware change.
 
-[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc7) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
+[Brick Pro release](https://github.com/ZootedandRebooted/FLIP-WARS/releases/tag/v0.7.0-rc8) · [Install or update](#install-or-update) · [Controls](#controls) · [Create a data pack](docs/MODDING.md)
 
 | Crossroads | First rival battle |
 |---|---|
@@ -25,7 +25,7 @@ FLIP WARS is an offline, turn-based RPG for Knulli. The game runs natively on th
 3. Your rival chooses the type that beats yours. Open **Tracks** for power, accuracy, plays and matchup. Pick a track with A, follow the performance and press A for the response. **Inventory** restores Hype with Juice. **Gear** swaps owned machines for a turn. **Retreat** requires confirmation and is unavailable at official shows.
 4. After the first win, go down and press A to leave the studio. Head north under the train. Press A to enter Needle Drop and bring the pressing to June at the counter.
 5. Go outside and head east under the train to Route 01. Walk or select **Start → Bag → Dirt Bike** to ride. Repeat to dismount. Hold B for a wheelie while riding sideways. Club doors dismount automatically.
-6. The gold mark on the local map shows the club. Enter with A. Approach the resident in the center aisle, win the set, then move up to the headliner. Read the clue and Vee's message. Walk down and press A at the exit. Each medallion opens the east crossing to the next city. **Start → Map** returns to visited stops.
+6. The gold mark on the local map shows the club. Enter with A. Approach the resident in the center aisle, win the set, then move up to the headliner. Read the clue and Vee's message. Walk down and press A at the exit. Each badge opens the east crossing to the next city. **Start → Map** returns to visited stops.
 
 | Stop | Venue | What to look for |
 |---|---|---|
@@ -62,7 +62,7 @@ These affinities belong to the game. Fire beats Earth, Earth beats Water, and Wa
 
 Tilt the left stick to move one way. Center it to stop or to prepare another menu press. B works the same with either control. The D-pad takes priority while pressed.
 
-**Start → Tracks** holds your collection. A plays or stops Curbside on the first row. On another track A assigns it to one of four slots. Declined tracks remain in the collection. Some field effects require medallions. **Start → Bag → Missions** gives leads for side jobs. Buy samples at the bodega and use them at the apartment machine to sell beats. Trade rare vinyl at the bodega for a hidden recording.
+**Start → Tracks** holds your collection. A plays or stops Curbside on the first row. On another track A assigns it to one of four slots. Declined tracks remain in the collection. Some field effects require badges. **Start → Bag → Missions** gives leads for side jobs. Buy samples at the bodega and use them at the apartment machine to sell beats. Trade rare vinyl at the bodega for a hidden recording.
 
 ### Meet the shop crew
 
@@ -77,17 +77,41 @@ Walk up to the counter and press **A**. Change the selection to hear what the wo
 | Thread House | Sol has new colors for your outfit and backpack. |
 | Barbershop | Dre lets you preview your new look. Changes apply as you browse. |
 
-**Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight medallions, return to The Stoop for four championship sets. Save after the broadcast for rematches and a secret encounter.
+**Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight badges, return to The Stoop for four championship sets. Save after the broadcast for rematches and a secret encounter.
 
 **Start → Save** writes one career slot with your room, position, outfit, gear and progress. Save before closing the game. New Game replaces the old story only when you save. Continue can also load a previous street-only position if there is no career. The old position file stays separate. **Quit Game** asks before returning to the launcher. Title settings include battle speed. Settings apply to the current session.
 
 
+## Wardrobe
+
+**Start → Bag → Wardrobe** and **Start → Producer → A** open the same fitting screen. Up and down select a category. Left and right change it. **Y** cycles front, side, back, stage and dirt bike. The barber has a three-way mirror. **A** equips the look. **B** cancels the whole fitting. Use **Start → Save** to keep your outfit across launches.
+
+Pick Puffs, Twists, Curls or Bob. A private local look is also available on devices with both custom sheets. X selects it directly in the fitting screen. Hair, cap, headphones, skin tone, beard and chain choices are available from the start. Threads costs 60 cash and adds red and gold to the jacket, pants, shoes, tee and hoodie. A backpack costs 45 and includes all three colors. Both are one-time purchases at Thread House or the bodega. The bike helmet follows the cap color. Clothing hidden by the helmet or the sampler is visible in the other views.
+
+## Badge case
+
+Defeat each club leader for a unique badge. The award appears after the battle report. A advances to the leader's clue and Miss Vee's message. Open **Start → Badges** to inspect every slot with the stick or D-pad and A. B returns. Save after your win. Older careers show the badges for all clubs already cleared.
+
+| City | Leader | Badge |
+|---|---|---|
+| Rail Yard | Nia North | Royal |
+| Switch End | Finn | Steel |
+| Lantern Row | Mira | Groove |
+| Prism Hill | Sole | Prism |
+| Salt Quay | Rohan | Tidal |
+| Court Park | Rose | Rim |
+| Cinder Point | Jet | Cinder |
+| Neon Ward | Jin | Velvet |
+
+![Wardrobe with three views](docs/wardrobe.png)
+![Eight club badges](docs/badges.png)
+
 ## Install or update
 
-The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. For a move from Ports, use the updated [install.py](https://github.com/ZootedandRebooted/FLIP-WARS/releases/download/v0.7.0-rc7/install.py) from the release to include pending launcher statistics. Place it in the extracted folder in place of the bundled installer. From that folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
+The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. The included installer reads pending FLIP WARS play statistics when moving from Ports. From the extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc7.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.7.0-rc8.zip
 ```
 
 The same command on the handheld uses `/userdata` as the destination. Restart EmulationStation after the first installation. Select the **FLIP WARS** vinyl badge on the main wheel, then open **FLIP WARS**. The installer moves the game out of Ports and copies its play history. It adds a silent eight-second gameplay preview to the game list and to Hypermax-Plus-PixN when installed. Other themes control how they display video. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.

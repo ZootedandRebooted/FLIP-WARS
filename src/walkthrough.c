@@ -42,7 +42,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     Game g={0};District d;Actor a;spawn(&a,m);
     CHECK(open_district(&d,"content/people.tbl"));
     CHECK(game_open(&g,&a,&d,m,s,data));CHECK(g.page==TITLE&&g.row==0);
-    CHECK(room_scale_test(r));
+    CHECK(room_scale_test(r));CHECK(wardrobe_test(r,&g));
     TAP(0);SHOT("title");
     for(int j=0;j<360;j++){TAP(0);}
     CHECK(g.page==TITLE&&g.row==0&&d.room==STREET);
@@ -61,9 +61,19 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     for(int j=0;j<120&&g.page==ESCORT;j++){TAP(0);}
     CHECK(d.room==STUDIO&&g.page==WORDS&&!g.p.name[0]);SHOT("shop");TAP(PLAY);
     CHECK(g.page==NAME);SHOT("name");TAP(PLAY);TAP(RIGHT);TAP(RIGHT);TAP(PLAY);TAP(RIGHT);TAP(RIGHT);TAP(PLAY);TAP(EXIT);SHOT("style");
+    // Keep optional preview inputs out of the fixed first-battle timing.
+    Game editor_state=g;District studio=d;
+    TAP(DOWN);TAP(RIGHT);TAP(DOWN);TAP(DOWN);TAP(DOWN);TAP(RIGHT);
+    CHECK(g.p.outfit[CAP]==1&&g.p.outfit[JACKET]==1);
+    g.view_pose=0;SHOT("blue-cap");TAP(RUN);
+    CHECK(g.page==NAME&&g.p.outfit[CAP]==0&&g.p.outfit[JACKET]==0);
+    g=editor_state;d=studio;
     if(owner_available()){
-        TAP(SAVE);CHECK(g.p.outfit[0]==4);TAP(RIGHT);CHECK(g.p.outfit[0]==1);
+        TAP(SAVE);CHECK(g.p.outfit[0]==4);TAP(RIGHT);CHECK(g.p.outfit[0]==0);TAP(RIGHT);CHECK(g.p.outfit[0]==1);
     }
+    TAP(UP);CHECK(g.row==PARTS);TAP(RIGHT);CHECK(g.p.opponent==10);TAP(LEFT);TAP(DOWN);
+    CHECK(g.row==HAIR&&g.p.opponent==9);
+    g=editor_state;d=studio;
     TAP(LEFT);CHECK(g.p.outfit[0]==0);
     TAP(PLAY);CHECK(g.page==DESK);SHOT("desk");
     Game at_desk=g;
@@ -181,6 +191,33 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     page(&g,LIBRARY);g.row=5;TAP(LOAD);CHECK(g.page==EXPLORE&&(g.p.flags&1));
     page(&g,CHANGE);TAP(RIGHT);TAP(RIGHT);TAP(DOWN);TAP(DOWN);TAP(DOWN);TAP(RIGHT);
     CHECK(g.p.outfit[0]==2&&g.p.outfit[3]==1);SHOT("clothes");TAP(PLAY);
+    {
+        Game prev=g;District original=d;
+        CHECK(fitting_options(&g.p,JACKET)==2&&fitting_options(&g.p,PACK_COLOR)==1);
+        page(&g,PACK);TAP(DOWN);TAP(PLAY);CHECK(g.page==CHANGE);
+        TAP(UP);TAP(RIGHT);CHECK(g.notice&&!g.p.outfit[PACK_COLOR]);
+        TAP(DOWN);TAP(LEFT);TAP(RUN);CHECK(g.page==PACK&&g.row==1&&g.p.outfit[HAIR]==2);
+        page(&g,PROFILE);TAP(PLAY);TAP(DOWN);TAP(RIGHT);TAP(RUN);
+        CHECK(g.page==PROFILE&&!g.p.outfit[CAP]);
+        g.p.cash=105;d.room=DELI;page(&g,SHOP);TAP(DOWN);TAP(DOWN);TAP(PLAY);
+        CHECK(g.p.cash==45&&g.p.bag[5]);TAP(PLAY);CHECK(g.p.cash==45);
+        TAP(DOWN);TAP(PLAY);CHECK(!g.p.cash&&g.p.bag[7]);
+        TAP(PLAY);CHECK(g.p.bag[7]==1&&g.p.cash==0);TAP(RUN);d=original;
+        page(&g,CHANGE);
+        for(int j=1;j<PARTS;j++){
+            TAP(DOWN);CHECK(fitting_options(&g.p,j)==4);
+            int n=(int[]){2,1,3,1,1,1,3,0,2,3,1,3}[j];
+            for(int z=0;z<4&&g.p.outfit[j]!=n;z++){TAP(RIGHT);}
+            CHECK(g.p.outfit[j]==n);
+        }
+        CHECK(g.view_pose==2);SHOT("fitted-back");TAP(LOAD);SHOT("fitted-stage");
+        TAP(LOAD);SHOT("fitted-bike");TAP(LOAD);SHOT("fitted-front");TAP(PLAY);
+        int outfit[PARTS];memcpy(outfit,g.p.outfit,sizeof outfit);
+        CHECK(store_game(&g));memset(g.p.outfit,0,sizeof outfit);
+        CHECK(resume_game(&g)&&!memcmp(outfit,g.p.outfit,sizeof outfit)&&g.p.bag[5]&&g.p.bag[7]);
+        g=prev;d=original;CHECK(store_game(&g));
+        puts("PASS clothing purchase, locked backpack, cancellation, 5 views, equip and outfit reload");
+    }
     printf("PASS delivery, shop upgrade, ride, wheelie, save, dismount, equip and wardrobe\n");
     printf("PASS title, character, names, apartment, studio, starter, counterpick and career save\n");
     g.speed=2;g.audio=NULL;
@@ -254,6 +291,12 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
             TAP(PLAY);CHECK(g.page==MEET);TAP(PLAY);CHECK(g.page==FIGHT);
             attempts++;
             CHECK(play_set(&g));
+            if(g.page==BADGE_WIN){
+                CHECK(g.match.kind==2&&g.match.result==1&&venue<8&&g.p.medals==venue+1);
+                if(!venue){SHOT("badge-royal");}
+                if(venue==7){SHOT("badge-velvet");}
+                TAP(PLAY);CHECK(g.page==CHAPTER);
+            }else CHECK(g.match.kind!=2||g.match.result!=1);
             if(g.page==CHAPTER){TAP(PLAY);if(!venue){SHOT("call");}TAP(PLAY);}
             if(g.page==FINALE){SHOT("champion");for(int i=0;i<4;i++){TAP(PLAY);}}
             while(g.page==LEARN){
@@ -287,6 +330,19 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
         }else{TAP(EXIT);TAP(DOWN);TAP(DOWN);TAP(DOWN);TAP(PLAY);CHECK(g.page==TOUR);}
     }
     CHECK(g.p.elite==4&&g.p.medals==8&&g.p.resident==255);
+    {
+        Game saved=g;
+        TAP(EXIT);CHECK(g.page==EXPLORE);g.menu=(Menu){0};TAP(EXIT);
+        for(int i=0;i<BADGES;i++){TAP(DOWN);}
+        TAP(PLAY);CHECK(g.page==BADGE_CASE&&g.row==7);SHOT("badges");
+        TAP(DOWN);CHECK(g.row==3);TAP(PLAY);CHECK(g.sub);SHOT("badge-info");
+        TAP(RUN);TAP(RUN);CHECK(g.menu.active&&g.menu.row==BADGES);
+        TAP(PLAY);TAP(EXIT);CHECK(!g.menu.active&&g.page==EXPLORE);
+        g.p.station=0;g.match.kind=2;g.new_medal=false;
+        int cash=g.p.cash;tour_reward(&g);CHECK(g.p.medals==8&&g.p.cash==cash&&!g.new_medal);
+        g=saved;
+        puts("PASS eight leader badges, case, details, rematch protection and return to menu");
+    }
     CHECK((g.p.flags&CONTRACT)&&(g.p.flags&CLEAN_CUT)&&(g.p.flags&(FOUND<<4)));
     printf("PASS eight connected cities, two detours, ferry reel, Soot, contract and return home\n");
     for(int i=0;i<4;i++){TAP(UP);}
@@ -295,6 +351,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     TAP(PLAY);CHECK(g.page==MEET&&g.from==5);
     TAP(PLAY);CHECK(g.page==FIGHT&&g.match.kind==5);
     CHECK(resume_game(&g)&&g.p.champion&&g.p.medals==8&&g.p.station==8);
+    CHECK(g.p.medals==8);
     printf("PASS champion save and hidden producer encounter\n");
     int money=g.p.cash,rank=g.p.level,tier=g.p.gear;
     arrive(&g,0,2048,480);
@@ -317,6 +374,9 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     TAP(PLAY);TAP(LEFT);TAP(PLAY);CHECK(g.page==PROLOGUE);TAP(PLAY);
     CHECK(g.page==EXPLORE&&d.room==HOME&&!g.menu.active&&!g.p.name[0]);
     CHECK(g.p.level==1&&g.p.machine==-1&&!g.p.bike&&!g.p.medals&&!g.p.won&&!g.p.champion);
+    TAP(EXIT);for(int j=0;j<BADGES;j++){TAP(DOWN);}TAP(PLAY);
+    CHECK(g.page==BADGE_CASE&&!g.row&&!g.p.medals);SHOT("badges-empty");
+    TAP(PLAY);CHECK(g.sub&&!g.p.medals);TAP(EXIT);CHECK(g.page==EXPLORE&&!g.menu.active);
     CHECK(g.page==EXPLORE&&d.room==HOME&&g.p.level==1);
     CHECK(resume_game(&g)&&g.p.champion&&g.p.medals==8);
     spawn(&a,m);CHECK(open_district(&d,"content/people.tbl"));

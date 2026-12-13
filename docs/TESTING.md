@@ -39,3 +39,9 @@ During verification the renderer draws each walking pose onto a temporary solid 
 ## Launcher and opening
 
 Check that only the dedicated system lists the game. Confirm its badge, motion in the preview window, and that selecting the game opens the title. Even with an existing save the highlighted row should read **Start New Game**. Press A to open Miss Vee's message, then B to go back. Confirm that Continue still opens the previous save. The automated replay also checks the prologue before and after saving. For a normal launch the first line containing `startup screen` in `play.log` should include `screen=title selected=start_new_game`.
+
+## Wardrobe and badges
+
+The verification pass compares rendered pixels for each accessory or clothing value with all the other options at their defaults. The figures are drawn without labels. The private look runs the same checks when both local sheets are present in the isolated test folder. Only the four public characters are used in the saved screenshots. Verify that a backpack alone changes color, a canceled fitting restores all choices, and a saved fitting persists. Check the five views on the wardrobe page and the barber's mirror.
+
+The campaign awards pins only for eight first victories over club leaders. Check the first and last ceremonies, case navigation, locked and filled slots, duplicate reward prevention, a saved championship and an empty new career.

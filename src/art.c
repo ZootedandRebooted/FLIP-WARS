@@ -193,18 +193,16 @@ static void room_people(const District *d);
 static SDL_Texture *stage,*performer,*private_perf,*private_walk,*cast,*party,*fade,*bob;
 static SDL_Texture *flex,*apartment,*records,*font_atlas;
 #include "skin.inc"
-static void costume(SDL_Renderer *,int,int,int,int);
+static void costume(int,int,int,int,int);
 static void indoor_actor(SDL_Renderer *r,const Actor *p,int x,int feet,int h){
-    int look=active?active->p.outfit[0]:1;
-    if(look==4&&!private_walk)look=0;
+    int look=active?model_id(&active->p):1;
     int pose=(int[]){0,1,0,2}[p->walk/20];
     int row=p->dir==UP?0:p->dir==DOWN?2:1;
-    SDL_Texture *sheet=(SDL_Texture *[]){flex,producer,fade,bob,private_walk}[look];
-    if(active&&styled)sheet=styled;
+    SDL_Texture *sheet=active?walk_texture(&active->p):producer;
     int lift=pose?2:0;
     blit(r,shade,x-h/4,feet-7,h/2,12);
     person(r,sheet,walks[look][3*row+pose],x,feet-lift,h,p->dir==LEFT||(row!=1&&pose==2));
-    if(active)costume(r,x,feet-lift,h,p->dir);
+    if(active)costume(x,feet-lift,h,p->dir,pose);
 }
 // Verify the actual rendered rows on the current backend. The temporary plate
 // never reaches the display or disk, including when an owner look is installed.
@@ -244,25 +242,7 @@ static void hero(SDL_Renderer *r,const Actor *p,int sx,int sy,int height){
     if(active&&active->p.riding&&p==active->a&&!active->d->room){
         ride(r,sx,sy,height+11+(p->walk/18)%2,p->dir,active->spin);return;
     }
-    if(active)style_update(&active->p);
-    int width=height*49/100;
-    int row=p->dir==UP?0:p->dir==DOWN?2:1;
-    int pose=(int[]){0,1,0,2}[p->walk/20];
-    int center=(int[]){292,619,955}[pose];
-    int top=(int[]){11,421,835}[row];
-    SDL_Rect src={center-98,top,196,381};
-    SDL_Rect dst={sx-width/2,sy-height-(pose?2:0),width,height};
-    SDL_Texture *skin=producer;
-    if(active&&active->p.outfit[0]!=1){
-        int i=active->p.outfit[0];skin=i==4&&private_walk?private_walk:i==2?fade:i==3?bob:flex;
-        src=(SDL_Rect){(int[]){286,620,957}[pose]-106,(int[]){7,424,834}[row],212,396};
-        width=height*212/396;
-    }
-    if(active&&styled)skin=styled;
-    bool flip=p->dir==LEFT||(row!=1&&pose==2);
-    blit(r,shade,sx-height/4-3,sy-9,height/2+6,11);
-    SDL_RenderCopyEx(r,skin,&src,&dst,0,NULL,flip?SDL_FLIP_HORIZONTAL:SDL_FLIP_NONE);
-    if(active)costume(r,sx,sy-(pose?2:0),height,p->dir);
+    indoor_actor(r,p,sx,sy,height);
 }
 static void pedestrian(SDL_Renderer *r,const Actor *a,const Local *p,unsigned tick){
     static const SDL_Rect frames[]={
@@ -442,12 +422,12 @@ static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool w
 static void pointer(int x,int y,Color c){
     for(int j=-8;j<=8;j++)rect(x,y+j,10-abs(j),1,c);
 }
-static const char *titles[]={"PRODUCER","TRACKS","BAG","MAP","SAVE","LOAD","OPTIONS","NEW GAME","QUIT GAME"};
+static const char *titles[]={"PRODUCER","TRACKS","BAG","MAP","BADGES","SAVE","LOAD","OPTIONS","NEW GAME","QUIT GAME"};
 static void icon(int x,int y,int n,Color c){
     const Uint8 marks[][9]={
         {28,62,62,28,0,62,127,127,65},{3,31,31,17,17,23,119,112,0},
         {28,34,127,65,127,73,65,127,0},{17,59,109,73,73,73,91,110,68},
-        {126,83,83,67,127,65,93,65,127},{28,34,65,72,76,65,34,28,0},
+        {28,62,107,119,107,62,28,54,34},{126,83,83,67,127,65,93,65,127},{28,34,65,72,76,65,34,28,0},
         {34,28,127,99,99,127,28,34,0},{8,8,8,127,8,8,8,0,0},{62,34,32,47,47,32,34,62,0}};
     for(int j=0;j<9;j++)for(int i=0;i<7;i++)if(marks[n][j]&(64>>i))rect(x+i*3,y+j*3,3,3,c);
 }
@@ -467,13 +447,13 @@ static SDL_Texture *make_menu(SDL_Renderer *r,const Hud *ui,int location){
     for(int i=0;i<5;i++)rect(845+i*9,62-(i%3+1)*9,5,(i%3+1)*9,0x5be4e9);
     for(int i=0;i<MENU_SIZE;i++){
         bool selected=i==m->row;
-        int y=88+46*i;
+        int y=86+42*i;
         if(selected){
-            panel(638,y,280,43,GOLD);
-            pointer(650,y+23,INK);
+            panel(638,y,280,39,GOLD);
+            pointer(650,y+20,INK);
         }
-        icon(678,y+10,i,selected?INK:0x76dfde);
-        text(719,y+14,titles[i],3,selected?INK:PAPER);
+        icon(678,y+6,i,selected?INK:0x76dfde);
+        text(719,y+10,titles[i],3,selected?INK:PAPER);
     }
     rect(644,507,265,2,0x665475);
     text(654,523,ui->pad?"A  OK      B  BACK":"C  OK      Z  BACK",2,0xffde87);
@@ -498,6 +478,9 @@ static SDL_Texture *make_menu(SDL_Renderer *r,const Hud *ui,int location){
             text(75,282,"RED AWNING    /   BODEGA",2,0x94ede0);
             text(75,323,"EAST GATE     /   STUDIO",2,0x94ede0);
             text(75,363,"CROSS ON WALK",2,GOLD);break;
+        case BADGES:
+            text(75,230,"BADGE CASE",3,GOLD);
+            text(75,292,"BEAT EACH CLUB LEADER",2,PAPER);break;
         case OPTIONS:
             for(int i=0;i<2;i++){
                 if(m->choice==i)pointer(73,244+i*64,GOLD);
@@ -506,7 +489,7 @@ static SDL_Texture *make_menu(SDL_Renderer *r,const Hud *ui,int location){
             }
             text(75,366,"LEFT / RIGHT TO CHANGE",2,GOLD);break;
         default:
-            text(75,229,m->row==SLOT?(active?"SAVE YOUR STORY":"SAVE YOUR POSITION"):m->row==RESTORE?"LOAD LAST SAVE":m->row==NEW_STORY?"START NEW GAME?":"EXIT TO PORTS",3,PAPER);
+            text(75,229,m->row==SLOT?(active?"SAVE YOUR STORY":"SAVE YOUR POSITION"):m->row==RESTORE?"LOAD LAST SAVE":m->row==NEW_STORY?"START NEW GAME?":"EXIT TO LAUNCHER",3,PAPER);
             if(m->row==NEW_STORY){
                 text(75,267,"UNSAVED PROGRESS WILL BE LOST",2,0xf8a689);
                 text(75,297,"OLD SAVE STAYS UNTIL YOU SAVE",2,0x87e5df);

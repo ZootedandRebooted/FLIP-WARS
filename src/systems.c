@@ -49,10 +49,11 @@ static void buy(Game *g){
     Career *p=&g->p;int id=stock[g->d->room==PLAZA?2:g->d->room==WAX][g->row];
     if(id==1&&p->gear>=5){tell(g,"MACHINE FULLY UPGRADED");return;}
     int price=id==1?costs[p->gear+1]:items[id].price;
-    if(p->cash<price){tell(g,"NEED %d MORE CASH",price-p->cash);return;}
     if((id==3||id==4||id==5||id==7)&&p->bag[id]){tell(g,"ALREADY OWNED");return;}
+    if(p->cash<price){tell(g,"NEED %d MORE CASH",price-p->cash);return;}
     if(id==1&&p->machine<0){tell(g,"VISIT VEE FIRST");return;}
     p->cash-=price;p->bag[id]++;
+    if(id==5||id==7){tell(g,"%s UNLOCKED / START - BAG - WARDROBE",items[id].name);return;}
     if(id==0)p->juice++;
     if(id==1){p->gear++;p->hp=artist(p->name,p->machine,p->level,p->gear).max;}
     if(id==4){unlock(g,9);learn_next(g);return;}
@@ -135,7 +136,7 @@ bool system_input(Game *g,unsigned k){
                     for(int j=0;j<4;j++)if(p->kit[j]==id)equipped=true;
                     int ability=tracks[id].field;
                     if(!equipped||!ability){tell(g,"EQUIP A FIELD TRACK FIRST");return true;}
-                    if(p->medals<ability-1){tell(g,"NEED %d MEDALLIONS",ability-1);return true;}
+                    if(p->medals<ability-1){tell(g,"NEED %d BADGES",ability-1);return true;}
                     page(g,EXPLORE);
                     if(ability==1){p->flags^=1;tell(g,"STREET LIGHTS %s",p->flags&1?"UP":"NORMAL");}
                     else if(ability==2||ability==4||ability==6){
@@ -184,20 +185,44 @@ bool system_input(Game *g,unsigned k){
     case JOB:
         if(k&(RUN|PLAY))page(g,PACK);
         break;
-    case CHANGE:
-        g->row=step_index(g->row,12,k&(UP|DOWN));
-        if(k&(LEFT|RIGHT)){
-            int row=g->row;
-            if(row==11&&!p->bag[7])tell(g,"BACKPACK / BODEGA");
-            else p->outfit[row]=step_index(p->outfit[row],row<4||p->bag[5]?4:2,k&(LEFT|RIGHT));
-        }
-        if((k&SAVE)&&owner_available())p->outfit[0]=4;
-        if(k&(RUN|PLAY)){
-            bool cut=g->sub&&(k&PLAY);page(g,EXPLORE);
-            if(cut)tell(g,"DRE / SEE YOU AT THE NEXT SHOW.");
-        }
-        break;
+    case CHANGE:fitting_input(g,k);break;
     default:return false;
     }
     return true;
+}
+
+// LOOK appends the rival to the same wardrobe used by the barber and the bag.
+int fitting_options(const Career *p,int row){
+    if(row==HAIR)return owner_available()?5:4;
+    if(row==PARTS)return 12;
+    if(row==PACK_COLOR)return p->bag[7]?4:1;
+    if(row==BEARD||row==CHAIN||row<=TONE||p->bag[5])return 4;
+    return 2;
+}
+void fitting_input(Game *g,unsigned k){
+    bool first=g->page==LOOK;
+    if(k&RUN){
+        memcpy(g->p.outfit,g->fitting,sizeof g->fitting);g->p.opponent=g->prior_rival;
+        int back=first?NAME:g->return_to==PROFILE?PROFILE:g->return_to==PACK?PACK:EXPLORE;
+        page(g,back);if(back==PACK)g->row=1;return;
+    }
+    if((k&PLAY)||(first&&(k&EXIT))){
+        bool barber=g->sub;
+        page(g,first?DESK:EXPLORE);
+        if(barber)tell(g,"DRE / SEE YOU AT THE NEXT SHOW.");
+        return;
+    }
+    if(k&(UP|DOWN)){
+        g->row=step_index(g->row,PARTS+first,k&(UP|DOWN));
+        g->notice=0;
+        if(g->row==PACK_COLOR)g->view_pose=2;
+        else if(g->row==BEARD||g->row==CHAIN||g->row==TEE||g->row==TONE)g->view_pose=0;
+    }
+    if(k&LOAD)g->view_pose=(g->view_pose+1)%(g->sub?3:5);
+    if((k&SAVE)&&owner_available()){g->p.outfit[HAIR]=4;g->notice=0;}
+    if(!(k&(LEFT|RIGHT)))return;
+    int row=g->row,count=fitting_options(&g->p,row);
+    if(count==1){tell(g,"BACKPACK / BUY AT THREAD HOUSE OR THE BODEGA");return;}
+    int *value=row==PARTS?&g->p.opponent:&g->p.outfit[row];
+    *value=step_index(*value,count,k&(LEFT|RIGHT));g->notice=0;
 }
