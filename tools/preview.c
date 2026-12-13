@@ -32,6 +32,19 @@ static void reel_border(int frame,int scene){
 static void rows(SDL_Surface *s,int y,int n){
     assert(fwrite((Uint8*)s->pixels+s->pitch*y,s->pitch,n,stdout)==(size_t)n);
 }
+// One 80-pixel left/right cycle per second. Sample the path at the game
+// clock so the feet and camera move together while traffic stays in real time.
+static void stroll(Actor *actor,Actor start,int ticks){
+    int distance=ticks*80/60;
+    actor->walk=distance%80;
+    if(start.dir==RIGHT){
+        actor->x=start.x+distance;
+        follow_actor(actor);
+    }else{
+        assert(start.dir==UP);
+        actor->y=start.y-distance;
+    }
+}
 int main(void){
     assert(!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_TIMER));
     SDL_Surface *s=SDL_CreateRGBSurfaceWithFormat(0,1024,768,32,SDL_PIXELFORMAT_ARGB8888);
@@ -45,18 +58,27 @@ int main(void){
     page(&g,EXPLORE);
     strcpy(g.p.name,"ACE");g.p.level=2;g.p.hp=37;g.p.chapter=2;g.p.won=1;
     g.p.bike=1;g.p.machine=0;g.p.machines=1;g.p.outfit[0]=1;
-    a.x=508;a.y=906;a.dir=RIGHT;follow_actor(&a);
+    a.x=786;a.y=906;a.dir=RIGHT;follow_actor(&a);
     for(int scene=0;scene<4;scene++){
         if(scene==1){arrive(&g,0,32,ROUTE_Y);g.p.riding=1;g.notice=0;}
-        if(scene==2){arrive(&g,0,city_door(0),496);assert(visit(&g,PLAY)&&d.room==CLUB);}
+        if(scene==2){
+            arrive(&g,0,city_door(0),496);
+            assert(visit(&g,PLAY)&&d.room==CLUB);
+            d.inside.y=632;
+        }
         if(scene==3)challenge(&g,0,0,"KILO",2,2,false);
+        Actor start=scene==0?a:d.inside;
         for(int t=0;t<120;t++){
             unsigned pressed=0,held=0;
-            if(!scene)held=RIGHT|RUN;
             if(scene==1)held=RIGHT|(t>=18&&t<97?RUN:0);
-            if(scene==2&&t>=15&&t<48)held=UP;
             if(scene==3&&(t==22||t==34||t==54))pressed=PLAY;
             assert(!game_tick(&g,pressed,held));
+            if(scene==0){
+                stroll(&a,start,t);
+                assert(clear_at(&m,a.x,a.y));
+            }
+            // Three steps up the aisle, then hold on the challenge prompt.
+            if(scene==2&&t>=6&&t<=96)stroll(&d.inside,start,t-6);
             if(t%2)continue;
             reel_border(60*scene+t/2,scene);
             SDL_RenderPresent(r);rows(s,0,156);
@@ -66,6 +88,7 @@ int main(void){
             game_draw(r,&g);SDL_RenderPresent(r);rows(s,0,768);
             assert(fwrite(footer,1,sizeof footer,stdout)==sizeof footer);
         }
+        if(scene==2)assert(d.inside.y>=RESIDENT_ROW&&d.inside.y<=531&&!d.inside.walk);
     }
     game_free();close_art();SDL_DestroyRenderer(r);SDL_FreeSurface(s);SDL_Quit();
     return 0;

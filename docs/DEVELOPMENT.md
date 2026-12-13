@@ -134,3 +134,9 @@ Knulli had deferred recent play statistics to its recovery file. The original in
 ## 0.7.0-rc9 · Title screen
 
 Removed the lower-right publisher and year strip. The title menu still opens on Start New Game and includes Credits. Updated the launcher's still image. Compared the saved and empty title frames to rc8. All changed pixels were inside the former 363 × 42 strip.
+
+### rc9 preview update · Walking pace
+
+The old Crossroads shot held Run for its entire two seconds. The preview renderer now advances the player and the walking poses together at 80 world pixels per second, one full left/right cycle. In the Crown Room the producer takes three steps and waits at the challenge prompt. Traffic, music bars, the dirt bike and battle keep the original clock. The loop remains eight seconds at 30 fps. No gameplay or save code changed.
+
+Measured 15 frames between steps in both shots. The Brick Pro decoded all 240 frames from each menu path. The host replay and installation tests passed. The rc9 executable and game data are unchanged. A launcher already playing the old file may keep it open until the next selection.
