@@ -48,7 +48,7 @@ static unsigned keyboard(void){
     return (k[SDL_SCANCODE_LEFT]?LEFT:0)|(k[SDL_SCANCODE_RIGHT]?RIGHT:0)|
         (k[SDL_SCANCODE_UP]?UP:0)|(k[SDL_SCANCODE_DOWN]?DOWN:0)|
         (k[SDL_SCANCODE_Z]?RUN:0)|(k[SDL_SCANCODE_C]?PLAY:0)|
-        (k[SDL_SCANCODE_S]?SAVE:0)|(k[SDL_SCANCODE_L]?LOAD:0)|
+        (k[SDL_SCANCODE_L]?LOAD:0)|
         (k[SDL_SCANCODE_ESCAPE]?EXIT:0);
 }
 static void open_pad(Pad *p){
@@ -97,14 +97,14 @@ static bool location_checks(SDL_Renderer *r,const Map *m,const char *data){
     spawn(&b,m);
     for(int i=DELI;i<=STUDIO;i++){
         b.x=i==DELI?449:1024;b.y=i==DELI?584:894;
-        if(!clear_at(m,b.x,b.y)||decide(&ui.menu,PLAY,&d,&b)!=ENTER_ROOM)return false;
+        if(!clear_at(m,b.x,b.y)||decide(&ui.menu,LOAD,&d,&b)!=ENTER_ROOM)return false;
         switch_room(&d,doorway(&d,&b));
         if(d.room!=i)return false;
         for(int j=0;j<26;j++)district_walk(&d,&b,m,UP);
         if(doorway(&d,&b)||draw_scene(r,&b,&ui,&d)||
            !capture(r,data,i==DELI?"bodega.bmp":"studio.bmp"))return false;
         for(int j=0;j<26;j++)district_walk(&d,&b,m,DOWN);
-        if(decide(&ui.menu,PLAY,&d,&b)!=STEP_OUT)return false;
+        if(decide(&ui.menu,LOAD,&d,&b)!=STEP_OUT)return false;
         switch_room(&d,STREET);
     }
     spawn(&b,m);
@@ -193,7 +193,7 @@ int main(int argc,char **argv){
     bool attached=real.device&&SDL_JoystickGetAttached(real.device)&&
         SDL_JoystickNumButtons(real.device)>=15;
     bool audio_ok=!SDL_InitSubSystem(SDL_INIT_AUDIO)&&open_sound(&sound,c.volume,"content/check.beat");
-    if(audio_ok)printf("audio=%s rate=48000 channels=2 format=S16 buffer=512\n",SDL_GetCurrentAudioDriver());
+    if(audio_ok)printf("audio=%s rate=48000 channels=2 format=S16 buffer=1024\n",SDL_GetCurrentAudioDriver());
     else fprintf(stderr,"Audio unavailable: %s\n",SDL_GetError());
     Game story={0};
     bool normal=!verify&&!benchmark&&!reload;
@@ -258,10 +258,10 @@ int main(int argc,char **argv){
             ttl=0;
         }
         int action=normal?NOTHING:decide(&ui.menu,pressed,&city,&a);
-        // The validation pad still exercises X and Y as inert field keys.
+        // The validation pad still exercises the unused X and Y on empty ground.
         // Use the real Start menu path to exercise the isolated test slot.
         if(verify&&(loops==219||loops==302)){
-            if(action!=NOTHING||(pressed&(SAVE|LOAD))==0)goto done;
+            if(action!=NOTHING||(loops==219?(pressed&SAVE)!=0:!(pressed&LOAD)))goto done;
             int item=loops==219?SLOT:RESTORE;
             Menu menu={0};
             decide(&menu,EXIT,&city,&a);
@@ -270,7 +270,7 @@ int main(int argc,char **argv){
             if(menu.choice)decide(&menu,LEFT,&city,&a);
             action=decide(&menu,PLAY,&city,&a);
             if(action!=(item==SLOT?WRITE_SLOT:READ_SLOT))goto done;
-            if(item==RESTORE)puts("PASS Start menu save and load only / X and Y ignored");
+            if(item==RESTORE)puts("PASS Start menu save and load only / X unbound, Y contextual");
         }
         if(benchmark&&loops==2)action=TOGGLE;
         if(action==ENTER_ROOM){
@@ -384,7 +384,7 @@ int main(int argc,char **argv){
         printf("pcm_frames=%llu nonzero_frames=%llu\n",sound.emitted,sound.nonzero);
         bool venues=!verify||location_checks(renderer,&m,data);
         bool passed=campaign&&venues&&collided&&saved&&loaded&&walked&&a.x==save_x&&a.y==save_y&&
-                   max_pan>150&&max_vertical>20&&snapshots==4&&test.hat==15&&test.buttons==496&&analog.stick_mask==15&&analog.buttons==test.buttons&&
+                   max_pan>150&&max_vertical>20&&snapshots==4&&test.hat==15&&test.buttons==432&&analog.stick_mask==15&&analog.buttons==test.buttons&&
                    audio_ok&&sound.bed[0].nonzero>0&&sound.bed[1].nonzero>0&&sound.nonzero>48000&&quit_prompt&&loops==416&&quit;
         result=verify&&!passed?4:0;
         if(verify)printf("automated=%s\n",passed?"PASS":"FAIL");

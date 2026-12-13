@@ -126,8 +126,8 @@ static void hub_input(Game *g,unsigned k,unsigned held){
             if(k&EXIT){queue(l,"LEAVE\n");h->busy=true;}
             else if(k&PLAY){
                 int i=hub_near(l);
-                if(i>=0)inspect_contact(h,h->visitors[i].name);else hub_note(h,10);
-            }else if(k&SAVE)queue(l,"BEAT\n");
+                if(i>=0)inspect_contact(h,h->visitors[i].name);
+            }else if((k&LOAD)&&(held&RUN))queue(l,"BEAT\n");
             else if(k&LOAD){h->row=0;h->page=HUB_PEOPLE;}
             return;
         }
@@ -139,8 +139,8 @@ static void hub_input(Game *g,unsigned k,unsigned held){
     if(h->page==HUB_MAIN){
         if(k&RUN){reset_room(g);page(g,TITLE);return;}
         if(k&LOAD){reset_room(g);return;}
-        if(k&SAVE)queue(l,"PRIVACY\n");
-        h->main=step_index(h->main,6,k);
+        if(k&LEFT)queue(l,"PRIVACY\n");
+        h->main=step_index(h->main,6,k&(UP|DOWN));
         if(k&PLAY){
             h->timer=h->row=0;
             switch(h->main){

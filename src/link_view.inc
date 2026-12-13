@@ -52,8 +52,8 @@ static void link_city(Game *g){
         print_at(41,97,2,GOLD,l->votes[l->seat]?"CHALLENGE SENT    A  CANCEL":"FRIEND CHALLENGES YOU    A  ACCEPT");
     }
     fill(17,713,990,42,INK,235);
-    link_center(512,727,2,PAPER,l->seat?"A  BATTLE    B  RUN    X  PLAY BEAT    HOST PICKS CITY    START  LEAVE":
-                                        "A  BATTLE    B  RUN    X  PLAY BEAT    Y  NEXT CITY    START  LEAVE");
+    link_center(512,727,2,PAPER,l->seat?"A  MEET    B  RUN    B+Y  PLAY BEAT    HOST PICKS CITY    START  LEAVE":
+                                        "A  MEET    B  RUN    B+Y  PLAY BEAT    Y  NEXT CITY    START  LEAVE");
 }
 static void link_arena(Game *g){
     Link *l=&g->link;Duel *d=&g->match;
@@ -72,7 +72,7 @@ static void link_arena(Game *g){
         print_at(550,606,3,PAPER,"HYPE   %d / %d",d->side[0].hp,d->side[1].hp);
         const char *votes[]={"CHOOSING","REMATCH","CITY WALK"};
         print_at(47,658,3,PAPER,"YOU  %s      RIVAL  %s",votes[l->votes[l->seat]],votes[l->votes[!l->seat]]);
-        print_at(47,713,2,MINT,"A  REMATCH      X  CITY WALK      B  HUB");
+        print_at(47,713,2,MINT,"A  REMATCH      Y  CITY WALK      B  HUB");
         print_at(758,713,2,GOLD,"%s",l->hub.ranked?"RANKED":"CASUAL");
         if(l->hub.timer){box(32,675,932,67,INK);link_center(510,697,2,HOT,l->hub.notice);}
     }

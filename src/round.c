@@ -12,28 +12,36 @@ Producer story_artist(const char *name,int rig,int level,int gear){
 void challenge(Game *g,int kind,int id,const char *name,int level,int rig,bool official){
     Career *p=&g->p;Duel *d=&g->match;
     if(g->audio&&g->audio->playing)toggle_sound(g->audio);
-    g->new_medal=false;
+    g->new_medal=false;g->unsaved=false;
+    g->contact=kind*8+(kind==4?p->elite%4:kind==5||kind==0?0:p->station);
+    g->practice=kind==6&&p->meetings[g->contact]==BEATEN;
     *d=(Duel){.rng=(unsigned)g->tick+686u,.kind=kind,.id=id,.official=official,.clip=-1};
     d->side[0]=story_artist(p->name,p->machine,p->level,p->gear);
     d->side[1]=artist(name,rig,level,0);
     Producer *a=&d->side[0],*b=&d->side[1];
     for(int i=0;i<4;i++){a->moves[i]=p->kit[i];a->left[i]=tracks[p->kit[i]].limit;}
+    if(p->hp>0&&p->hp<a->max)a->hp=a->shown=p->hp;
     if(kind==1||kind==3){
         b->max-=b->max/5;b->hp=b->shown=b->max;
         b->style-=b->style/6;b->creative-=b->creative/6;
     }
     if(kind>0){b->moves[0]=10+id%8;b->left[0]=tracks[b->moves[0]].limit;}
-    if(!kind){b->max=b->hp=b->shown=20;}
-    d->start_xp=p->xp;
+    if(kind==7){b->moves[0]=g->flip;b->left[0]=tracks[g->flip].limit;}
+    if(!kind){b->max=b->hp=b->shown=20;b->style/=2;b->creative/=2;}
+    d->start_xp=p->xp;d->venue=g->d->room==CLUB?p->station:0;
     d->mode=g->speed==2?COMMAND:FACE_OFF;
     d->timer=d->duration=g->speed==0?104:39;
     snprintf(d->message,sizeof d->message,"%s challenges you with the %s!",name,rigs[rig].name);
     page(g,FIGHT);
 }
-static void finish_round(Game *g,int result){
+// Commit once at the boundary between the last move and the fade. The
+// battle retains its own render state while the world is ready for Continue.
+static void settle(Game *g,int result){
     Duel *d=&g->match;Career *p=&g->p;
-    d->result=result;d->mode=COMMAND;
-    if(result==1){
+    if(d->result)return;
+    d->result=result;
+    if(d->kind!=7&&!g->practice)p->meetings[g->contact]=result==1?BEATEN:result<0?LOST:ACCEPTED;
+    if(result==1&&!g->practice){
         int prize=60+15*d->side[1].level;
         p->cash+=prize;p->rep+=d->official?12:4;
         if(p->level<100){p->xp+=110;p->level+=p->xp/100;p->xp%=100;}
@@ -41,9 +49,22 @@ static void finish_round(Game *g,int result){
         p->won++;p->chapter=2;reward(g);
         snprintf(d->message,144,"You beat %s! 110 XP and %d cash. Level %d.",d->side[1].name,prize,p->level);
         tour_reward(g);
-    }else snprintf(d->message,144,result==2?"You left the set.":"Out of Hype! Miss Vee takes you home to recover.");
-    p->hp=result<0?0:story_artist(p->name,p->machine,p->level,p->gear).max;
-    page(g,RESULT);
+        if(d->kind==4&&p->elite==4)p->champion=1;
+        p->hp=story_artist(p->name,p->machine,p->level,p->gear).max;
+    }else if(result<0){
+        int lost=g->practice||d->kind==0?0:p->cash/2;
+        p->cash-=lost;
+        snprintf(d->message,144,"You lost the battle. Lost $%d. Back to your %s.",lost,p->studio?"last studio":"apartment");
+        int prior=g->page;studio_return(g);g->page=prior;
+    }else{
+        if(!g->practice)p->hp=d->side[0].hp;
+        snprintf(d->message,144,"%s",g->practice?"Practice complete. No prize or entry fee.":"You left the set.");
+    }
+    if(d->kind==7){g->rest_steps=10;p->steps=0;}
+    g->unsaved=!store_game(g);
+}
+static void finish_round(Game *g,int result){
+    settle(g,result);g->match.mode=COMMAND;page(g,RESULT);
 }
 static void command(Duel *d){
     d->mode=COMMAND;d->pos=0;d->message[0]=0;
@@ -56,6 +77,25 @@ static void timed(Game *g,int mode,int standard,int fast){
 static void cue(Game *g,int who,int slot){
     Duel *d=&g->match;Producer *a=&d->side[who];
     for(int i=0;i<2;i++)d->before[i]=d->side[i].hp;
+    if(slot==4){
+        int id=d->pos;
+        (*amount(&g->p,id))--;
+        d->actor=0;d->clip=-1;d->spent=1;d->damage=0;d->miss=d->critical=false;
+        snprintf(d->announce,sizeof d->announce,"Used %s!",goods[id].name);
+        snprintf(d->message,sizeof d->message,"%s",goods[id].desc);
+        if(id==JUICE||id==BOTTLE){
+            int before=a->hp;a->hp+=id==JUICE?20:50;if(a->hp>a->max)a->hp=a->max;
+            snprintf(d->message,sizeof d->message,"Restored %d stamina.",a->hp-before);
+        }else if(id==SLATE)a->stun=a->slow=a->echo=0;
+        else if(id==RESET_TAPE){if(a->stun)a->stun=0;else if(a->echo)a->echo=0;else a->slow=0;}
+        else if(id==BATTERIES)a->left[d->gear_choice]=tracks[a->moves[d->gear_choice]].limit;
+        else if(id==BLANK){
+            bool success=roll(d,100)<(g->rare?24u:80u);
+            if(success)unlock(g,g->flip);
+            snprintf(d->message,sizeof d->message,success?"Recorded %s!":"%s slipped away. Tape used.",tracks[g->flip].name);
+        }
+        timed(g,PERFORMING,34,16);return;
+    }
     if(slot>=5){
         // Equipment swaps reassign stats for this set only. Keep plays,
         // statuses and current Hype. The rival still gets a response.
@@ -71,7 +111,6 @@ static void cue(Game *g,int who,int slot){
     if(!perform(d,who,slot)){
         command(d);snprintf(d->message,sizeof d->message,"No plays left.");return;
     }
-    if(!who&&d->spent)g->p.juice--;
     if(d->clip>=0){
         Track *t=&tracks[d->clip];
         snprintf(d->announce,sizeof d->announce,"%s plays %s!",a->name,t->name);
@@ -101,23 +140,26 @@ static void next_action(Game *g){
     Duel *d=&g->match;Producer *a=d->side,*b=a+1;
     if(!a->hp||!b->hp){
         if(g->speed==2){finish_round(g,a->hp?1:-1);return;}
-        snprintf(d->message,sizeof d->message,"%s ran out of Hype!",a->hp?b->name:a->name);
+        settle(g,a->hp?1:-1);
         timed(g,FADE_OUT,54,22);return;
     }
     if(d->second>=0){cue(g,d->second,d->pending);d->second=-1;return;}
     command(d);
     if(a->charge>=0)turn(g,a->charge);
-    else if(!a->left[0]&&!a->left[1]&&!a->left[2]&&!a->left[3])finish_round(g,-1);
+    else if(!a->left[0]&&!a->left[1]&&!a->left[2]&&!a->left[3]){
+        a->left[0]=1;snprintf(d->message,sizeof d->message,"Freestyle! One play on track one.");
+    }
 }
 void fight_input(Game *g,unsigned k){
     Duel *d=&g->match;Producer *a=d->side,*b=a+1;
     bool next=!!(k&(PLAY|RUN));
+    if((!a->hp||!b->hp)&&d->mode==PERFORMING)next=false;
     if(d->mode==FACE_OFF){
         if(next||--d->timer<=0)command(d);
         return;
     }
     if(d->mode==FADE_OUT){
-        if(next||--d->timer<=0)finish_round(g,a->hp?1:-1);
+        if(--d->timer<=0)finish_round(g,a->hp?1:-1);
         return;
     }
     if(d->mode==PERFORMING){
@@ -133,7 +175,7 @@ void fight_input(Game *g,unsigned k){
         return;
     }
     if(d->mode==REPORT){
-        if(next||(g->speed&&--d->timer<=0))next_action(g);
+        if(!a->hp||!b->hp||next||(g->speed&&--d->timer<=0))next_action(g);
         return;
     }
     if(k&RUN){
@@ -149,6 +191,11 @@ void fight_input(Game *g,unsigned k){
             else command(d);
         }
         return;
+    }
+    if(d->mode==BATTLE_BAG){
+        if(k&15)d->message[0]=0;
+        d->pos=step_index(d->pos,GOODS,k&(UP|DOWN));
+        d->gear_choice=step_index(d->gear_choice,4,k&(LEFT|RIGHT));
     }
     if(d->mode==BATTLE_GEAR&&(k&(LEFT|RIGHT|UP|DOWN))){
         for(int i=0;i<rigcount;i++){
@@ -169,15 +216,22 @@ void fight_input(Game *g,unsigned k){
             else{d->mode=RETREAT_CHECK;d->pos=1;}
         }else{
             d->mode=d->pos+1;d->pos=d->mode==TRACK_LIST?d->last_slot:0;
-            d->gear_choice=a->rig;d->message[0]=0;
+            d->gear_choice=d->mode==BATTLE_BAG?0:a->rig;d->message[0]=0;
         }
         break;
     case TRACK_LIST:
         d->last_slot=d->pos;turn(g,d->pos);break;
-    case BATTLE_BAG:
-        if(g->p.juice>0&&a->hp<a->max)turn(g,4);
-        else{command(d);snprintf(d->message,sizeof d->message,g->p.juice?"Your Hype is full.":"Your bag is out of Juice.");}
+    case BATTLE_BAG:{
+        int id=d->pos,slot=d->gear_choice;
+        bool possible=(id<=BOTTLE&&a->hp<a->max)||
+            ((id==RESET_TAPE||id==SLATE)&&(a->slow||a->stun||a->echo))||
+            (id==BATTERIES&&a->left[slot]<tracks[a->moves[slot]].limit)||
+            (id==BLANK&&d->kind==7&&!(g->p.known&(1u<<g->flip)));
+        if(possible&&*amount(&g->p,id)>0)turn(g,4);
+        else snprintf(d->message,sizeof d->message,"%s",!*amount(&g->p,id)?"None left.":id==BLANK?
+            (d->kind!=7?"Record in a random cypher only.":"You already own that flip."):"No effect. You keep your turn.");
         break;
+    }
     case BATTLE_GEAR:
         if(a->rig!=d->gear_choice&&(g->p.machines&(1<<d->gear_choice)))turn(g,5+d->gear_choice);
         else command(d);

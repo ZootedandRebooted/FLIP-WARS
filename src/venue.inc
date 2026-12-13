@@ -43,7 +43,8 @@ static void club_scene(Game *g){
         }
         if(n<8&&!(p->resident&(1<<n))){
             bool rival=n&&!(n%2)&&!(p->rivals&(1<<n));
-            standing(cast,artists[rival?p->opponent:(n+5)%12],512,RESIDENT_FEET,VENUE_HEIGHT,false);
+            int offset=g->page==MEET&&g->approach&&g->clock<24?(24-g->clock)*4:0;
+            standing(cast,artists[rival?p->opponent:(n+5)%12],512+offset,RESIDENT_FEET-offset/2,VENUE_HEIGHT,offset>0);
             print_at(505,258-bounce/5,3,GOLD,"!");
         }
         indoor_actor(rr,a,a->x,a->y,VENUE_HEIGHT);
@@ -87,16 +88,12 @@ static void tour_ui(Game *g){
         }
         print_at(68,653,2,LILAC,"A  RETURN TO A VISITED CITY     B  CLOSE     EAST BRIDGES OPEN AFTER WINS");
     }else if(g->page==MEET){
-        Venue *v=venues+p->station;
-        if(g->from==6)dialogue(lines[45+p->station][0],lines[45+p->station][1]);
-        else if(g->from==5)dialogue("GHOST SIGNAL","Took you long enough to find me. One take. No cuts. Win it and I will give you the missing track.");
-        else if(p->station==8)dialogue(finalists[p->elite%4].name,lines[24+p->elite%4][1]);
-        else if(g->from==3)dialogue(p->rival,lines[20+p->station/2][1]);
-        else if(g->from==1)dialogue(v->local,lines[13+p->station][1]);
-        else{
-            char line[156];snprintf(line,sizeof line,"I put my name on every %s set I play. Win this one and I'll sign your sleeve. Let's hear your four tracks.",v->genre);
-            dialogue(v->boss,line);
-        }
+        if(g->approach&&g->clock<24)return;
+        card(31,490,962,255);print_at(60,516,3,GOLD,"%s",g->talker);
+        typed(g,60,559,3,49,g->speech);
+        select_bar(60,684,305,g->p.meetings[g->contact]==BEATEN?"REMATCH":"BATTLE",g->row==0);
+        select_bar(383,684,263,"NOT NOW",g->row==1);
+        print_at(710,697,2,MINT,"A  PICK   B  PASS");
     }else if(g->page==CHAPTER){
         int n=p->station;
         if(!g->row)dialogue(venues[n].boss,venues[n].story);

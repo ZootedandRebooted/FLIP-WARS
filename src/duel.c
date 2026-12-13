@@ -37,7 +37,7 @@ bool load_tracks(void){
             t->limit<=0||t->kind>2||t->effect>7||t->chance>100||t->accuracy<1||t->accuracy>100||t->power<0){fclose(f);return false;}
         track_count++;
     }
-    fclose(f);return track_count>=20;
+    fclose(f);return track_count>=26;
 }
 Producer artist(const char *name,int rig,int level,int gear){
     int *v=rigs[rig].stat;

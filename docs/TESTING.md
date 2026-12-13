@@ -30,7 +30,7 @@ The shop checks cover June's delivery and upgrade, browsing and buying from Len,
 
 Run `make test` for the traffic suite. It checks on-screen extents, direction, clearances, maximum per-tick movement, turning paths, acceleration after a stop, sidewalks and the pedestrian signal. It holds an obstacle in eight parts of the road for 80 seconds apiece and verifies queues move again. Handheld verification repeats 3,300 ticks and saves the turning and walk scenes. Benchmark timing covers just the street loop.
 
-The raw hat mask for all four directions is 15. The five decoded action bits are 16 for run or back, 32 for interaction or confirmation, 64 for X, 128 for Y and 256 for Start. The automated mask is separate. An automated pass alone does not sign off the hardware phase.
+The raw hat mask for all four directions is 15. The four decoded action bits are 16 for run or back, 32 for interaction or confirmation, 128 for Y and 256 for Start. The automated mask is separate. An automated pass alone does not sign off the hardware phase.
 
 ## Room scale
 
@@ -61,3 +61,7 @@ The replay captures the MPC Sample in both directions. Check the four rows of pa
 Listen for Last Train when the game opens. Enter Settings and turn Title Beat off. The bars should drop to their baseline. Turn it on and back out with B. Wait through a 40-second repeat, start a game and cancel at the opening conversation. The song continues. Advance into the apartment or choose Continue to fade it out. The first row of Start → Tracks still plays Curbside.
 
 The desktop callback test runs against the dummy SDL driver. The device log should include `title_frames=1920000` and a positive `title_nonzero` count for a verify run at nonzero volume. The story and battle counters in the music line should both be positive in verify mode. Reload mode bypasses the title and story.
+
+## Story regression
+
+The campaign replay checks A while facing away, a held button after text completion, a declined set, an odd cash balance, another attempt after reloading mid-fade, a recorded win, and a practice rematch. It exercises all four wheelies, quiet steps, the safe lane, shopping, supplies and both outcomes of a rare recording. Use an isolated data directory for verification.

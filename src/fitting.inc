@@ -113,7 +113,7 @@ static void fitting_view(Game *g){
     int count=fitting_options(p,g->row);
     const char *hint=count==1?"BUY A BACKPACK AT THREAD HOUSE OR THE BODEGA":
         count==2?"BUY THREADS AT THE BODEGA FOR RED AND GOLD":rival?"PICK YOUR RIVAL":
-        g->row==HAIR?(owner_available()?"LEFT / RIGHT  SWITCH CHARACTER       X  LOCAL LOOK":"LEFT / RIGHT  SWITCH CHARACTER"):
+        g->row==HAIR?"LEFT / RIGHT  SWITCH CHARACTER":
         "LEFT / RIGHT  CHANGE";
     print_at(77,642,2,MINT,"%s",g->notice?g->toast:hint);
     print_at(77,688,2,LILAC,"UP / DOWN  SELECT       Y  VIEW       A  %s       B  CANCEL",start?"NEXT":"EQUIP");

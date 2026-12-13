@@ -1,5 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Draw in world coordinates with one camera across both sides of a route.
+static void flyer(int x,int y,int phase){
+    // Wheat-pasted flyer and speaker stacks mark a cypher from either end.
+    if(x< -64||x>1088||y<0||y>880)return;
+    box(x-25,y-66,50,66,INK);box(x-21,y-62,42,58,GOLD);
+    box(x-16,y-58,32,14,HOT);box(x-16,y-40,32,32,INK);
+    int bounce=abs(phase%24-12)/3;
+    box(x-10-bounce,y-34-bounce,20+2*bounce,20+2*bounce,PLUM);
+    box(x-6,y-30,12,12,MINT);
+    for(int i=0;i<3;i++)box(x-11+8*i,y-55,4,7,PAPER);
+}
 static void prop(int item,int x,int y,int size){
     if(x+size/2<0||x-size/2>=1024||y<0||y-size>=768)return;
     SDL_Rect src={item%4*312+3,item/4*315+3,305,307};
@@ -112,8 +122,8 @@ static void avenue(Game *g,int n,int x,int y){
         SDL_Rect frame={(int[]){86,417,696,1048}[pose],14,(int[]){178,120,191,117}[pose],285};
         if((i+n)%2)frame=(SDL_Rect){(int[]){79,395,699,1026}[pose],326,(int[]){196,157,190,157}[pose],293};
         standing(locals,frame,x+local.x,y+local.y,89,local.dir==LEFT);
-        fan(cast,(i*4+n)%12,xx-178,y+778,96+abs(tick%73-36)/10,0);
-        fan(party,(n+2+i*3)%12,xx+196,y+773,103+abs((tick+33)%68-34)/12,1);
+        fan(cast,(i*4+n)%12,xx-178,y+778,96+abs(tick%73-36)/10,g->page==CONVERSE&&g->speaker==3*i+1&&g->d->inside.x<512+768*i-178);
+        fan(party,(n+2+i*3)%12,xx+196,y+773,103+abs((tick+33)%68-34)/12,g->page!=CONVERSE||g->speaker!=3*i+2||g->d->inside.x<512+768*i+196);
     }
     for(int i=0;i<2;i++){
         int xx=x+896+768*i;
@@ -131,8 +141,18 @@ static void avenue(Game *g,int n,int x,int y){
         for(int i=0;i<5;i++)prop(i%2?11:10,bx,y+530+78*i,123);
         plaque(bx,y+418,"DETOUR",GOLD);
     }
-    prop(7,x+470,y+1326,161);plaque(x+470,y+1184,"MISS VEE",MINT);
-    fan(cast,(n+4)%12,x+1280,y+1260,123+abs(tick%36-18)/6,0);
+    if(!roaming()){
+        const char *style=((const char *[]){"BOOM BAP","DRILL","JERSEY CLUB"})[n%3];
+        for(int j=0;j<3;j++){
+            int left=x+378+768*j;
+            for(int z=0;z<8;z++){
+                box(left+60*z,y+623,25,3,GOLD);box(left+60*z,y+692,25,3,GOLD);
+            }
+            plaque(left+210,y+665,style,GOLD);flyer(left+380,y+617,tick);
+        }
+    }
+    prop(7,x+470,y+1326,161);plaque(x+470,y+1184,"VEE / STUDIO",MINT);
+    fan(cast,(n+4)%12,x+1280,y+1260,123+abs(tick%36-18)/6,g->page==MEET&&g->d->inside.x<1280);
     prop(13,x+1280,y+1330,146);
     plaque(x+1280,y+1114,"STREET SET",GOLD);
     prop(11,x+2080,y+1321,170);
@@ -252,6 +272,12 @@ static void side_scene(Game *g){
     }
     pavement(x+838,y+735,244,340,type);
     for(int i=0;i<7;i++)box(x+854+i*32,y+706,16,64,0xe3c8ab);
+    for(int j=0;j<3;j++){
+        int left=x+300+452*j;
+        for(int z=0;z<7;z++){box(left+58*z,y+578,25,3,GOLD);box(left+58*z,y+658,25,3,GOLD);}
+        flyer(left+350,y+570,g->tick);
+        plaque(left+166,y+626,north?"DRILL CYPHER":"BOOM BAP",GOLD);
+    }
     plaque(x+960,y+889,"DOWN / CROSSROADS",trim);
     plaque(x+133,y+500,north?"< WEST MARKET":"< UPTOWN",trim);
     plaque(x+SIDE_WIDTH-125,y+500,north?"RAIL YARD >":"CROSSROADS >",trim);

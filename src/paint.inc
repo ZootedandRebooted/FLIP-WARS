@@ -102,9 +102,15 @@ void game_free(void){
     SDL_DestroyTexture(flex);SDL_DestroyTexture(apartment);SDL_DestroyTexture(records);SDL_DestroyTexture(font_atlas);
 }
 #include "rigs.inc"
+static void typed(Game *g,int x,int y,int s,int width,const char *words){
+    char visible[256];int n=letters(g);
+    snprintf(visible,sizeof visible,"%.*s",n,words);para(x,y,s,width,PAPER,visible);
+}
 static void dialogue(const char *speaker,const char *words){
     card(31,527,962,216);print_at(60,553,3,GOLD,"%s",speaker);
-    para(60,598,3,49,PAPER,words);print_at(877,706,2,MINT,"A  NEXT");
+    if(active&&active->page==WORDS)typed(active,60,598,3,49,words);
+    else para(60,598,3,49,PAPER,words);
+    print_at(877,706,2,MINT,"A  NEXT");
 }
 static void title(Game *g){
     street_scene(rr,g->a,g->d,true);
@@ -253,7 +259,7 @@ static void field(Game *g){
         if(g->page==APPROACH)print_at(vx(g->a,v->x)-9,vy(g->a,v->y)-154,5,GOLD,"!");
         if(g->page==INVITE){
             card(24,21,951,196);
-            print_at(53,44,3,GOLD,"MISS VEE");para(53,88,3,49,PAPER,lines[g->line][1]);
+            print_at(53,44,3,GOLD,"MISS VEE");typed(g,53,88,3,49,lines[g->line][1]);
             print_at(858,181,2,MINT,"A  NEXT");
         }
         return;
@@ -269,26 +275,34 @@ static void field(Game *g){
     if(g->menu.active)return;
     card(17,15,379,84);
     print_at(38,35,3,PAPER,"%s",*p->name?p->name:d->room==HOME?"HOME":"CROSSROADS");
-    print_at(39,68,2,MINT,"LV %d  /  HYPE %d",p->level,p->hp);
+    print_at(39,68,2,MINT,"LV %d   STAMINA %d",p->level,p->hp);
     if(g->page!=EXPLORE)return;
     const char *msg=NULL;
     int door=entrance(g);
-    if(door)msg=door<0?"A  TO STREET":door==HOME?"A  APARTMENT":door==STUDIO?"A  STUDIO":door==WAX?"A  RECORD STORE":"A  BODEGA";
-    else if(d->room==HOME&&d->inside.y<460&&abs(d->inside.x-438)<148)msg=p->machine<0?"A  VOICE MAIL":"A  USE YOUR MACHINE";
+    if(talk(d,g->a))msg="A  TALK";
+    else if(door)msg=door<0?"A  TO STREET":door==HOME?"A  APARTMENT":door==STUDIO?"A  STUDIO":door==WAX?"A  RECORD STORE":"A  BODEGA";
+    else if(d->room==HOME&&d->inside.dir==UP&&d->inside.y<460&&abs(d->inside.x-438)<148)msg=p->machine<0?"A  VOICE MAIL":"A  USE YOUR MACHINE";
     else if(beside_customer(d))msg=d->room==WAX?"A  TALK TO DEZ":"A  TALK TO TAM";
     else if(by_counter(d))msg=d->room==WAX?(p->job?"A  GIVE JUNE THE PRESSING":"A  TALK TO JUNE"):(p->bag[6]&&!p->extra?"A  TRADE VINYL WITH LEN":"A  TALK TO LEN");
-    else if(at_console(d))msg=p->won?"A  ASK MISS VEE":"A  STUDIO DESK";
-    else if(talk(d,g->a))msg="A  TALK";
+    else if(at_console(d))msg=p->won?"A  ASK MISS VEE":"A  TALK TO MISS VEE";
     if(p->chapter==-1&&d->room==HOME&&!msg)msg="WALK DOWN TO THE DOOR";
     if(p->chapter==-1&&!d->room&&!msg)msg="HEAD RIGHT ALONG THE BLOCK";
     if(!msg&&!d->room&&p->job)msg="PRESSING / RECORD STORE NORTH";
     if(!msg&&!d->room&&p->machine<0)msg="STUDIO / LOWER SIDEWALK EAST";
     if(d->room>=PLAZA)msg=tour_prompt(g);
     else if(p->bike&&!d->room&&(!msg||door==WAX)){
-        if(p->medals==8&&g->a->x>=476&&g->a->x<610&&g->a->y>=875)msg="A  THE STOOP / FINALS";
+        if(p->medals==8&&g->a->dir==LEFT&&g->a->x>=476&&g->a->x<610&&g->a->y>=875)msg="A  THE STOOP / FINALS";
         else if(g->a->y<=537)msg=door==WAX?"A  RECORDS   /   UP  UPTOWN   /   RIGHT  RAIL YARD":"< WEST MARKET   /   UP  UPTOWN   /   RAIL YARD >";
         else if(g->a->x<540&&g->a->y<=697&&!door)msg="< WEST MARKET";
         else if(!msg)msg=p->medals==8?"FINALS / WEST STEPS":"NORTH THEN EAST / ROUTE 01";
+    }
+    if(!d->room&&p->won&&!roaming()){
+        int left=vx(g->a,735),right=vx(g->a,1040);
+        if(left<1024&&right>0){
+            int y=vy(g->a,565);
+            for(int j=left;j<right;j+=41){box(j,y,18,3,GOLD);box(j,vy(g->a,604),18,3,GOLD);}
+            fill(left+44,y-36,181,30,INK,224);print_at(left+54,y-28,2,GOLD,"DRILL CYPHER");
+        }
     }
     if(msg&&!g->notice){int y=(!d->room&&g->a->y>777)||(d->room&&d->room!=PLAZA&&d->inside.y>=686)?115:695;
         int w=(int)strlen(msg)*12+40;fill(512-w/2,y,w,42,INK,240);print_at(532-w/2,y+13,2,GOLD,"%s",msg);}
@@ -303,7 +317,16 @@ void game_draw(SDL_Renderer *r,Game *g){
     if(g->page==LINK_ROOM){link_view(g);active=NULL;return;}
     style_update(&g->p);
     if(g->page==FIGHT||g->page==RESULT){arena(g);active=NULL;return;}
-    if(g->page==CONVERSE||g->page==RECOVERY||g->page==CALL_OUT||g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->page==BADGE_WIN||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
+    if(g->page==CALL_OUT){
+        // Snap the camera toward the traveller, then draw the call-out at native scale.
+        SDL_Rect prior;float sx,sy;
+        SDL_RenderGetViewport(r,&prior);SDL_RenderGetScale(r,&sx,&sy);
+        float z=1.f+0.0125f*(g->clock<12?g->clock:12);
+        SDL_RenderSetScale(r,sx*z,sy*z);
+        SDL_RenderSetViewport(r,&(SDL_Rect){(int)(512/z)-512,(int)(422/z)-422,1024,768});
+        field(g);
+        SDL_RenderSetScale(r,sx,sy);SDL_RenderSetViewport(r,&prior);
+    }else if(g->page==CHECK_IN||g->page==COUNTER||g->page==SUPPLIES||g->page==POUCH||g->page==CONVERSE||g->page==RECOVERY||g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->page==BADGE_WIN||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
     else if(g->page==TITLE||g->page==STORY_MENU)title(g);
     else if(g->page==PROLOGUE)prologue(g);
     else if(g->page==SHOP||g->page==MARKET||(g->page==CHANGE&&g->sub)){shop_view(g);active=NULL;return;}
@@ -313,18 +336,19 @@ void game_draw(SDL_Renderer *r,Game *g){
     case TOUR:case MEET:case CHAPTER:case FINALE:tour_ui(g);break;
     case PACK:case LIBRARY:case LEARN:case PROFILE:case JOB:panels(g);break;
     case CHANGE:case LOOK:fitting_view(g);active=NULL;return;
+    case CHECK_IN:case COUNTER:case SUPPLIES:case POUCH:supply_view(g);break;
     case CONVERSE:{
         const char *name=g->talker;
         card(26,114,968,188);
         print_at(57,139,3,GOLD,"%s",name?name:"NEIGHBOR");
-        para(58,182,3,50,PAPER,g->speech);print_at(849,265,2,MINT,"A  CLOSE");
+        typed(g,58,182,3,50,g->speech);print_at(849,265,2,MINT,"A  CLOSE");
         break;
     }
     case RECOVERY:
         fill(0,0,1024,768,INK,g->clock<30?224-7*g->clock:14);
-        dialogue("MISS VEE / FULL HYPE",g->p.won?
+        dialogue("MISS VEE / FULL STAMINA",g->p.won?
             "Take a breath. Your set is safe. Use the map to get back out there.":
-            "You're back at full Hype. Meet me by the studio console for a rematch.");
+            "You're back at full stamina. Meet me by the studio console for a rematch.");
         break;
     case CALL_OUT:{
         int id=g->last_road;
@@ -332,9 +356,9 @@ void game_draw(SDL_Renderer *r,Game *g){
         int x=g->clock<16?125+(16-g->clock)*25:125;
         card(32,92,960,258);
         standing(cast,artists[id],x,324,192,false);
-        print_at(232,126,3,GOLD,"%s  /  STREET BATTLE",road_names[id]);
-        para(231,179,3,40,PAPER,g->speech);
-        print_at(234,292,2,MINT,"A  BATTLE      B  KEEP MOVING");
+        print_at(232,126,3,GOLD,"%s / %s%s",road_names[id],g->rare?"RARE ":"",((const char *[]){"BOOM BAP","DRILL","JERSEY CLUB"})[g->zone]);
+        typed(g,231,179,3,40,g->speech);
+        print_at(234,292,2,MINT,"FLIP / %s      A  NEXT",tracks[g->flip].name);
         if(g->clock<36)print_at(x-8,105,3,GOLD,"!");
         break;
     }

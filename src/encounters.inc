@@ -24,7 +24,7 @@ static void conversation(Game *g){
          "Hear that double bounce? That's my brother teaching the little ones."}
     };
     Career *p=&g->p;
-    int visit=q->visits++;
+    int visit=p->neighbors[id%32]++;
     const char *msg=lines[id%8][visit%2];
     if(visit%3==0){
         if(p->champion)msg="I heard my own voice on your broadcast. My mom made me play it twice.";
@@ -51,27 +51,38 @@ static unsigned encounter_roll(Game *g,unsigned n){
     return (g->encounter_seed>>8)%n;
 }
 static void reset_trip(Game *g){
-    g->distance_left=2180+(int)encounter_roll(g,2901);
-    g->rest_steps=620;
+    g->distance_left=0;g->rest_steps=10;g->p.steps=0;
+}
+// A step is distance travelled, independent of frame rate or bike speed.
+// The sidewalk running parallel to each marked lane stays clear.
+static int cypher(int room,int x,int y,int station){
+    if(room==STREET&&y>=565&&y<=604&&x>=735&&x<=1040)return 1;
+    if(room==PLAZA&&x>=350&&x<=2200&&y>=623&&y<=695)return station%3;
+    if(room>=WEST_MARKET&&x>=280&&x<=1620&&y>=578&&y<=660)return room==UPTOWN?1:0;
+    return -1;
 }
 static void road_encounter(Game *g,const Actor *before,int room){
     District *d=g->d;Career *p=&g->p;
-    if(g->page!=EXPLORE||g->menu.active||!p->bike||p->machine<0||room!=d->room)return;
+    if(g->page!=EXPLORE||g->menu.active||!p->won||p->machine<0||room!=d->room)return;
     Actor *a=room?&d->inside:g->a;
     int delta=abs(before->x-a->x)+abs(before->y-a->y);
-    if(!delta||delta>12)return;
-    bool safe=room==STREET?a->y<560||a->y>615||entrance(g)||talk(d,a):
-              room==PLAZA?city_neighbor(g)>=0||a->x<266||a->x>CITY_W-266||a->y<592||
-                (a->y>790&&a->y<1090)||a->y>1180:
-              room>=WEST_MARKET?a->x<178||a->x>SIDE_WIDTH-178||a->y<530||a->y>720:true;
-    if(safe)return;
-    g->distance_left-=delta;
-    if(g->distance_left>0||g->rest_steps>0)return;
+    if(!delta||delta>12||(room&&room<PLAZA)||room==CLUB)return;
+    int z=cypher(room,a->x,a->y,p->station);
+    p->steps+=delta;
+    if(p->steps<32)return;
+    p->steps-=32;
+    bool safe=p->pass||g->rest_steps;
+    if(p->pass&&!--p->pass)tell(g,"QUIET PASS EXPIRED");
+    if(g->rest_steps)g->rest_steps--;
+    if(safe||z<0||entrance(g)||(!room&&talk(d,a)))return;
+    if(g->distance_left>0){g->distance_left-=32;return;}
+    if(encounter_roll(g,100)>=7)return;
     reset_trip(g);
-    int id=encounter_roll(g,12);
-    if(id==g->last_road)id=(id+1)%12;
-    g->last_road=id;g->road_rig=encounter_roll(g,3);
-    g->speech=road_lines[encounter_roll(g,6)];
+    g->zone=z;g->rare=!encounter_roll(g,9);
+    int id=z*4+(g->rare?3:(int)encounter_roll(g,3));
+    if(!g->rare&&id==g->last_road)id=z*4+(id%4+1)%3;
+    g->last_road=id;g->road_rig=z;g->flip=20+z+(g->rare?3:0);
+    g->speech=g->rare?"Only copy of this flip in town. Got a blank tape?":road_lines[encounter_roll(g,6)];
     g->spin=0;a->walk=0;page(g,CALL_OUT);
 }
 static void street_challenge(Game *g){
@@ -79,12 +90,16 @@ static void street_challenge(Game *g){
     if(level<1)level=1;
     challenge(g,7,g->last_road,road_names[g->last_road],level,g->road_rig,false);
 }
-static void recover(Game *g){
+void studio_return(Game *g){
     Career *p=&g->p;
     p->riding=0;g->spin=0;g->new_medal=false;
     p->hp=story_artist(p->name,p->machine,p->level,p->gear).max;
-    *g->a=(Actor){.x=508,.y=906,.dir=RIGHT};follow_actor(g->a);
-    switch_room(g->d,HOME);g->d->inside.y=529;g->d->inside.dir=DOWN;
+    *g->a=(Actor){.x=p->studio?965:508,.y=p->studio?904:906,.dir=RIGHT};follow_actor(g->a);
+    switch_room(g->d,p->studio?STUDIO:HOME);g->d->inside.y=529;g->d->inside.dir=DOWN;
+    if(p->studio>1)arrive(g,p->studio-2,470,1150);
     reset_trip(g);
-    page(g,RECOVERY);
+}
+void speak(Game *g,const char *name,const char *line){
+    g->talker=name;g->speech=line;g->speaker=-1;
+    g->spin=0;g->d->inside.walk=g->a->walk=0;page(g,CONVERSE);
 }

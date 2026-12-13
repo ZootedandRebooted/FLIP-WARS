@@ -258,11 +258,34 @@ static SDL_Texture *bike_texture(const Career *p){
     for(int i=0;i<4;i++)pixel_cell(s,(SDL_Rect){i%2*627,i/2*627,627,627},192);
     SDL_Texture *t=finish_look(l,s);return t?t:rider;
 }
+// Fore/aft lifts pivot on the rear contact patch. Layer the front assembly
+// behind the rider going away, in front of the legs coming toward the camera.
 static void ride(SDL_Renderer *r,int x,int y,int h,int dir,bool lift){
     int pose=dir==UP?2:dir==DOWN?3:lift?1:0;
     SDL_Rect src=(SDL_Rect[]){{62,60,532,520},{690,47,523,543},{169,663,294,553},{774,661,306,554}}[pose];
+    SDL_Texture *bike=active?bike_texture(&active->p):rider;
     int w=src.w*h/src.h;
-    blit(r,shade,x-w/2,y-10,w,13);
     SDL_Rect dest={x-w/2,y-h,w,h};
-    SDL_RenderCopyEx(r,active?bike_texture(&active->p):rider,&src,&dest,0,NULL,dir==LEFT?SDL_FLIP_HORIZONTAL:SDL_FLIP_NONE);
+    if(lift&&(dir==UP||dir==DOWN)){
+        blit(r,shade,x-w/2,y-8,w,11);
+        SDL_Point axle={w/2,h-4};
+        if(dir==UP){
+            SDL_Rect tire={1026,266,179,182},high={x+h*13/100,y-h*81/100,h*17/100,h*31/100};
+            SDL_RenderCopyEx(r,bike,&tire,&high,15,NULL,SDL_FLIP_NONE);
+            SDL_Rect fork={882,904,93,160},bars={x+h/10,y-h*68/100,h/7,h/4};
+            SDL_RenderCopyEx(r,bike,&fork,&bars,22,NULL,SDL_FLIP_NONE);
+            SDL_RenderCopyEx(r,bike,&src,&dest,-5,&axle,SDL_FLIP_NONE);
+        }else{
+            SDL_Rect rear={272,1003,80,209},low={x-h*7/100,y-h*39/100,h*14/100,h*38/100};
+            SDL_RenderCopy(r,bike,&rear,&low);
+            // Keep both shoes and the head in frame while the fork rises.
+            src.h=438;dest.h=h*79/100;dest.y-=h/12;
+            SDL_RenderCopyEx(r,bike,&src,&dest,4,&axle,SDL_FLIP_NONE);
+            SDL_Rect fork={873,898,111,310},high={x-h/15,y-h*70/100,h*23/100,h*48/100};
+            SDL_RenderCopyEx(r,bike,&fork,&high,-16,NULL,SDL_FLIP_NONE);
+        }
+        return;
+    }
+    blit(r,shade,x-w/2,y-10,w,13);
+    SDL_RenderCopyEx(r,bike,&src,&dest,0,NULL,dir==LEFT?SDL_FLIP_HORIZONTAL:SDL_FLIP_NONE);
 }

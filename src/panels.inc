@@ -1,6 +1,44 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "fitting.inc"
 #include "shops.inc"
+static void supply_view(Game *g){
+    Career *p=&g->p;
+    fill(0,0,1024,768,INK,112);
+    if(g->page==CHECK_IN||g->page==COUNTER){
+        bool studio=g->page==CHECK_IN;
+        card(89,328,846,371);
+        print_at(129,364,3,GOLD,"%s",studio?"MISS VEE / STUDIO":g->d->room==WAX?"JUNE / NEEDLE DROP":"LEN / THE BODEGA");
+        print_at(720,364,3,MINT,"$%d",p->cash);
+        print_at(129,421,2,PAPER,studio?"Rest here for free. Return here after a loss.":"What can I do for you?");
+        const char *options[]={"BUY","SELL",g->d->room==WAX?"GEAR & RECORDS":"SAMPLES & CLOTHING","LEAVE"};
+        for(int i=0;i<(studio?3:4);i++)
+            select_bar(125,464+51*i,768,studio?((const char *[]){"CHECK IN","ADVICE / MAIL","LEAVE"})[i]:options[i],g->row==i);
+        return;
+    }
+    bool bag=g->page==POUCH;
+    card(48,56,928,638);
+    print_at(90,99,4,GOLD,bag?"SUPPLIES":g->sub?"SELL":"BUY");
+    print_at(650,111,3,MINT,"CASH  $%d",p->cash);
+    print_at(98,176,2,LILAC,"ITEM                    OWN");
+    for(int j=0;j<supply_count(g);j++){
+        int id=supply_id(g,j);
+        select_bar(83,206+j*53,409,goods[id].name,j==g->row);
+        print_at(398,216+j*53,3,j==g->row?INK:MINT,"%3d",*amount(p,id));
+    }
+    int id=supply_id(g,g->row);
+    print_at(531,215,3,GOLD,"%s",goods[id].name);
+    para(531,276,3,21,PAPER,goods[id].desc);
+    if(!bag){
+        int price=g->sub?goods[id].price/2:goods[id].price;
+        print_at(531,432,3,MINT,"EACH   $%d",price);
+        print_at(531,482,3,PAPER,"QTY   < %02d >",g->quantity);
+        print_at(531,554,4,GOLD,"$%d",price*g->quantity);
+    }else{
+        print_at(531,435,3,MINT,"STAMINA  %d",p->hp);
+        print_at(531,482,3,MINT,"QUIET STEPS  %d",p->pass);
+    }
+    print_at(93,644,2,LILAC,bag?"UP / DOWN  ITEM      A  USE      B  BACK":"UP / DOWN  ITEM   LEFT / RIGHT  QTY    A  CONFIRM    B  BACK");
+}
 static void panels(Game *g){
     Career *p=&g->p;int i=g->row;
     card(69,68,886,622);
@@ -18,7 +56,7 @@ static void panels(Game *g){
         print_at(xp,590,3,GOLD,"A  WARDROBE      B  BACK");
     }else if(g->page==PACK){
         print_at(xp,111,4,GOLD,"BAG");print_at(635,120,3,MINT,"CASH %d",p->cash);
-        const char *entries[]={p->bike?"DIRT BIKE":p->job?"TEST PRESSING":"BIKE / LOCKED","WARDROBE","MISSIONS","JUICE"};
+        const char *entries[]={p->bike?"DIRT BIKE":p->job?"TEST PRESSING":"BIKE / LOCKED","WARDROBE","MISSIONS","SUPPLIES"};
         for(int j=0;j<4;j++)select_bar(xp,220+65*j,353,entries[j],j==i);
         if(!i&&p->bike){
             ride(rr,688,456,213,RIGHT,false);
@@ -66,6 +104,6 @@ static void panels(Game *g){
             if(t->field)print_at(545,475,2,MINT,"FIELD / %d BADGES",t->field-1);
             print_at(545,414,2,GOLD,"%s",((const char *[]){"DIRECT","RECOVER","BOOST","SLOW","ECHO","STUN","CHARGE","DRAIN"})[t->effect]);
         }
-        print_at(xp,602,2,LILAC,"A  EQUIP / PLAY    X  PREVIEW    Y  FIELD    B  BACK");
+        print_at(xp,602,2,LILAC,"A  EQUIP / PLAY    LEFT  PREVIEW    Y  FIELD    B  BACK");
     }
 }

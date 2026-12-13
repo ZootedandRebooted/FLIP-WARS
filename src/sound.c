@@ -85,21 +85,17 @@ static void stream(void *ctx,Uint8 *out,int len) {
             l+=sample;r+=sample;
             if(abs(sample)>peak)peak=abs(sample);
         }
-        // The interior bass bleeds through a one-pole filter. Engine noise follows passing traffic.
-        int n=s->phase;
-        s->seed=1664525u*s->seed+1013904223u;
-        int hiss=(int)(s->seed>>16)-32768;
-        s->noise+=(hiss-s->noise)/9;
-        s->rumble+=(s->noise-s->rumble)/115;
-        s->studio_filter+=(s->samples[n*2]-s->studio_filter)/28;
-        int street=s->rumble*g[1]/168+s->noise*g[4]/1950+s->noise*g[5]/2500;
-        int ambient=s->studio_filter*g[0]/540;
-        int car=s->rumble+s->noise/12;
-        l+=ambient+(street+car*g[2]/215)*s->volume/84;
-        r+=ambient+(street+car*g[3]/215)*s->volume/84;
+        // Optional continuous filtered room tone. No beat bleed, footsteps or repeated samples.
+        if(g[0]|g[1]|g[2]|g[3]|g[4]|g[5]){
+            s->seed=1664525u*s->seed+1013904223u;
+            s->noise+=((int)(s->seed>>16)-32768-s->noise)/12;
+            s->rumble+=(s->noise-s->rumble)/150;
+            int bed=s->rumble*(g[0]+g[1]+g[5])/350+s->noise*g[4]/2200;
+            l+=(bed+s->rumble*g[2]/340)*s->volume/100;
+            r+=(bed+s->rumble*g[3]/340)*s->volume/100;
+        }
         dst[i*2]=l>32000?32000:l< -32000?-32000:l;
         dst[i*2+1]=r>32000?32000:r< -32000?-32000:r;
-        if(++s->phase==s->frames)s->phase=0;
     }
     s->meter=peak;
 }
@@ -123,7 +119,7 @@ bool open_sound(Sound *s,int volume,const char *score) {
         }else SDL_FreeWAV(data);
     }
     if(!s->title)fprintf(stderr,"Title audio unavailable, using Curbside\n");
-    SDL_AudioSpec spec={.freq=RATE,.format=AUDIO_S16SYS,.channels=2,.samples=512,
+    SDL_AudioSpec spec={.freq=RATE,.format=AUDIO_S16SYS,.channels=2,.samples=1024,
                         .callback=stream,.userdata=s};
     s->device=SDL_OpenAudioDevice(NULL,0,&spec,NULL,0);
     if(!s->device) return false;

@@ -38,31 +38,41 @@ bool block_exit(Game *g,unsigned held){
     return true;
 }
 static int side_spot(const Actor *a){
-    if(a->y<515)for(int i=0;i<3;i++)if(abs(a->x-372-588*i)<123)return i;
+    if(a->dir==UP&&a->y<515)for(int i=0;i<3;i++)if(abs(a->x-372-588*i)<123)return i;
     return -1;
 }
 static const char *side_hint(Game *g){
     Actor *a=&g->d->inside;bool north=g->d->room==UPTOWN;
     int i=side_spot(a);
     if(i==0)return north?"A  MACHINE EXCHANGE":"A  THREAD HOUSE";
-    if(i==1)return north?"A  ASK THE CONDUCTOR":"A  SEARCH THE CRATES";
+    if(north&&facing_person(a,851,423,145))return "A  ASK THE CONDUCTOR";
+    if(i==1&&!north&&!facing_person(a,1076,431,145))return "FACE THE CRATES";
+    if(i==1)return north?"FACE THE CONDUCTOR":"A  SEARCH THE CRATES";
     if(i==2)return north?"A  BARBERSHOP":"A  MACHINE EXCHANGE";
     if(a->y>718&&abs(a->x-960)<124)return "DOWN TO CROSSROADS";
     if(a->x<304)return north?"< WEST MARKET":"< UPTOWN";
     if(a->x>1620)return north?"RAIL YARD >":"CROSSROADS >";
     return north?"< MARKET    DOWN TO CROSSROADS    RAIL YARD >":"< UPTOWN    WALK UP TO THE SHOPS    CROSSROADS >";
 }
-static void side_stop(Game *g){
+static void side_stop(Game *g,unsigned k){
     bool north=g->d->room==UPTOWN;
     int i=side_spot(&g->d->inside);
-    if(i<0)return;
+    if(north&&(k&PLAY)&&facing_person(&g->d->inside,851,423,145))i=1;
+    else if(!(k&PLAY)||i<0||(north&&i==1))return;
+    if(i==1&&!north&&!facing_person(&g->d->inside,1076,431,145))return;
     if(i==1){
         unsigned bit=north?UPTOWN_CRATE:MARKET_CRATE;
-        if(g->p.flags&bit)tell(g,north?"REY / LAST TRAIN FOR RAIL YARD RUNS EAST.":"SOL / TRY THE TRAIN CHIMES UP IN UPTOWN.");
+        if(north){
+            bool again=(g->p.flags&bit)!=0;
+            if(!again){g->p.flags|=bit;g->p.bag[2]++;phrase(g->audio,phrases[2],0);}
+            speak(g,"REY",again?"Last train for Rail Yard runs east.":"Taped these train chimes for you. One sample for your next set.");
+            return;
+        }
+        if(g->p.flags&bit)tell(g,"CRATES EMPTY / TRY UPTOWN");
         else{
             g->p.flags|=bit;g->p.bag[2]++;
-            tell(g,north?"REY / TAPED THESE TRAIN CHIMES FOR YOU.  +1 SAMPLE":"FOUND A DUSTY SOUL RECORD.  +1 SAMPLE");
-            phrase(g->audio,phrases[north?2:1],0);
+            tell(g,"FOUND A DUSTY SOUL RECORD.  +1 SAMPLE");
+            phrase(g->audio,phrases[1],0);
         }
         return;
     }

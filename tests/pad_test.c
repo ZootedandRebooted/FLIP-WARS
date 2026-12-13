@@ -18,6 +18,7 @@ static void directions(void){
     assert(position(&p,19100,-25000)==UP);
     assert(position(&p,0,32767)==DOWN);
     assert(position(&p,-32768,500)==LEFT);
+    assert(!decode(&p,&config,0,1u<<7,0,0));
     assert(decode(&p,&config,SDL_HAT_DOWN,1u<<5,-32768,0)==(DOWN|RUN));
     assert(!position(&p,0,0));
     assert(p.hat==SDL_HAT_DOWN&&p.stick_mask==15);

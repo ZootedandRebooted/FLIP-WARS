@@ -81,10 +81,11 @@ static const unsigned char alphabet[][7]={
  {30,1,1,14,1,1,30},{2,6,10,18,31,2,2},{31,16,16,30,1,1,30},
  {14,16,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},
  {14,17,17,15,1,1,14},{0,0,0,0,0,0,0},{1,2,2,4,8,8,16},
- {0,0,0,31,0,0,0},{0,4,4,31,4,4,0},{0,4,0,0,0,4,0}
+ {0,0,0,31,0,0,0},{0,4,4,31,4,4,0},{0,4,0,0,0,4,0},
+ {4,15,20,14,5,30,4},{25,25,2,4,8,19,19},{12,18,20,8,21,18,13}
 };
 static int letter(char c){
-    const char *set="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 /-+:";
+    const char *set="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 /-+:$%&";
     const char *p=strchr(set,c);return p?(int)(p-set):36;
 }
 static void text(int x,int y,const char *s,int k,Color c){
@@ -557,8 +558,8 @@ int draw_scene(SDL_Renderer *r,const Actor *a,const Hud *ui,const District *d){
     }
     int door=doorway(d,a);
     const char *msg=ui->notice;
-    if(!active&&!msg&&door)msg=door<0?"A  RETURN TO STREET":door==DELI?"A  ENTER BODEGA":"A  ENTER STUDIO";
-    if(!active&&!msg&&at_console(d))msg=ui->music?"A  STOP TRACK":"A  PLAY CURBSIDE";
+    if(!active&&!msg&&door)msg=door<0?"Y  RETURN TO STREET":door==DELI?"Y  ENTER BODEGA":"Y  ENTER STUDIO";
+    if(!active&&!msg&&at_console(d))msg=ui->music?"Y  STOP TRACK":"Y  PLAY CURBSIDE";
     if(!active&&!msg&&talk(d,a))msg="A  TALK";
     if(msg&&!ui->menu.active){
         int n=(int)strlen(msg)*12+30;

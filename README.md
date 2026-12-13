@@ -26,9 +26,9 @@ The title screen plays [Last Train](content/title.wav), an original 96 BPM beat.
 
 1. Select **Story Mode**. It highlights **Start New Game** even with a saved career. Press A to hear from Miss Vee or choose **Continue** to load your save. On her message, A begins your journey and B goes back. You can also use **Start → New Game → Yes** during exploration. The first playable scene is your room. Walk down through the doorway and go right on the sidewalk. Miss Vee hears your beat, stops you and leads you to The Sound Factory. Press A to advance her dialogue.
 2. In the shop, use the D-pad or left stick and A to enter your producer name. Press Start to accept. Choose your appearance, your rival's look and a starter machine. A confirms, B backs up. Name your rival or keep Kilo with Start.
-3. Your rival chooses the type that beats yours. Open **Tracks** for power, accuracy, plays and matchup. Pick a track with A, follow the performance and press A for the response. **Inventory** restores Hype with Juice. **Gear** swaps owned machines for a turn. **Retreat** requires confirmation and is unavailable at official shows.
+3. Your rival chooses the type that beats yours. Open **Tracks** for power, accuracy, plays and matchup. Pick a track with A, follow the performance and press A for the response. **Inventory** lets you use supplies. **Gear** swaps owned machines for a turn. **Run** requires confirmation and is unavailable at official shows.
 4. After the first win, go down and press A to leave the studio. Head north under the train. Press A to enter Needle Drop and bring the pressing to June at the counter.
-5. After June gives you the bike, go outside. Head east under the train for Route 01, up for Uptown or left for West Market. Walk or select **Start → Bag → Dirt Bike** to ride. Repeat to dismount. Hold B for a wheelie while riding sideways. Club doors dismount automatically.
+5. After June gives you the bike, go outside. Head east under the train for Route 01, up for Uptown or left for West Market. Walk or select **Start → Bag → Dirt Bike** to ride. Repeat to dismount. Hold B for a wheelie in all four directions. Club doors dismount automatically.
 6. The gold mark on the local map shows the club. Enter with A. Beat the resident in the center aisle, then walk up to the headliner. In Lantern Row, Salt Quay and Cinder Point, your rival goes on before the resident. The club shows how many openers remain. Read the clue and Vee's message. Walk down and press A at the exit. Each badge opens the east crossing to the next city. **Start → Map** returns to visited stops.
 
 | Stop | Venue | What to look for |
@@ -47,11 +47,26 @@ The title screen plays [Last Train](content/title.wav), an original 96 BPM beat.
 
 Face a neighbor and press **A** when you see **Talk**. Listen for local tips and check back after a badge win. At a marked doorway, shop or object, A uses the action shown. Pressing A on empty pavement does nothing.
 
-After you earn the bike, traveling on foot or riding can draw a challenge from a street producer. **A** accepts and **B** keeps you moving. Standing still never starts a street battle. Each challenge gives you a stretch of quiet travel afterward.
+Press A once to finish a line and again to advance. Holding it leaves the text on screen. Pick **Battle** or **Not Now** at an offer. Producers remember a pass or a loss. Street Set winners can return for practice with no further prize. Club opponents stay cleared.
 
-Your story producer starts with 35 Hype. Level and gear add power as you progress. Losing a set returns you to the apartment with full Hype. You keep your cash, gear, badges and completed opening sets. For a first-rival rematch, talk to Miss Vee at the studio console. Later, use the map to revisit the club. Multiplayer uses standard level 10 stats.
+Yellow dashes mark cypher lanes. Walk or ride through for surprise battles. The sidewalk alongside stays safe. Look for boom bap in West Market, drill under the train and Jersey club by the parties. Use **Run** to leave a random battle. You get ten clear steps after the encounter.
 
-The blue mailboxes carry messages from Miss Vee. Each south bank also has a street set and crates with two samples and cash. At home, the studio console lets you consult Vee again.
+**Stamina** powers a set. **XP** raises your level. A real loss costs half your cash, rounded down, and restores full stamina at your last check-in. Until you check in, you return to the apartment. Your first studio lesson and practice rematches cost nothing to lose. You keep XP, reputation, badges, tracks and gear. Go back to Miss Vee for the first rival retry or use the map to revisit a club.
+
+Talk to Vee at the studio console or face the blue booth on a city’s southwest bank and choose **Check In** to rest for free. **Advice / Mail** has the next clue. Look for a Street Set across the river and sample crates to the east.
+
+### Supplies
+
+Face Len or June and choose **Buy** or **Sell**. Use Up and Down for the item, Left and Right for quantity and A to confirm. Specialty stock is separate. Find field supplies under **Start → Bag → Supplies**. During a set, use **Inventory**. An effective item costs one turn. If it has no effect you keep the item and your turn.
+
+| Supply | Effect |
+|---|---|
+| Corner Juice / Big Juice | Restore 20 / 50 stamina. Big Juice unlocks after one badge. |
+| Reset Tape / Clean Slate | Clear one / all negative effects. Clean Slate unlocks after three badges. |
+| Fresh Batteries | Refill one track. Choose it with Left or Right. |
+| Quiet Pass | Avoid random encounters for 50 outdoor steps. Story encounters still happen. |
+| Bus Token | Travel back to your last studio or the apartment and rest. |
+| Blank Tape | Record a new flip during a random cypher. Regular flips have an 80% chance and rare flips 24%. Each attempt uses a tape. |
 
 | Your starter | Type | Rival | Try this move |
 |---|---|---|---|
@@ -69,12 +84,12 @@ These affinities belong to the game. Fire beats Earth, Earth beats Water, and Wa
 | Start | Escape | Accept a name or toggle the RPG menu |
 | A | C | Talk, enter, select, confirm or advance dialogue |
 | B | Z | Back out, hold to run or lift the bike's front wheel |
-| X | S | Audition a track in Tracks |
+| X | — | Disabled |
 | Y | L | Change wardrobe view or use an equipped field track in Tracks |
 
 Tilt the left stick to move one way. Center it to stop or to prepare another menu press. B works the same with either control. The D-pad takes priority while pressed.
 
-**Start → Tracks** holds your collection. A plays or stops Curbside on the first row. On another track A assigns it to one of four slots. Declined tracks remain in the collection. Some field effects require badges. **Start → Bag → Missions** gives leads for side jobs. Buy samples at the bodega and use them at the apartment machine to sell beats. Trade rare vinyl at the bodega for a hidden recording.
+**Start → Tracks** holds your collection. A plays or stops Curbside on the first row. On another track, Left previews the sound and A assigns it to one of four slots. Declined tracks remain in the collection. Some field effects require badges. **Start → Bag → Missions** gives leads for side jobs. Buy samples at the bodega and use them at the apartment machine to sell beats. Trade rare vinyl at the bodega for a hidden recording.
 
 ### Meet the shop crew
 
@@ -89,9 +104,9 @@ Walk up to the counter and press **A**. Change the selection to hear what the wo
 | Thread House | Sol has new colors for your outfit and backpack. |
 | Barbershop | Dre lets you preview your new look. Changes apply as you browse. |
 
-**Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight badges, return to The Stoop for four championship sets. Save after the broadcast for rematches and a secret encounter.
+**Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight badges, return to The Stoop for four championship sets. After the broadcast, look for a secret encounter in Salt Quay.
 
-X and Y do nothing during normal exploration. **Start → Load** asks before restoring your career. **Start → Save** writes one career slot with your room, position, outfit, gear and progress. Save before closing the game. New Game replaces the old story only when you save. Continue can also load a previous street-only position if there is no career. The old position file stays separate. **Quit Game** asks before returning to the launcher. Title settings include battle speed. Settings apply to the current session.
+X and Y do nothing during normal exploration. **Start → Load** asks before restoring your career. **Start → Save** writes one career slot with your room, position, outfit, gear and progress. Save before closing the game. There is one story slot. Dialogue decisions, check-ins and battle results autosave to it. Back it up before starting a new story. Continue can also load a previous street-only position if there is no career. The old position file stays separate. **Quit Game** asks before returning to the launcher. Title settings include battle speed. Settings apply to the current session.
 
 
 ## Wardrobe
@@ -132,7 +147,7 @@ The same command on the handheld uses `/userdata` as the destination. Refresh th
 python3 install.py /path/to/userdata --rollback
 ```
 
-Before rolling back, save in Crossroads or a familiar city. Version 0.8.2 cannot open a save made in Uptown or West Market. A rollback requires two installed builds. The launcher stays in the FLIP WARS menu. The active and previous identifiers swap, so a second rollback restores the newer build. The package contains source under `source/`. Local hashes check integrity. This release candidate has no remote update feed or signing key.
+**0.8.2 cannot read new-format saves.** The first save over an older, valid career keeps a copy as **story.082**. Keep a separate backup of your save folder. To use the older build, preserve your new **story.fw** separately and copy **story.082** back as **story.fw**.
 
 | On-card location relative to userdata | Purpose |
 |---|---|

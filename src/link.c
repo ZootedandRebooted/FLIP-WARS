@@ -375,14 +375,17 @@ void link_tick(Game *g,unsigned k,unsigned held){
     case LINK_END:case LINK_CITY:
         if(l->step==LINK_CITY){
             roam(g,held);
-            if((k&SAVE)&&(!l->last_jam||now-l->last_jam>=1500)){
+            if((k&LOAD)&&(held&RUN)&&(!l->last_jam||now-l->last_jam>=1500)){
                 queue(l,"JAM\n");l->last_jam=now;
             }
-            if(!l->seat&&(k&LOAD)&&(!l->last_map||now-l->last_map>=300)){
+            if(!l->seat&&(k&LOAD)&&!(held&RUN)&&(!l->last_map||now-l->last_map>=300)){
                 queue(l,"MAP %d\n",(l->area+1)%9);l->last_map=now;
             }
         }
-        if(((k&PLAY)||(l->step==LINK_END&&(k&SAVE)))&&(!l->last_vote||now-l->last_vote>=250)){
+        // A new invitation requires meeting face to face. Pending replies remain accessible.
+        if(l->step==LINK_CITY&&(k&PLAY)&&!l->votes[0]&&!l->votes[1]&&
+           !facing_person(&l->me,l->peer.x,l->peer.y,148))break;
+        if(((k&PLAY)||(l->step==LINK_END&&(k&LOAD)))&&(!l->last_vote||now-l->last_vote>=250)){
             int request=k&PLAY?1:2;
             queue(l,"VOTE %d\n",request==l->votes[l->seat]?0:request);
             l->last_vote=now;

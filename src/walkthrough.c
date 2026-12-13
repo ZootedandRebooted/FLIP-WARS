@@ -12,14 +12,16 @@ static bool tap(Game *g,unsigned input){
     Sint16 x=input&LEFT?-23000:input&RIGHT?23000:0;
     Sint16 y=input&UP?-23000:input&DOWN?23000:0;
     unsigned action=(input&~15u)|decode(&pad,&config,0,0,x,y);
+    // Unless testing the typewriter separately, wait for the line to finish.
+    if(input==PLAY&&(g->page==WORDS||g->page==MEET||g->page==INVITE||g->page==CONVERSE||g->page==CALL_OUT))g->clock=240;
     return action==input&&!game_tick(g,action,action);
 }
 #define TAP(x) CHECK(tap(&g,(x)))
-#define SHOT(x) do {game_draw(r,&g);CHECK(cap(r,data,x ".bmp"));}while(0)
+#define SHOT(x) do {if(g.page==WORDS||g.page==MEET||g.page==CONVERSE||g.page==INVITE||g.page==CALL_OUT)g.clock=240;game_draw(r,&g);CHECK(cap(r,data,x ".bmp"));}while(0)
 // Pick the most effective playable track with controller inputs only.
 static bool play_set(Game *game){
     Game g=*game;
-    for(int j=0;j<150&&g.page==FIGHT;j++){
+    for(int j=0;j<400&&g.page==FIGHT;j++){
         Duel *b=&g.match;
         if(!b->mode){TAP(PLAY);}
         if(b->mode==1){
@@ -42,7 +44,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     Game g={0};District d;Actor a;spawn(&a,m);
     CHECK(open_district(&d,"content/people.tbl"));
     CHECK(game_open(&g,&a,&d,m,s,data));CHECK(g.page==TITLE&&g.row==0);
-    CHECK(s&&s->title_mode&&s->playing&&s->title_frames==1920000);
+    CHECK(g.quiet&&g.menu.quiet);CHECK(s&&s->title_mode&&s->playing&&s->title_frames==1920000);
     CHECK(room_scale_test(r));CHECK(wardrobe_test(r,&g));
     TAP(0);SHOT("title");
     for(int j=0;j<360;j++){TAP(0);}
@@ -78,8 +80,8 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
         }
         for(int i=0;i<60;i++){TAP(LEFT);}
         CHECK(g.page==EXPLORE&&a.x<=300&&entrance(&g)==HOME);
-        SHOT("apartment-door");TAP(PLAY);CHECK(d.room==HOME);
-        TAP(PLAY);CHECK(d.room==STREET);
+        SHOT("apartment-door");a.dir=RIGHT;TAP(PLAY);TAP(SAVE);a.dir=LEFT;CHECK(d.room==STREET);TAP(PLAY);CHECK(d.room==HOME);
+        TAP(PLAY);CHECK(d.room==HOME);d.inside.dir=DOWN;TAP(PLAY);CHECK(d.room==STREET);
         for(int i=0;i<60;i++){TAP(RIGHT);}
         CHECK(a.x>=508&&g.page==EXPLORE);
         g.p.chapter=2;g.notice=0;
@@ -123,7 +125,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(g.p.outfit[HAIR]==1&&g.p.outfit[CAP]==1&&g.p.outfit[JACKET]==1);
     TAP(RIGHT);CHECK(g.p.outfit[CAP]==3&&!g.p.outfit[JACKET]);
     if(owner_available()){
-        TAP(SAVE);CHECK(g.p.outfit[HAIR]==4&&!g.p.outfit[CAP]);
+        TAP(SAVE);CHECK(g.p.outfit[HAIR]==2);TAP(RIGHT);TAP(RIGHT);CHECK(g.p.outfit[HAIR]==4&&!g.p.outfit[CAP]);
     }
     TAP(RUN);
     CHECK(!memcmp(g.p.outfit,editor_state.p.outfit,sizeof g.p.outfit));
@@ -132,7 +134,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(g.page==NAME&&g.p.outfit[CAP]==0&&g.p.outfit[JACKET]==0);
     g=editor_state;d=studio;
     if(owner_available()){
-        TAP(SAVE);CHECK(g.p.outfit[0]==4);TAP(RIGHT);CHECK(g.p.outfit[0]==0);TAP(RIGHT);CHECK(g.p.outfit[0]==1);
+        TAP(LEFT);TAP(LEFT);CHECK(g.p.outfit[0]==4);TAP(RIGHT);CHECK(g.p.outfit[0]==0);TAP(RIGHT);CHECK(g.p.outfit[0]==1);
     }
     TAP(UP);CHECK(g.row==PARTS);TAP(RIGHT);CHECK(g.p.opponent==10);TAP(LEFT);TAP(DOWN);
     CHECK(g.row==HAIR&&g.p.opponent==9);
@@ -169,15 +171,15 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     TAP(PLAY);CHECK(g.match.mode==PERFORMING&&g.match.actor==1);TAP(PLAY);TAP(PLAY);
     CHECK(g.match.mode==COMMAND&&g.match.turn==1);
     TAP(PLAY);CHECK(g.match.mode==TRACK_LIST&&g.match.pos==2);
-    for(int n=0;n<100&&g.page==FIGHT;n++){
+    for(int n=0;n<400&&g.page==FIGHT;n++){
         if(g.match.mode==TRACK_LIST)g.match.pos=2;
-        if(g.match.mode==FADE_OUT){for(int j=0;j<19;j++){TAP(0);}SHOT("knockout");}
+        if(g.match.mode==FADE_OUT&&g.match.timer==g.match.duration-19){SHOT("knockout");}
         TAP(PLAY);
     }
     CHECK(s->length>0&&s->phrase);
     int peak=0;for(int j=0;j<s->length;j++)if(s->phrase[j]>peak)peak=s->phrase[j];
     CHECK(peak>1000);printf("PASS battle phrase peak %d\n",peak);
-    CHECK(g.page==RESULT&&g.match.result==1&&g.p.level==2);for(int j=0;j<68;j++){TAP(0);}SHOT("victory");
+    printf("first result=%d level=%d hp=%d foe=%d\n",g.match.result,g.p.level,g.match.side[0].hp,g.match.side[1].hp);CHECK(g.page==RESULT&&g.match.result==1&&g.p.level==2);for(int j=0;j<68;j++){TAP(0);}SHOT("victory");
     printf("PASS rival battle and level up in %d turns\n",g.match.turn);
     TAP(PLAY);CHECK(g.page==WORDS&&g.line==5&&s->score==STORY_MUSIC);SHOT("studio-vee");
     TAP(PLAY);CHECK(g.page==EXPLORE);for(int j=0;j<50;j++){TAP(DOWN);}
@@ -194,8 +196,8 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(g.match.mode==4&&g.match.actor==0);
     challenge(&g,0,0,"RIVAL",1,0,false);TAP(PLAY);TAP(DOWN);TAP(RIGHT);TAP(PLAY);
     CHECK(g.match.mode==RETREAT_CHECK&&g.match.pos==1);TAP(RUN);CHECK(!g.match.turn);
-    int drinks=g.p.juice;TAP(RIGHT);TAP(PLAY);TAP(PLAY);CHECK(!g.match.turn&&g.p.juice==drinks);
-    g.match.side[0].hp=g.match.side[0].shown=7;TAP(RIGHT);TAP(PLAY);TAP(PLAY);
+    int drinks=g.p.juice;TAP(RIGHT);TAP(PLAY);TAP(PLAY);TAP(RUN);CHECK(!g.match.turn&&g.p.juice==drinks);
+    g.match.side[0].hp=g.match.side[0].shown=7;TAP(PLAY);TAP(PLAY);
     CHECK(g.match.side[0].hp>7&&g.p.juice==drinks-1&&g.match.actor==0);g.p.juice=drinks;
     g.p.machines|=1;challenge(&g,0,0,"RIVAL",1,0,false);TAP(PLAY);TAP(DOWN);TAP(PLAY);TAP(LEFT);
     CHECK(g.match.gear_choice==0);SHOT("battle-gear");TAP(PLAY);
@@ -226,21 +228,21 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     switch_room(&d,WAX);SHOT("records");
     CHECK(!g.p.bike&&g.p.job);
     for(int n=0;n<45;n++){TAP(UP);}TAP(PLAY);CHECK(g.p.bike&&g.page==WORDS);SHOT("june");
-    TAP(PLAY);TAP(PLAY);CHECK(g.page==EXPLORE);TAP(PLAY);CHECK(g.page==SHOP);
+    TAP(PLAY);TAP(PLAY);CHECK(g.page==EXPLORE);TAP(PLAY);CHECK(g.page==COUNTER);TAP(DOWN);TAP(DOWN);TAP(PLAY);CHECK(g.page==SHOP);
     SHOT("needle-drop");TAP(PLAY);CHECK(g.p.gear==1);TAP(RUN);
     {
         District temp=d;Game shop=g;
-        d.inside.x=452;d.inside.y=449;d.inside.dir=LEFT;d.inside.walk=0;SHOT("aisle-fit");TAP(PLAY);CHECK(g.page==EXPLORE&&strstr(g.toast,"DEZ"));
+        d.inside.x=452;d.inside.y=449;d.inside.dir=LEFT;d.inside.walk=0;SHOT("aisle-fit");TAP(PLAY);CHECK(g.page==CONVERSE&&!strcmp(g.talker,"DEZ"));TAP(PLAY);
         for(int j=0;j<18;j++){TAP(LEFT);}CHECK(d.inside.x>=430);
-        switch_room(&d,DELI);d.inside.x=370;d.inside.y=436;
-        TAP(PLAY);CHECK(g.page==EXPLORE&&strstr(g.toast,"TAM"));
-        d.inside.x=755;d.inside.y=481;g.notice=0;
-        SHOT("clerk");TAP(PLAY);CHECK(g.page==SHOP);SHOT("bodega-menu");
+        switch_room(&d,DELI);d.inside.x=370;d.inside.y=436;d.inside.dir=LEFT;
+        TAP(PLAY);CHECK(g.page==CONVERSE&&!strcmp(g.talker,"TAM"));TAP(PLAY);
+        d.inside.x=755;d.inside.y=481;d.inside.dir=UP;g.notice=0;
+        SHOT("clerk");TAP(PLAY);CHECK(g.page==COUNTER);SHOT("counter");TAP(PLAY);CHECK(g.page==SUPPLIES);SHOT("bodega-menu");
         int cash=g.p.cash;TAP(PLAY);
         CHECK(g.p.juice==shop.p.juice+1&&g.p.cash==cash-items[0].price);
-        g.p.cash=0;TAP(PLAY);CHECK(g.p.juice==shop.p.juice+1&&!g.p.cash);TAP(RUN);
+        g.p.cash=0;TAP(PLAY);CHECK(g.p.juice==shop.p.juice+1&&!g.p.cash);TAP(RUN);TAP(RUN);
         g.p.bag[6]=1;TAP(PLAY);CHECK(g.p.extra&&g.p.bag[6]==0&&g.page==LEARN);
-        TAP(RUN);TAP(PLAY);CHECK(g.page==SHOP);TAP(RUN);
+        TAP(RUN);TAP(PLAY);CHECK(g.page==COUNTER);TAP(RUN);
         g=shop;d=temp;
     }
     for(int n=0;n<47;n++){TAP(DOWN);}TAP(PLAY);CHECK(d.room==STREET);
@@ -250,6 +252,16 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(resume_game(&g)&&g.p.bike&&g.p.riding&&g.p.gear==1);
     {
         Game on_route=g;Actor street=a;District block=d;
+        for(int dir=LEFT;dir<=DOWN;dir*=2){
+            arrive(&g,0,1280,656);g.p.riding=1;g.notice=0;g.distance_left=500;
+            TAP(dir|RUN);CHECK(g.spin&&d.inside.dir==dir);
+            if(dir==LEFT){SHOT("wheelie-left");}
+            if(dir==RIGHT){SHOT("wheelie-right");}
+            if(dir==UP){SHOT("wheelie-up");}
+            if(dir==DOWN){SHOT("wheelie-down");}
+            TAP(dir);CHECK(!g.spin);TAP(RUN);CHECK(!g.spin);
+        }
+        puts("PASS four wheelies and release");
         for(int mode=0;mode<2;mode++){
             g=on_route;a=street;d=block;g.p.riding=mode;
             for(int j=0;j<50&&d.room==STREET;j++){TAP(UP);}
@@ -264,7 +276,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
             CHECK(store_game(&g)&&resume_game(&g)&&d.room==WEST_MARKET&&g.p.riding==mode);
             HORIZONTAL(960);
             if(mode){SHOT("west-market");}
-            VERTICAL(470);int old=g.p.bag[2];TAP(PLAY);TAP(PLAY);
+            HORIZONTAL(1076);VERTICAL(470);d.inside.dir=UP;int old=g.p.bag[2];TAP(PLAY);TAP(PLAY);
             CHECK(g.p.bag[2]==old+1);
             VERTICAL(638);
             for(int j=0;j<280&&d.room==WEST_MARKET;j++){TAP(LEFT);}
@@ -302,24 +314,78 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
             TAP(PLAY);CHECK(g.page==EXPLORE);
         }
         puts("PASS local tips and facing checks in all eight cities");
+        g=on_route;d=block;a=street;
+        g.p.cash=241;g.p.riding=0;g.speed=1;
+        arrive(&g,0,470,1150);d.inside.dir=DOWN;TAP(PLAY);CHECK(g.page==CHECK_IN);TAP(PLAY);
+        CHECK(g.p.studio==2);
+        d.inside.x=1280;d.inside.dir=UP;TAP(PLAY);CHECK(g.page==EXPLORE);
+        d.inside.dir=DOWN;TAP(PLAY);CHECK(g.page==MEET);
+        CHECK(!game_tick(&g,PLAY,PLAY)&&g.page==MEET&&letters(&g)>=192);
+        for(int i=0;i<30;i++)CHECK(!game_tick(&g,0,PLAY)&&g.page==MEET);
+        SHOT("offer");TAP(RIGHT);TAP(PLAY);CHECK(g.page==CONVERSE&&g.p.meetings[48]==DECLINED);
+        TAP(PLAY);CHECK(g.page==EXPLORE);TAP(PLAY);CHECK(g.page==MEET&&strstr(g.speech,"came back"));
+        TAP(PLAY);CHECK(g.page==FIGHT&&!g.unsaved);
+        int xp=g.p.xp,rep=g.p.rep;unsigned tracks_before=g.p.known;
+        g.match.side[0].hp=g.match.side[0].shown=0;g.match.mode=REPORT;
+        TAP(PLAY);CHECK(g.match.mode==FADE_OUT&&!g.unsaved&&g.p.cash==121);
+        CHECK(resume_game(&g)&&g.p.studio==2&&d.room==PLAZA&&d.inside.x==470);
+        CHECK(g.p.xp==xp&&g.p.rep==rep&&g.p.known==tracks_before&&g.p.cash==121&&g.p.meetings[48]==LOST);
+        CHECK(resume_game(&g)&&g.p.cash==121);
+        d.inside.x=1280;d.inside.dir=DOWN;TAP(PLAY);CHECK(g.page==MEET&&strstr(g.speech,"another round"));
+        TAP(PLAY);g.match.side[1].hp=g.match.side[1].shown=0;g.match.mode=REPORT;TAP(PLAY);
+        CHECK(g.match.mode==FADE_OUT&&g.p.cash>121&&!g.unsaved);int prize=g.p.cash;
+        CHECK(resume_game(&g)&&g.p.cash==prize&&g.p.meetings[48]==BEATEN);
+        d.inside.dir=DOWN;TAP(PLAY);CHECK(g.page==MEET&&strstr(g.speech,"practice"));
+        TAP(PLAY);CHECK(g.practice);g.match.side[1].hp=g.match.side[1].shown=0;g.match.mode=REPORT;TAP(PLAY);
+        CHECK(g.p.cash==prize&&resume_game(&g)&&g.p.cash==prize);
+        puts("PASS talk, decline, talk, loss, reload during fade, retry, win, return, practice with no repeat prize");
+        switch_room(&d,DELI);d.inside.x=790;d.inside.y=471;
+        TAP(PLAY);TAP(PLAY);TAP(RIGHT);int cans=g.p.juice;TAP(PLAY);CHECK(g.p.juice==cans+2&&g.p.cash==prize-50);
+        TAP(RUN);TAP(DOWN);TAP(PLAY);TAP(RIGHT);TAP(PLAY);
+        CHECK(g.p.juice==cans&&g.p.cash==prize-26);TAP(RUN);TAP(RUN);
+        *amount(&g.p,PASS)=1;page(&g,POUCH);g.row=4;TAP(PLAY);CHECK(g.p.pass==50);
+        arrive(&g,0,400,656);g.distance_left=0;g.rest_steps=0;g.p.riding=0;
+        for(int i=0;i<400;i++){TAP(RIGHT);}CHECK(g.p.pass==0&&g.page==EXPLORE);
+        for(int i=0;i<400;i++){d.inside.y=723;TAP(LEFT);}CHECK(g.page==EXPLORE);
+        g.flip=23;g.rare=1;
+        challenge(&g,7,3,"SOLAR",2,0,false);TAP(PLAY);
+        g.match.mode=BATTLE_BAG;g.match.pos=RESET_TAPE;
+        *amount(&g.p,RESET_TAPE)=1;TAP(PLAY);CHECK(!g.match.turn&&*amount(&g.p,RESET_TAPE)==1);
+        g.match.side[0].echo=2;TAP(PLAY);CHECK(g.match.turn==1&&!g.match.side[0].echo&&!*amount(&g.p,RESET_TAPE));
+        TAP(PLAY);TAP(PLAY);CHECK(g.match.actor==1);
+        for(int test=0;test<2;test++){
+            challenge(&g,7,3,"SOLAR",2,0,false);
+            g.match.mode=BATTLE_BAG;g.match.message[0]=0;g.match.pos=BLANK;
+            g.match.rng=test?42:13;
+            while(1){Duel copy=g.match;roll(&copy,3);if((roll(&copy,100)<24)==test)break;g.match.rng++;}
+            SHOT("record-flip");TAP(PLAY);CHECK(g.match.turn==1&&*amount(&g.p,BLANK)==1-test);
+            CHECK(!!(g.p.known&(1u<<23))==test);
+        }
+        challenge(&g,7,3,"SOLAR",2,0,false);
+        g.match.mode=BATTLE_BAG;g.match.pos=BATTERIES;
+        *amount(&g.p,BATTERIES)=1;g.match.side[0].left[2]=0;TAP(RIGHT);TAP(RIGHT);TAP(PLAY);
+        CHECK(g.match.side[0].left[2]==tracks[g.p.kit[2]].limit&&!*amount(&g.p,BATTERIES));
+        *amount(&g.p,TOKEN)=1;page(&g,POUCH);g.row=5;TAP(PLAY);CHECK(g.page==RECOVERY&&g.p.station==0&&d.inside.x==470&&!*amount(&g.p,TOKEN));
+        puts("PASS bulk buy and sell, 50 quiet steps, safe sidewalk, reset tape, batteries, bus token and rare flip recording");
         g=on_route;a=street;d=block;CHECK(store_game(&g));
         for(int mode=0;mode<2;mode++){
             arrive(&g,0,500,ROUTE_Y);g.p.riding=mode;g.rest_steps=0;
-            g.distance_left=52;g.notice=0;
+            g.distance_left=0;g.encounter_seed=14;g.p.steps=0;g.notice=0;
             TAP(PLAY);CHECK(g.page==EXPLORE&&!g.notice);
             for(int k=0;k<60;k++){TAP(0);}
-            CHECK(g.distance_left==52);
-            for(int j=0;j<15&&g.page==EXPLORE;j++){TAP(RIGHT);}
+            CHECK(g.distance_left==0);
+            for(int j=0;j<230&&g.page==EXPLORE;j++){TAP(RIGHT);}
             CHECK(g.page==CALL_OUT&&g.rest_steps>0);
             for(int j=0;j<25;j++){TAP(0);}
-            if(!mode){TAP(RUN);CHECK(g.page==EXPLORE);continue;}
+            if(!mode){TAP(PLAY);CHECK(g.page==FIGHT);TAP(PLAY);g.match.pos=3;TAP(PLAY);TAP(LEFT);TAP(PLAY);CHECK(g.page==RESULT);TAP(PLAY);CHECK(g.page==EXPLORE);continue;}
             SHOT("street-duel");TAP(PLAY);CHECK(g.page==FIGHT&&g.match.kind==7);
             CHECK(g.match.side[0].max>artist(g.p.name,g.p.machine,g.p.level,g.p.gear).max);
             int medals=g.p.medals,cash=g.p.cash;
-            g.match.side[0].hp=0;g.match.mode=FADE_OUT;g.match.timer=g.match.duration=1;
-            TAP(PLAY);CHECK(g.page==RESULT&&g.match.result<0);TAP(PLAY);
-            CHECK(g.page==RECOVERY&&d.room==HOME&&!g.p.riding&&g.p.bike&&g.p.hp==g.match.side[0].max);
-            CHECK(g.p.medals==medals&&g.p.cash==cash);
+            g.match.side[0].hp=g.match.side[0].shown=0;g.match.mode=REPORT;g.match.timer=g.match.duration=1;
+            TAP(0);CHECK(g.match.mode==FADE_OUT);for(int j=1;j<g.match.duration;j++){TAP(RUN);}
+            TAP(PLAY);CHECK(g.page==RESULT&&g.match.result<0);TAP(RUN);CHECK(g.page==RESULT);SHOT("loss");TAP(PLAY);
+            CHECK(g.page==RECOVERY&&d.room==HOME&&!g.p.riding&&g.p.bike&&g.p.hp==story_artist(g.p.name,g.p.machine,g.p.level,g.p.gear).max);
+            CHECK(g.p.medals==medals&&g.p.cash==cash-cash/2);
             for(int j=0;j<35;j++){TAP(0);}
             SHOT("restored");TAP(PLAY);CHECK(g.page==EXPLORE);
         }
@@ -372,11 +438,11 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     for(int j=0;j<126;j++){TAP(RIGHT);}
     CHECK(d.inside.x==508);SHOT("route");
     for(int j=0;j<124;j++){TAP(DOWN);}
-    CHECK(d.inside.y>1054);SHOT("bank");TAP(PLAY);CHECK(g.page==WORDS&&g.line==36);TAP(PLAY);
+    CHECK(d.inside.y>1054);SHOT("bank");TAP(PLAY);CHECK(g.page==CHECK_IN);TAP(DOWN);TAP(PLAY);CHECK(g.page==WORDS&&g.line==36);TAP(PLAY);
     for(int j=0;j<193;j++){TAP(RIGHT);}
-    TAP(PLAY);CHECK(g.page==MEET&&g.from==6);TAP(RUN);
+    d.inside.dir=DOWN;TAP(PLAY);CHECK(g.page==MEET&&g.from==6);TAP(RUN);CHECK(g.page==CONVERSE);TAP(PLAY);
     for(int j=0;j<192;j++){TAP(RIGHT);}
-    int samples=g.p.bag[2];TAP(PLAY);TAP(PLAY);CHECK(g.p.bag[2]==samples+2);
+    d.inside.dir=DOWN;int samples=g.p.bag[2];TAP(PLAY);TAP(PLAY);CHECK(g.p.bag[2]==samples+2);
     for(int j=0;j<124;j++){TAP(UP);}
     for(int j=0;j<144;j++){TAP(RIGHT);}
     CHECK(!g.p.station&&d.inside.x>=2555);
@@ -403,7 +469,8 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
                 VERTICAL(505);TAP(PLAY);CHECK(g.page==WORDS);TAP(PLAY);
                 VERTICAL(ROUTE_Y);HORIZONTAL(footbridge(venue,venue==7?0:1));VERTICAL(1150);
                 HORIZONTAL(venue==4?2080:venue==6?1280:470);
-                TAP(PLAY);
+                if(venue==6)d.inside.dir=DOWN;
+                d.inside.dir=DOWN;TAP(PLAY);
                 if(venue==6){
                     CHECK(g.page==MEET);TAP(PLAY);CHECK(g.page==FIGHT);
                     CHECK(play_set(&g));CHECK(g.page==WORDS&&(g.p.flags&CLEAN_CUT));
@@ -431,7 +498,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
             if(venue<8&&!(g.p.resident&(1<<venue)))CHECK(d.inside.y>=RESIDENT_ROW);
             if(!venue&&!set){SHOT("resident-fit");}
             if(venue==5&&d.inside.y<=FRONT_ROW+16){SHOT("stage-fit");}
-            TAP(PLAY);CHECK(g.page==MEET);TAP(PLAY);CHECK(g.page==FIGHT);
+            if(g.page!=MEET){TAP(PLAY);}CHECK(g.page==MEET);TAP(PLAY);CHECK(g.page==FIGHT);
             if(g.match.kind==1||g.match.kind==3){
                 Producer *act=&g.match.side[1];
                 Producer full=artist(act->name,act->rig,act->level,0);
@@ -498,14 +565,14 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     for(int i=0;i<192;i++){TAP(LEFT);}for(int i=0;i<40;i++){TAP(UP);}
     TAP(PLAY);CHECK(g.page==MEET&&g.from==5);
     TAP(PLAY);CHECK(g.page==FIGHT&&g.match.kind==5);
-    CHECK(resume_game(&g)&&g.p.champion&&g.p.medals==8&&g.p.station==8);
+    CHECK(resume_game(&g)&&g.p.champion&&g.p.medals==8&&g.p.station==4);
     CHECK(g.p.medals==8);
     printf("PASS champion save and hidden producer encounter\n");
     int money=g.p.cash,rank=g.p.level,tier=g.p.gear;
     arrive(&g,0,2048,480);
     TAP(PLAY);CHECK(g.page==MARKET);TAP(LEFT);SHOT("exchange");TAP(PLAY);
     CHECK(g.p.machine==0&&g.p.cash==money-rigs[0].price&&g.p.gear==tier&&g.p.level==rank);
-    CHECK(store_game(&g)&&resume_game(&g));TAP(PLAY);TAP(RIGHT);TAP(PLAY);
+    CHECK(store_game(&g)&&resume_game(&g));d.inside.dir=DOWN;TAP(PLAY);CHECK(g.page==EXPLORE);d.inside.dir=UP;TAP(PLAY);TAP(RIGHT);TAP(PLAY);
     CHECK(g.p.machine==1&&g.p.cash==money-rigs[0].price);
     g.p.station=2;TAP(PLAY);CHECK(g.page==SHOP);SHOT("threads");TAP(PLAY);TAP(RUN);CHECK(g.p.bag[5]);
     d.inside.x=512;TAP(PLAY);CHECK(g.page==CHANGE&&g.sub);SHOT("barber");TAP(LEFT);TAP(PLAY);CHECK(g.p.outfit[0]==1);

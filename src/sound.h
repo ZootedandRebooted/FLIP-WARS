@@ -21,7 +21,7 @@ typedef struct {
     unsigned long long title_emitted;
     int pos,length;
     Ambience targets;
-    int volume,phase,studio_filter,noise,rumble;
+    int volume,noise,rumble;
     unsigned seed;
     int gain[6];
     int frames, index, playing, meter;

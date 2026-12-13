@@ -199,11 +199,11 @@ static void start_shot(Game *g,int scene){
         g->p.riding=1;g->notice=0;
     }else if(scene==CLUB_SHOT){
         assert(g->d->inside.x==city_door(0));
-        g->d->inside.y=496;
+        g->d->inside.y=496;g->d->inside.dir=UP;
         assert(visit(g,PLAY)&&g->d->room==CLUB&&!g->p.riding);
     }else if(scene==SET_SHOT){
         assert(visit(g,PLAY)&&g->page==MEET);
-        assert(tour_controls(g,PLAY)&&g->page==FIGHT);
+        challenge(g,2,0,venues[0].boss,venues[0].level,venues[0].rig,true);
         assert(g->match.official&&!strcmp(g->match.side[1].name,venues[0].boss));
     }
 }

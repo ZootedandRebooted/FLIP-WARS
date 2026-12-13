@@ -92,7 +92,7 @@ int doorway(const District *d,const Actor *a){
     return 0;
 }
 bool at_console(const District *d){
-    return d->room==STUDIO&&d->inside.y<=449&&abs(d->inside.x-512)<178;
+    return d->room==STUDIO&&d->inside.dir==UP&&d->inside.y<=449&&abs(d->inside.x-512)<178;
 }
 static bool blocked(const District *d,int x,int y,int ox,int oy){
     for(int i=0;i<CARS;i++){
@@ -133,12 +133,15 @@ void district_walk(District *d,Actor *a,const Map *m,unsigned held){
         before.dir=a->dir;before.walk=0;before.collisions++;*a=before;
     }
 }
-int talk_distance(const Actor *a,int x,int y){
+bool facing_person(const Actor *a,int x,int y,int reach){
     int dx=x-a->x,dy=y-a->y;
-    if(abs(dx)>53||abs(dy)>48)return -1;
     int dot=a->dir==LEFT?-dx:a->dir==RIGHT?dx:a->dir==UP?-dy:dy;
     int cross=(a->dir==LEFT||a->dir==RIGHT)?abs(dy):abs(dx);
-    if(dot<=0||cross>dot+8)return -1;
+    return dot>0&&cross<=dot+8&&dx*dx+dy*dy<=reach*reach;
+}
+int talk_distance(const Actor *a,int x,int y){
+    int dx=x-a->x,dy=y-a->y;
+    if(abs(dx)>53||abs(dy)>48||!facing_person(a,x,y,72))return -1;
     return dx*dx+dy*dy;
 }
 int nearby_local(const District *d,const Actor *a){

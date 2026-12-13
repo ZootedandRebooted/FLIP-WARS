@@ -34,7 +34,7 @@ bool city_ground(int n,int x,int y){
 }
 static int venue_here(Game *g){
     Actor *a=&g->d->inside;
-    if(a->y>558)return -1;
+    if(a->dir!=UP||a->y>558)return -1;
     for(int i=0;i<3;i++)if(abs(a->x-512-i*768)<112)return city_lot(g->p.station,i);
     return -1;
 }
@@ -105,7 +105,7 @@ static void chat_in_city(Game *g,int id){
         "If you see the DJ, tell her my mom wants her good turntable back."
     };
     int n=g->p.station;
-    unsigned visit=g->greetings[n][id]++;
+    unsigned visit=g->p.visits[n][id]++;
     g->talker=names[(id+5*n)%12];g->speaker=id;
     g->speech=visit%2?banter[(id+4+n)%9]:
         id%3==0&&g->p.medals==n?tips[n]:
@@ -117,17 +117,17 @@ static const char *city_prompt(Game *g){
     int spot=venue_here(g);
     if(city_neighbor(g)>=0)return "A  TALK";
     if(spot==n)return "A  ENTER VENUE";
-    if(n==4&&spot==8&&p->champion)return "A  GHOST SIGNAL";
+    if(n==4&&spot==8&&p->champion&&!p->secret)return "A  GHOST SIGNAL";
     if(spot==8)return "A  MACHINE EXCHANGE";
     if(spot==9)return "A  THREAD HOUSE";
     if(spot==10)return "A  BARBERSHOP";
-    if(detour(n)&&abs(a->x-detour(n))<152&&a->y<862)return "A  DETOUR / TAKE BOTH FOOTBRIDGES";
+    if(detour(n)&&abs(a->x-detour(n))<152&&a->y<862&&a->dir==(a->x<detour(n)?RIGHT:LEFT))return "A  DETOUR / TAKE BOTH FOOTBRIDGES";
     if(a->x<222)return n?"<  WEST BRIDGE":"<  CROSSROADS";
     if(a->x>2338)return p->medals>n?"EAST BRIDGE  >":"BRIDGE CLOSED / WIN THIS CITY";
     if(a->y>=1080&&a->y<=1380){
-        if(abs(a->x-470)<160)return "A  MISS VEE / MAIL";
-        if(abs(a->x-1280)<176)return "A  STREET SET";
-        if(abs(a->x-2080)<172)return "A  DIG FOR SAMPLES";
+        if(facing_person(a,470,1260,165))return "A  STUDIO / CHECK IN OR MAIL";
+        if(facing_person(a,1280,1260,150))return "A  STREET SET";
+        if(facing_person(a,2080,1260,165))return "A  DIG FOR SAMPLES";
         return "PHONE WEST / JAM CENTER / CRATES EAST";
     }
     if(p->medals==n){
@@ -143,12 +143,17 @@ static const char *city_prompt(Game *g){
 static void enter_club(Game *g){
     g->p.riding=0;switch_room(g->d,CLUB);g->d->inside.y=622;g->notice=0;
 }
-static void street_stop(Game *g){
+static void street_stop(Game *g,unsigned k){
     Career *p=&g->p;Actor *a=&g->d->inside;
     int n=p->station,spot=venue_here(g);
     int who=city_neighbor(g);
-    if(who>=0){chat_in_city(g,who);return;}
-    if(detour(n)&&abs(a->x-detour(n))<152&&a->y<862){say(g,n==1?53:54,EXPLORE);return;}
+    if(who>=0&&(k&PLAY)){chat_in_city(g,who);return;}
+    if(facing_person(a,1280,1260,150)){
+        if(k&PLAY){meet(g,6,false);}
+        return;
+    }
+    if(!(k&PLAY))return;
+    if(detour(n)&&abs(a->x-detour(n))<152&&a->y<862&&a->dir==(a->x<detour(n)?RIGHT:LEFT)){say(g,n==1?53:54,EXPLORE);return;}
     if(spot==n){
         if(p->medals==n){
             if(n==4&&!(p->flags&(FOUND<<4))){say(g,55,EXPLORE);return;}
@@ -157,18 +162,20 @@ static void street_stop(Game *g){
         }
         enter_club(g);return;
     }
-    if(spot==8&&p->champion&&n==4){g->from=5;page(g,MEET);return;}
+    if(spot==8&&p->champion&&n==4){
+        if(!p->secret){meet(g,5,false);return;}
+        if(!p->meetings[41]){p->meetings[41]=1;speak(g,"GHOST SIGNAL","You won the last cut. I'm back to fixing samplers now.");return;}
+    }
     if(spot>=8){p->riding=0;g->spin=0;}
     if(spot==8){page(g,MARKET);g->row=p->machine;return;}
     if(spot==9||spot==10){page(g,spot==10?CHANGE:SHOP);g->sub=spot==10;return;}
     if(a->y>=1080&&a->y<=1380){
-        if(abs(a->x-470)<160){
+        if(facing_person(a,470,1260,165)){
             if(n==7&&!(p->flags&CONTRACT)){p->flags|=CONTRACT;say(g,60,EXPLORE);}
-            else advice(g);
+            else page(g,CHECK_IN);
             return;
         }
-        if(abs(a->x-1280)<176){g->from=6;page(g,MEET);return;}
-        if(abs(a->x-2080)<172){
+        if(facing_person(a,2080,1260,165)){
             if(!(p->flags&(FOUND<<n))){
                 p->flags|=FOUND<<n;p->bag[2]+=2;p->cash+=40;
                 if(n==4)say(g,56,EXPLORE);

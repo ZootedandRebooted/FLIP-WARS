@@ -23,6 +23,9 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
             assert re.search(r'title_frames=1920000 title_nonzero=[1-9]\d*',r.stdout)
             assert 'PASS wardrobe / 4 playable looks' in r.stdout
             assert 'PASS eight leader badges' in r.stdout
+            assert 'PASS talk, decline, talk, loss, reload during fade' in r.stdout
+            assert 'PASS four wheelies and release' in r.stdout
+            assert 'PASS bulk buy and sell' in r.stdout
             assert 'PASS clothing purchase' in r.stdout
             assert 'PASS shop crew' in r.stdout
             assert 'PASS room scale / 36 walking frames' in r.stdout
@@ -31,9 +34,9 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
             assert 'scripted_stick_mask=15' in r.stdout
             assert 'PASS scripted left stick through walking' in r.stdout
             assert re.search(r"collision_count=[1-9]\d* blocked_y=\d+",r.stdout)
-            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['street','pan','turn','walk','exchange','menu','tracks','studio','bodega','night','options','title','story-mode','multiplayer','title-saved','opening','opening-saved','name','new-menu','style','home','outside','mentor','escort','shop','call','desk','desk-ep','mpc','ep','records','studio-vee','june','needle-drop','clerk','aisle-fit','desk-fit','counter-fit','resident-fit','stage-fit','low-line-fit','second-spin-fit','afterimage-fit','wave-deck-fit','kiln-fit','grand-arc-fit','bodega-menu','threads','barber','home-rig','riding','bike-bag','challenge','battle','rear-mpc','track-choice','action','report','knockout','victory','battle-gear','clothes','fitted-front','fitted-back','fitted-stage','fitted-bike','badges','badge-info','blue-cap','badges-empty','badge-royal','badge-velvet','route','bank','rail-yard','lantern','park','quay','east','neon','circuit','crowd','court','porch','champion'])
+            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['street','pan','turn','walk','exchange','menu','tracks','studio','bodega','night','options','title','story-mode','multiplayer','title-saved','opening','opening-saved','name','new-menu','style','home','outside','mentor','escort','shop','call','desk','desk-ep','mpc','ep','records','studio-vee','june','needle-drop','clerk','aisle-fit','desk-fit','counter-fit','resident-fit','stage-fit','low-line-fit','second-spin-fit','afterimage-fit','wave-deck-fit','kiln-fit','grand-arc-fit','bodega-menu','threads','barber','home-rig','riding','bike-bag','challenge','battle','rear-mpc','track-choice','action','report','knockout','victory','battle-gear','clothes','fitted-front','fitted-back','fitted-stage','fitted-bike','badges','badge-info','blue-cap','badges-empty','badge-royal','badge-velvet','route','bank','rail-yard','lantern','park','quay','east','neon','circuit','crowd','court','porch','champion','wheelie-up','wheelie-down','wheelie-left','wheelie-right','offer','loss','counter','record-flip'])
             pos=re.search(r'save=1 (x=\d+ y=\d+)',r.stdout).group(1)
-            assert 'scripted_hat_mask=15 scripted_actions=496' in r.stdout
+            assert 'scripted_hat_mask=15 scripted_actions=432' in r.stdout
             assert (root/'qa/street.bmp').read_bytes()!=(root/'qa/pan.bmp').read_bytes()
         else:
             assert 'loaded=1 '+pos in r.stdout

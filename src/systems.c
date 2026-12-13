@@ -3,6 +3,56 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+const Item goods[GOODS]={
+    {"CORNER JUICE","Restore 20 stamina.",25},
+    {"BIG JUICE","Restore 50 stamina.",55},
+    {"RESET TAPE","Clear one of stun, echo or slow.",30},
+    {"CLEAN SLATE","Clear every active negative effect.",65},
+    {"FRESH BATTERIES","Refill one equipped track. Choose with left or right.",35},
+    {"QUIET PASS","Avoid random cyphers for 50 outdoor steps.",45},
+    {"BUS TOKEN","Go back to your studio or apartment and rest.",40},
+    {"BLANK TAPE","Try to record a cypher flip. Each attempt uses one tape.",20}
+};
+int *amount(Career *p,int id){return id?p->stocked+id-1:&p->juice;}
+static const int shelves[]={JUICE,RESET_TAPE,BLANK,BATTERIES,PASS,TOKEN,BOTTLE,SLATE};
+int supply_count(Game *g){return g->page==POUCH||g->sub?GOODS:6+(g->p.medals>=1)+(g->p.medals>=3);}
+int supply_id(Game *g,int row){(void)g;return shelves[row];}
+static void supplies(Game *g,unsigned k){
+    Career *p=&g->p;
+    bool bag=g->page==POUCH;
+    if(k&RUN){page(g,bag?PACK:COUNTER);if(bag)g->row=3;return;}
+    int old=g->row;
+    g->row=step_index(g->row,supply_count(g),k&(UP|DOWN));
+    if(g->row!=old){g->quantity=1;g->notice=0;}
+    int id=supply_id(g,g->row),*count=amount(p,id);
+    if(!bag){
+        if((k&RIGHT)&&g->quantity<99)g->quantity++;
+        if((k&LEFT)&&g->quantity>1)g->quantity--;
+    }
+    if(!(k&PLAY))return;
+    if(!bag){
+        int qty=g->quantity,total=qty*(g->sub?goods[id].price/2:goods[id].price);
+        if(g->sub&&qty>*count){tell(g,"NOT ENOUGH TO SELL");return;}
+        if(!g->sub&&p->cash<total){tell(g,"NEED %d MORE CASH",total-p->cash);return;}
+        if(!g->sub&&*count+qty>999){tell(g,"BAG IS FULL");return;}
+        *count+=g->sub?-qty:qty;p->cash+=g->sub?total:-total;
+        tell(g,"%s %d  /  %s",g->sub?"SOLD":"BOUGHT",qty,goods[id].name);
+        g->quantity=1;return;
+    }
+    if(!*count){tell(g,"NONE LEFT");return;}
+    if(p->machine<0){tell(g,"VISIT MISS VEE FIRST");return;}
+    int max=story_artist(p->name,p->machine,p->level,p->gear).max;
+    if(id==TOKEN){
+        (*count)--;studio_return(g);page(g,RECOVERY);return;
+    }else if(id==PASS){
+        if(p->pass){tell(g,"%d QUIET STEPS LEFT",p->pass);return;}
+        p->pass=50;p->steps=0;
+    }else if(id==JUICE||id==BOTTLE){
+        if(p->hp>=max){tell(g,"FULL STAMINA");return;}
+        p->hp+=id==JUICE?20:50;if(p->hp>max)p->hp=max;
+    }else{tell(g,"USE DURING A BATTLE");return;}
+    (*count)--;tell(g,"%s USED",goods[id].name);
+}
 Item items[8];int stock[3][4],costs[6];
 char jobs[3][3][90],tiers[6][20];
 bool load_items(void){
@@ -47,6 +97,7 @@ void learn_next(Game *g){
 }
 static void buy(Game *g){
     Career *p=&g->p;int id=stock[g->d->room>=PLAZA?2:g->d->room==WAX][g->row];
+    if(id==0&&p->juice>=999){tell(g,"BAG IS FULL");return;}
     if(id==1&&p->gear>=5){tell(g,"MACHINE FULLY UPGRADED");return;}
     int price=id==1?costs[p->gear+1]:items[id].price;
     if((id==3||id==4||id==5||id==7)&&p->bag[id]){tell(g,"ALREADY OWNED");return;}
@@ -72,10 +123,10 @@ const Actor *customer(int room){
 }
 bool beside_customer(const District *d){
     const Actor *c=customer(d->room);
-    return c&&abs(d->inside.x-c->x)<121&&abs(d->inside.y-c->y)<155;
+    return c&&facing_person(&d->inside,c->x,c->y,144);
 }
 bool by_counter(const District *d){
-    if(d->inside.y>510)return false;
+    if(d->inside.dir!=UP||d->inside.y>510)return false;
     return (d->room==DELI&&abs(d->inside.x-791)<172)||
         (d->room==WAX&&abs(d->inside.x-512)<141);
 }
@@ -90,17 +141,17 @@ bool interact(Game *g,unsigned k){
         }
         return false;
     }
-    if(!(k&PLAY))return false;
-    if(d->room>=PLAZA)return true;
-    if(at_console(d)&&p->won){advice(g);return true;}
-    if(at_console(d)&&p->machine>=0&&!p->won){page(g,READY);return true;}
-    if(d->room==HOME&&d->inside.y<460&&abs(d->inside.x-438)<148&&p->machine>=0&&p->bag[2]){
+    if((k&PLAY)&&d->inside.dir==UP&&d->room==HOME&&d->inside.y<460&&abs(d->inside.x-438)<148&&p->machine>=0&&p->bag[2]){
         p->bag[2]--;int pay=p->bag[3]?155:85;p->cash+=pay;p->rep+=2;p->sales++;
         tell(g,"BEAT SOLD / PLUS %d CASH",pay);phrase(g->audio,phrases[0],0);return true;
     }
+    if(!(k&PLAY))return false;
+    if(d->room>=PLAZA)return true;
+    if(at_console(d)&&p->won){page(g,CHECK_IN);return true;}
+    if(at_console(d)&&p->machine>=0&&!p->won){meet(g,0,false);return true;}
     if(beside_customer(d)){
-        if(d->room==WAX)tell(g,p->job?"DEZ / JUNE'S BY THE TURNTABLE. SHOW HER THAT RECORD.":"DEZ / LEN COLLECTS RARE VINYL. ASK HIM ABOUT LAST TRAIN.");
-        else tell(g,p->bag[2]?"TAM / TRY THAT SAMPLE PACK ON YOUR MACHINE AT HOME.":"TAM / I SOLD MY FIRST BEAT WITH ONE OF LEN'S SAMPLE PACKS.");
+        if(d->room==WAX)speak(g,"DEZ",p->job?"JUNE'S BY THE TURNTABLE. SHOW HER THAT RECORD.":"LEN COLLECTS RARE VINYL. ASK HIM ABOUT LAST TRAIN.");
+        else speak(g,"TAM",p->bag[2]?"TRY THAT SAMPLE PACK ON YOUR MACHINE AT HOME.":"I SOLD MY FIRST BEAT WITH ONE OF LEN'S SAMPLE PACKS.");
         return true;
     }
     if(by_counter(d)){
@@ -109,7 +160,7 @@ bool interact(Game *g,unsigned k){
         }else if(d->room==DELI&&p->bag[6]&&!p->extra){
             p->bag[6]--;p->extra=1;unlock(g,19);learn_next(g);
             tell(g,"LEN / FOR THAT VINYL? TAKE MY LAST TRAIN CUT.");
-        }else page(g,SHOP);
+        }else page(g,COUNTER);
         return true;
     }
     return false;
@@ -117,6 +168,30 @@ bool interact(Game *g,unsigned k){
 bool system_input(Game *g,unsigned k){
     Career *p=&g->p;
     switch(g->page){
+    case CHECK_IN:
+        if(k&RUN){page(g,EXPLORE);return true;}
+        g->row=step_index(g->row,3,k);
+        if(k&PLAY){
+            if(g->row==2)page(g,EXPLORE);
+            else if(g->row==1)advice(g);
+            else{
+                p->studio=g->d->room==PLAZA?2+p->station:1;
+                p->hp=story_artist(p->name,p->machine,p->level,p->gear).max;
+                page(g,EXPLORE);tell(g,store_game(g)?"CHECKED IN / FULL STAMINA":"CHECK-IN SAVE FAILED");
+            }
+        }
+        return true;
+    case COUNTER:
+        if(k&RUN){page(g,EXPLORE);return true;}
+        g->row=step_index(g->row,4,k);
+        if(k&PLAY){
+            int row=g->row;
+            if(row==3)page(g,EXPLORE);
+            else if(row==2)page(g,SHOP);
+            else{page(g,SUPPLIES);g->sub=row;g->quantity=1;}
+        }
+        return true;
+    case POUCH:case SUPPLIES:supplies(g,k);return true;
     case PROFILE:case LIBRARY:case PACK:
         if(k&(RUN|EXIT)){
             g->menu.active=!(k&EXIT);page(g,EXPLORE);return true;
@@ -129,10 +204,10 @@ bool system_input(Game *g,unsigned k){
                 if(!g->row)use_bike(g);
                 else if(g->row==1)page(g,CHANGE);
                 else if(g->row==2)page(g,JOB);
-                else tell(g,"USE JUICE DURING A BATTLE");
+                else{page(g,POUCH);g->quantity=1;}
             }
         }else{
-            g->row=step_index(g->row,library_size(p)+1,k);
+            g->row=step_index(g->row,library_size(p)+1,k&(UP|DOWN));
             if(!g->row&&(k&PLAY)&&g->audio)toggle_sound(g->audio);
             if(g->row){
                 int id=library_id(p,g->row-1);
@@ -154,7 +229,7 @@ bool system_input(Game *g,unsigned k){
                     }else tell(g,"CACHE ALREADY FOUND");
                     phrase(g->audio,phrases[tracks[id].clip],1);return true;
                 }
-                if(k&SAVE)phrase(g->audio,phrases[tracks[id].clip],0);
+                if(k&LEFT)phrase(g->audio,phrases[tracks[id].clip],0);
                 if(k&PLAY){g->selected=id;page(g,LEARN);}
             }
         }
@@ -234,7 +309,6 @@ void fitting_input(Game *g,unsigned k){
         else if(g->row==BEARD||g->row==CHAIN||g->row==TEE||g->row==TONE)g->view_pose=0;
     }
     if(k&LOAD)g->view_pose=(g->view_pose+1)%(g->sub?3:5);
-    if((k&SAVE)&&owner_available()){change_look(g,4);return;}
     if(!(k&(LEFT|RIGHT)))return;
     int row=g->row,count=fitting_options(&g->p,row);
     if(row==HAIR){

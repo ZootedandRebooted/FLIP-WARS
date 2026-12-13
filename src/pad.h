@@ -35,7 +35,7 @@ static inline unsigned decode(Pad *p,const Config *c,unsigned hat,uint32_t keys,
     if(h&SDL_HAT_DOWN)u|=DOWN;
     if(keys&(1u<<c->sound))u|=PLAY;
     if(keys&(1u<<c->dash))u|=RUN;
-    if(keys&(1u<<c->save))u|=SAVE;
+    // Button 7 (X) is deliberately unbound, including in menus.
     if(keys&(1u<<c->load))u|=LOAD;
     if(keys&(1u<<c->exit))u|=EXIT;
     p->buttons|=u&~15u;

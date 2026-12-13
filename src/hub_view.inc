@@ -90,7 +90,7 @@ static void hub_pages(Game *g){
         machine(644,241,182,l->rig,g->tick/7);
         link_center(735,442,2,MINT,rigs[l->rig].name);
         para(574,481,2,27,PAPER,tips[h->main]);
-        print_at(113,592,2,MINT,"X  INVITES   %s",h->private_invites?"FRIENDS ONLY":"EVERYONE");
+        print_at(113,592,2,MINT,"LEFT  INVITES   %s",h->private_invites?"FRIENDS ONLY":"EVERYONE");
         print_at(627,592,2,MINT,"Y  CHANGE SAMPLER");
         tip="A  SELECT        B  GO OFFLINE";
     }else if(h->page==HUB_PERSON||h->page==HUB_DROP){
@@ -171,6 +171,6 @@ static void plaza_hud(Game *g){
         else print_at(40,101,2,GOLD,"%s",h->notice);
     }
     fill(17,713,990,42,INK,235);
-    link_center(512,727,2,PAPER,"A  MEET     B  RUN     X  PLAY BEAT     Y  PRODUCERS     START  HUB");
+    link_center(512,727,2,PAPER,"A  MEET     B  RUN     B+Y  PLAY BEAT     Y  PRODUCERS     START  HUB");
     hub_invite(h);
 }

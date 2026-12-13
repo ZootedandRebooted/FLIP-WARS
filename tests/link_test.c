@@ -62,6 +62,9 @@ static void motion(void){
     do{
         both();assert(SDL_GetTicks()<stop);
     }while(a->peer.x!=b->me.x||b->peer.x!=a->me.x||a->peer.walk||b->peer.walk);
+    press(0,PLAY);both();assert(!a->votes[0]);
+    for(int t=0;t<16;t++){press(0,RIGHT);press(1,LEFT|RUN);SDL_Delay(10);}
+    UNTIL(a->peer.x==b->me.x&&b->peer.x==a->me.x);
 }
 int main(void){
     assert(!SDL_Init(SDL_INIT_TIMER|SDL_INIT_VIDEO|SDL_INIT_AUDIO));
@@ -91,8 +94,8 @@ int main(void){
     Social *u=&a->hub,*v=&b->hub;
     UNTIL(u->online==1&&v->online==1);
     shot(0,"hub");
-    press(0,SAVE);UNTIL(u->private_invites);
-    press(0,SAVE);UNTIL(!u->private_invites);
+    press(0,LEFT);UNTIL(u->private_invites);
+    press(0,LEFT);UNTIL(!u->private_invites);
     goto_row(0,1);shot(0,"producers");press(0,PLAY);shot(0,"contact");
     press(0,UP);press(0,PLAY);UNTIL(v->nonce&&u->nonce);
     assert(v->mode==2&&!v->sent);shot(1,"invite");press(1,PLAY);
@@ -101,7 +104,7 @@ int main(void){
     goto_row(0,4);wait_for(0,LINK_CITY);goto_row(1,4);wait_for(1,LINK_CITY);
     UNTIL(hub_near(a)>=0&&hub_near(b)>=0);
     assert(u->plaza&&v->plaza);
-    press(1,SAVE);UNTIL(a->jam_clock);shot(0,"plaza");
+    press(1,RUN|LOAD);UNTIL(a->jam_clock);shot(0,"plaza");
     int orig=u->visitors[1].actor.x;
     for(int i=0;i<8;i++){press(1,RIGHT);press(0,0);SDL_Delay(14);}
     UNTIL(u->visitors[1].actor.x>orig);
@@ -143,11 +146,11 @@ int main(void){
     assert(a->step==LINK_END&&a->winner==b->winner);
     printf("PASS battle in %d turns, both agree on %d / %d\n",a->duel.turn,a->duel.side[0].hp,a->duel.side[1].hp);
     shot(0,"results");
-    press(0,SAVE);for(int i=0;i<16;i++)both();assert(b->step==LINK_END);
-    press(1,SAVE);wait_for(0,LINK_CITY);wait_for(1,LINK_CITY);for(int i=0;i<90;i++)both();
+    press(0,LOAD);for(int i=0;i<16;i++)both();assert(b->step==LINK_END);
+    press(1,LOAD);wait_for(0,LINK_CITY);wait_for(1,LINK_CITY);for(int i=0;i<90;i++)both();
     shot(0,"crossroads");motion();
     audio.pos=audio.length;
-    press(1,SAVE);
+    press(1,RUN|LOAD);
     for(int i=0;i<1800&&!a->jam_clock;i++)both();
     assert(a->jam_clock&&a->jammer==1);
     int peak=0;

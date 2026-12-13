@@ -15,18 +15,18 @@ Both players need this version, matching game data and internet access. You can 
 | **Producers** | Select an online name. Invite them to battle, invite them to walk or send a friend request. The other player presses A to accept or B to decline. The invitation expires after 30 seconds. |
 | **Friends** | See up to 40 accepted friends, including offline friends. Select someone who is online to invite them. Removing someone ends the friendship on both devices. |
 | **Public Lobbies** | Host a battle or a city walk, or select an open lobby to join. The first person to join starts the session. B cancels hosting. |
-| **Online Plaza** | Meet up to five other producers in Crossroads. Walk near someone and press A to meet them. X plays a beat for the plaza, Y lists online producers, and Start returns to the hub. |
+| **Online Plaza** | Meet up to five other producers in Crossroads. Walk near someone and press A to meet them. Hold B and tap Y to play a beat for the plaza, Y lists online producers, and Start returns to the hub. |
 | **Leaderboard** | See the top 25 producers by ranked wins. The list starts empty. Ties sort by name. |
 
-**X** on the hub menu switches incoming invites between everyone and friends for this session. Your presence stays visible in both modes. **Y** lets you change samplers by reconnecting. **B** on the hub menu goes offline. You do not need to give anyone a room code.
+**Left** on the hub menu switches incoming invites between everyone and friends for this session. Your presence stays visible in both modes. **Y** lets you change samplers by reconnecting. **B** on the hub menu goes offline. You do not need to give anyone a room code.
 
 ## Battle and explore
 
-Each producer starts at level 10 with 73 Hype. Choose a track and press A to lock it in. Your opponent sees the move after both of you choose. Press A to advance the animation. Knock out your opponent or finish turn 16 with more Hype. Equal Hype on turn 16 is a draw.
+Each producer starts at level 10 with 73 stamina. Choose a track and press A to lock it in. Your opponent sees the move after both of you choose. Press A to advance the animation. Knock out your opponent or finish turn 16 with more stamina. Equal stamina on turn 16 is a draw.
 
 Only a completed first battle from **Find a Battle** can earn a ranked win. Direct challenges, public lobbies and rematches are casual. Draws and abandoned sets award no win. Both devices must agree on each turn. This is a casual leaderboard. The server does not independently simulate the game.
 
-After a set, both players can vote **A** for a rematch or **X** for a city walk. Press the same button again to cancel your vote. During a walk use the left stick or D-pad to explore, hold B to run and tap X to share a beat. Player 1 uses Y to take both players through Crossroads and the eight cities. Press A to offer or accept a battle. Press Start and confirm with A to return to the hub.
+After a set, both players can vote **A** for a rematch or **Y** for a city walk. Press the same button again to cancel your vote. During a walk use the left stick or D-pad to explore, hold B to run and press Y while holding B to share a beat. Player 1 uses Y to take both players through Crossroads and the eight cities. Face your partner nearby and press A to offer a battle. A also answers an invitation. Press Start and confirm with A to return to the hub.
 
 ## Profile and saves
 

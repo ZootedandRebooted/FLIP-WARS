@@ -15,7 +15,7 @@ static void hype(Game *g,Producer *a,int x,int y,bool player){
     Color accent=type_ink(rigs[a->rig].stat[5]);
     card(x,y,460,player?168:148);
     int xp=a->level>=100?100:d->start_xp,level=a->level;
-    if(player&&g->page==RESULT&&d->result==1){
+    if(player&&g->page==RESULT&&d->result==1&&!g->practice){
         int advance=(g->clock<65?g->clock:65)*110/65;
         int gained=(xp+advance)/100;
         level=a->level+gained>100?100:a->level+gained;
@@ -25,12 +25,12 @@ static void hype(Game *g,Producer *a,int x,int y,bool player){
     print_at(x+348,y+25,2,GOLD,"LV %d",level);
     box(x+26,y+57,8,14,accent);
     print_at(x+45,y+57,2,accent,"%s / %s",rigs[a->rig].name,rigs[a->rig].type);
-    print_at(x+26,y+87,2,PAPER,"HYPE");
-    box(x+88,y+83,347,21,INK);
-    box(x+91,y+86,341,15,0x575071);
-    int size=341*a->shown/a->max;
-    if(size){box(x+91,y+86,size,15,color);box(x+91,y+86,size,3,PAPER);}
-    for(int i=1;i<4;i++)box(x+91+85*i,y+96,2,5,INK);
+    print_at(x+26,y+87,2,PAPER,"STAMINA");
+    box(x+122,y+83,313,21,INK);
+    box(x+125,y+86,307,15,0x575071);
+    int size=307*a->shown/a->max;
+    if(size){box(x+125,y+86,size,15,color);box(x+125,y+86,size,3,PAPER);}
+    for(int i=1;i<4;i++)box(x+125+77*i,y+96,2,5,INK);
     print_at(x+26,y+115,2,GOLD,"%s",a->stun?"STUN":a->echo?"ECHO":a->boost?"BOOST":a->slow?"SLOW":a->charge>=0?"BUILD":"");
     char count[24];snprintf(count,sizeof count,"%d / %d",a->shown,a->max);
     print_at(x+433-12*(int)strlen(count),y+115,2,PAPER,"%s",count);
@@ -46,7 +46,7 @@ static void command_panel(Game *g){
     bool moves=d->mode==TRACK_LIST;
     card(13,573,393,183);card(414,573,596,183);
     if(!moves){
-        print_at(38,598,2,MINT,"TURN %02d    %s",d->turn+1,d->official?"CHAMPIONSHIP":"BEAT BATTLE");
+        print_at(38,598,2,MINT,"TURN %02d    %s",d->turn+1,d->kind==0||g->practice?"PRACTICE":d->official?"OFFICIAL SET":"BEAT BATTLE");
         if(d->message[0])para(38,633,2,28,PAPER,d->message);
         else{
             print_at(38,632,3,PAPER,"WHAT WILL");
@@ -56,7 +56,7 @@ static void command_panel(Game *g){
     }else{
         Track *t=&tracks[a->moves[d->pos]];
         int factor=matrix[t->type][rigs[b->rig].stat[5]];
-        const char *effect=!t->power?(t->effect==1?"RESTORE HYPE":"BOOST STYLE"):
+        const char *effect=!t->power?(t->effect==1?"RESTORE STAMINA":"BOOST STYLE"):
              !factor?"IMMUNE":factor>10?"SUPER EFFECTIVE":factor<10?"RESISTED":"NORMAL DAMAGE";
         print_at(38,596,2,type_ink(t->type),"%s / %s",types[t->type],((const char *[]){"PHYSICAL","SPECIAL","STATUS"})[t->kind]);
         print_at(38,629,2,PAPER,"POWER %d   ACC %d",t->power,t->accuracy);
@@ -66,7 +66,7 @@ static void command_panel(Game *g){
     for(int i=0;i<4;i++){
         bool on=d->pos==i;
         int x=434+(i%2)*278,y=595+i/2*71;
-        const char *s=moves?tracks[a->moves[i]].name:((const char *[]){"TRACKS","INVENTORY","GEAR","RETREAT"})[i];
+        const char *s=moves?tracks[a->moves[i]].name:((const char *[]){"TRACKS","INVENTORY","GEAR","RUN"})[i];
         box(x,y,274,66,on?GOLD:0x312941);
         if(on)arrow_mark(x+12+(g->tick/18%2)*2,y+32,INK);
         int scale=strlen(s)>13?2:3;
@@ -91,18 +91,23 @@ static void battle_menu(Game *g){
         print_at(213,677,2,PAPER,"AURA %d   COMPOSURE %d   TEMPO %d",stats.max,stats.calm,stats.tempo);
         print_at(213,715,2,MINT,id==a->rig?"EQUIPPED    LEFT / RIGHT  BROWSE    B  BACK":"A  SWITCH FOR THIS SET    COSTS ONE TURN    B  BACK");
     }else if(d->mode==BATTLE_BAG){
-        print_at(48,603,3,GOLD,"JUICE  X%d",g->p.juice);
-        print_at(48,655,3,PAPER,"RESTORES %d HYPE. USES ONE TURN.",a->max/2);
-        print_at(48,711,2,MINT,"A  USE       B  BACK");
+        int id=d->pos,slot=d->gear_choice;
+        print_at(48,600,3,GOLD,"< %s >    X%d",goods[id].name,*amount(&g->p,id));
+        print_at(817,606,2,LILAC,"%d / %d",id+1,GOODS);
+        if(d->message[0])para(48,645,3,49,HOT,d->message);
+        else if(id==BATTERIES)print_at(48,649,3,MINT,"< %s >  %d / %d",tracks[a->moves[slot]].name,a->left[slot],tracks[a->moves[slot]].limit);
+        else if(id==BLANK&&d->kind==7)print_at(48,649,3,MINT,"RECORD %s  /  %d%%",tracks[g->flip].name,g->rare?24:80);
+        else para(48,642,3,49,PAPER,goods[id].desc);
+        print_at(48,714,2,MINT,"UP / DOWN  ITEM    LEFT / RIGHT  TRACK    A  USE    B  BACK");
     }else if(d->mode==RETREAT_CHECK){
         print_at(48,606,3,PAPER,"LEAVE THIS BATTLE?");
         select_bar(48,676,232,"YES",!d->pos);select_bar(300,676,232,"NO",d->pos);
     }else{
         const char *tag=d->mode==FACE_OFF?"CHALLENGER":d->mode==PERFORMING?"NOW PLAYING":d->mode==FADE_OUT?"KNOCKOUT":d->critical?"CRITICAL HIT":d->miss?"MISS":"THE CROWD";
-        if(d->mode==REPORT&&!d->critical&&!d->miss)tag=d->damage?"HYPE DROP":"ON STAGE";
+        if(d->mode==REPORT&&!d->critical&&!d->miss)tag=d->damage?"STAMINA DROP":"ON STAGE";
         print_at(47,600,2,GOLD,"%s",tag);
         para(47,637,3,50,PAPER,d->mode==PERFORMING?d->announce:d->message);
-        print_at(833,713,2,MINT,(d->mode==PERFORMING||g->link.step==LINK_REPORT)?"A  SKIP":"A  NEXT");
+        if(d->mode!=FADE_OUT)print_at(833,713,2,MINT,(d->mode==PERFORMING||g->link.step==LINK_REPORT)?"A  SKIP":"A  NEXT");
         if(d->mode==REPORT&&g->tick%48<30)arrow_mark(955,719,MINT);
     }
 }
@@ -149,7 +154,7 @@ static void arena(Game *g){
     int beat=g->tick/6;
     int slide=d->mode==FACE_OFF&&g->clock<21?(21-g->clock)*(21-g->clock):0;
     int fall=d->mode==FADE_OUT?((d->duration-d->timer)*300/d->duration):g->page==RESULT?320:0;
-    if(d->kind&&g->d->room==CLUB&&g->p.station)scenery(g->p.station,614);
+    if(d->kind&&d->venue)scenery(d->venue,614);
     else blit(rr,stage,0,0,1024,614);
     // Anchor crowd shoes to the stage. Pulse their shoulders, never the floor.
     for(int i=0;i<14;i++){
@@ -211,10 +216,12 @@ static void arena(Game *g){
     if(g->page==RESULT){
         char title[48];
         if(d->result==1&&g->p.level>a->level)snprintf(title,sizeof title,"LEVEL UP / LV %d",g->p.level);
-        else snprintf(title,sizeof title,"%s",d->result==1?"SET WON":d->result==2?"RETREAT":"KNOCKOUT");
+        else snprintf(title,sizeof title,"%s",d->result==1?"SET WON":d->result==2?"RUN":"KNOCKOUT");
         card(13,573,997,183);
         print_at(47,600,3,GOLD,"%s",title);para(47,642,3,50,PAPER,d->message);
-        print_at(833,714,2,MINT,"A  NEXT");return;
+        if(g->unsaved)print_at(49,714,2,HOT,"SAVE FAILED / A  RETRY");
+        else print_at(833,714,2,MINT,"A  NEXT");
+        return;
     }
     battle_menu(g);
 }

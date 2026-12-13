@@ -5,13 +5,12 @@ int decide(Menu *m,unsigned pressed,const District *d,const Actor *a){
         m->active=!m->active;m->detail=false;m->choice=0;return NOTHING;
     }
     if(!m->active){
-        if(pressed&PLAY){
+        if(pressed&LOAD){
             int door=doorway(d,a);
             if(door)return door<0?STEP_OUT:ENTER_ROOM;
             if(at_console(d))return TOGGLE;
-            if(talk(d,a))return CHAT;
-            return NOTHING;
         }
+        if((pressed&PLAY)&&talk(d,a))return CHAT;
         return NOTHING;
     }
     if(pressed&RUN){

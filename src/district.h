@@ -31,6 +31,7 @@ void district_walk(District *d,Actor *a,const Map *m,unsigned held);
 void switch_room(District *d,int room);
 int doorway(const District *d,const Actor *a);
 bool at_console(const District *d);
+bool facing_person(const Actor *a,int x,int y,int reach);
 int talk_distance(const Actor *a,int x,int y);
 int nearby_local(const District *d,const Actor *a);
 const char *talk(const District *d,const Actor *a);

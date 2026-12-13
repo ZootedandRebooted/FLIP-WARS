@@ -5,7 +5,7 @@
 #include "sound.h"
 #include "duel.h"
 #include "link.h"
-enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,PROLOGUE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER,BADGE_CASE,BADGE_WIN,LINK_ROOM,STORY_MENU,CONVERSE,CALL_OUT,RECOVERY};
+enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,PROLOGUE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER,BADGE_CASE,BADGE_WIN,LINK_ROOM,STORY_MENU,CONVERSE,CALL_OUT,RECOVERY,COUNTER,SUPPLIES,POUCH,CHECK_IN};
 enum {HOME=3,WAX=4,PLAZA,CLUB,WEST_MARKET,UPTOWN};
 // Native pixels from crown to soles. Close-ups and wide venues have their own scale.
 enum {ROOM_HEIGHT=168,VENUE_HEIGHT=108,VENUE_LEFT=454,VENUE_RIGHT=570,
@@ -39,6 +39,9 @@ typedef struct {
     int bag[8],bike,riding,job,extra,medals,station,wins,final,flags;
     int resident,rivals,elite,champion,secret;
     int machines,sales;
+    // Append only. Version 1 saves end immediately above this line.
+    int studio,stocked[7],pass,steps,grace;
+    unsigned char meetings[56],visits[8][9],neighbors[32];
 } Career;
 typedef struct Game {
     Link link;
@@ -51,7 +54,9 @@ typedef struct Game {
     int fitting[PARTS],drafts[5][PARTS],return_to,view_pose,prior_rival;
     char toast[100];
     const char *speech,*talker;
-    unsigned char greetings[8][9];
+    int quantity,contact,approach,rare,flip,zone;
+    bool unsaved,practice;
+    char spoken[192];
     int speaker,distance_left,rest_steps,last_road,road_rig;
     unsigned encounter_seed;
     Menu menu;
@@ -110,6 +115,16 @@ void tell(Game *g,const char *fmt,...);
 void page(Game *g,int id);
 int step_index(int index,int n,unsigned key);
 void say(Game *g,int line,int next);
+enum {UNMET,INTRODUCED,DECLINED,ACCEPTED,LOST,BEATEN};
+enum {JUICE,BOTTLE,RESET_TAPE,SLATE,BATTERIES,PASS,TOKEN,BLANK,GOODS};
+extern const Item goods[GOODS];
+int *amount(Career *p,int id);
+int supply_id(Game *g,int row);
+int supply_count(Game *g);
+void studio_return(Game *g);
+void meet(Game *g,int kind,bool approach);
+void speak(Game *g,const char *name,const char *line);
+int letters(Game *g);
 bool store_game(Game *g);
 bool resume_game(Game *g);
 bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*cap)(SDL_Renderer*,const char*,const char*));

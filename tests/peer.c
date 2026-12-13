@@ -67,12 +67,12 @@ int main(int argc,char **argv){
     }
     printf("P%d battle %d turns, host %d guest %d, winner %d\n",guest+1,l->duel.turn,
         l->duel.side[0].hp,l->duel.side[1].hp,l->winner);
-    frame();tap(SAVE);wait_state(LINK_CITY);frame();
+    frame();tap(LOAD);wait_state(LINK_CITY);frame();
     int x=l->me.x,other=l->peer.x;
     for(int i=0;i<19;i++)tick(0,guest?RIGHT:LEFT);
     while(l->peer.x==other)tap(0);
     assert(l->me.x!=x);frame();
-    if(guest)tap(SAVE);
+    if(guest)tap(RUN|LOAD);
     while(!l->jam_clock)tap(0);
     assert(l->jammer==1);
     if(!guest){SDL_Delay(320);tap(LOAD);}
@@ -82,6 +82,8 @@ int main(int argc,char **argv){
     for(int i=0;i<23;i++)tick(0,guest?RIGHT:LEFT);
     while(l->peer.x==other)tap(0);
     assert(l->me.x!=x);frame();
+    for(int i=0;i<23;i++)tick(0,guest?LEFT:RIGHT);
+    for(int i=0;i<16;i++)tick(0,0);
     tap(PLAY);wait_state(LINK_PICK);
     assert(!memcmp(&original,&g.p,sizeof original));
     printf("P%d PASS cross-platform movement, beat, city transfer, return to arena and save isolation\n",guest+1);

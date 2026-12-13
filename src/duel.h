@@ -13,7 +13,7 @@ typedef struct {
     Producer side[2];unsigned rng;
     int kind,id,mode,pos,turn,second,pending,actor,clip,timer,damage,result;
     bool critical,miss,official;
-    int duration,last_slot,gear_choice,spent,before[2],start_xp;
+    int venue,duration,last_slot,gear_choice,spent,before[2],start_xp;
     char message[192],announce[96];
 } Duel;
 extern Track tracks[MAX_TRACKS];

@@ -20,7 +20,7 @@ static void route_test(const Map *map){
         if(i==2)assert(decide(&menu,PLAY,&d,&a)==CHAT&&!strcmp(talk(&d,&a),"DREW"));
         if(i==3||i==6){
             assert(doorway(&d,&a)==(i==3?DELI:STUDIO));
-            assert(decide(&menu,PLAY,&d,&a)==ENTER_ROOM);
+            assert(decide(&menu,LOAD,&d,&a)==ENTER_ROOM);
         }
     }
     assert(!a.collisions);
@@ -62,13 +62,13 @@ int main(void){
     for(int i=DELI;i<=STUDIO;i++){
         a.x=i==DELI?449:1024;a.y=i==DELI?584:894;
         assert(clear_at(&m,a.x,a.y)&&doorway(&d,&a)==i);
-        assert(decide(&menu,PLAY,&d,&a)==ENTER_ROOM);
+        assert(decide(&menu,LOAD,&d,&a)==ENTER_ROOM);
         switch_room(&d,i);assert(doorway(&d,&a)<0);
         for(int t=0;t<90;t++)district_walk(&d,&a,&m,UP|RUN);
         assert(d.inside.y>=379&&d.inside.y<390&&!doorway(&d,&a));
-        assert(decide(&menu,PLAY,&d,&a)==(i==STUDIO?TOGGLE:NOTHING));
+        assert(decide(&menu,LOAD,&d,&a)==(i==STUDIO?TOGGLE:NOTHING));
         for(int t=0;t<90;t++)district_walk(&d,&a,&m,DOWN);
-        assert(d.inside.y<=744&&decide(&menu,PLAY,&d,&a)==STEP_OUT);
+        assert(d.inside.y<=744&&decide(&menu,LOAD,&d,&a)==STEP_OUT);
         switch_room(&d,0);
     }
     Actor left={.x=120,.y=650},right={.x=1030,.y=889};
