@@ -1,6 +1,6 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.8.3-style · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.8.4-look · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
@@ -104,6 +104,8 @@ Walk up to the counter and press **A**. Change the selection to hear what the wo
 | Thread House | Sol has new colors for your outfit and backpack. |
 | Barbershop | Dre lets you preview your new look. Changes apply as you browse. |
 
+Multiplayer uses your last saved look. The sampler screen shows a preview before you connect. With both players on 0.8.4-look, your built-in character and outfit appear on both screens in battles, city walks and the plaza. Private art stays on your handheld.
+
 **Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight badges, return to The Stoop for four championship sets. After the broadcast, look for a secret encounter in Salt Quay.
 
 X and Y do nothing during normal exploration. **Start → Load** asks before restoring your career. **Start → Save** writes one career slot with your room, position, outfit, gear and progress. Save before closing the game. There is one story slot. Dialogue decisions, check-ins and battle results autosave to it. Back it up before starting a new story. Continue can also load a previous street-only position if there is no career. The old position file stays separate. **Quit Game** asks before returning to the launcher. Title settings include battle speed. Settings apply to the current session.
@@ -113,7 +115,7 @@ X and Y do nothing during normal exploration. **Start → Load** asks before res
 
 **Start → Bag → Wardrobe** and **Start → Producer → A** open the same fitting screen. Up and down select a category. Left and right change it. **Y** cycles front, side, back, stage and dirt bike. The barber has a three-way mirror. **A** equips the look. **B** cancels the whole fitting. Use **Start → Save** to keep your outfit across launches.
 
-Changing **Hair / Look** switches the whole character, including the outfit, complexion and silhouette. Try Puffs, Twists, Curls or Bob. Your edits to each look stay separate until you leave the fitting screen. A private local look is also available on devices with both custom sheets. X selects it directly in the fitting screen. Hair, cap, headphones, skin tone, beard and chain choices are available from the start. Threads costs 60 cash and adds red and gold to the jacket, pants, shoes, tee and hoodie. A backpack costs 45 and includes all three colors. Both are one-time purchases at Thread House or the bodega. The bike helmet follows the cap color. Clothing hidden by the helmet or the sampler is visible in the other views.
+Changing **Hair / Look** switches the whole character, including the outfit, complexion and silhouette. Try Puffs, Twists, Curls or Bob. Your edits to each look stay separate until you leave the fitting screen. A private local look is also available on devices with both custom sheets. Use Left or Right on Hair / Look to select it. Hair, cap, headphones, skin tone, beard and chain choices are available from the start. Threads costs 60 cash and adds red and gold to the jacket, pants, shoes, tee and hoodie. A backpack costs 45 and includes all three colors. Both are one-time purchases at Thread House or the bodega. The bike helmet follows the cap color. Clothing hidden by the helmet or the sampler is visible in the other views.
 
 ## Badge case
 
@@ -138,7 +140,7 @@ Defeat each club leader for a unique badge. The award appears after the battle r
 The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. The included installer reads pending FLIP WARS play statistics when moving from Ports. From the extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.3-style.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.4-look.zip
 ```
 
 The same command on the handheld uses `/userdata` as the destination. Refresh the game list or restart EmulationStation after installation to load the artwork. Select the **FLIP WARS** sampler badge on the main wheel. Press **A** to enter the game page and **A** again to open the title menu. Press **B** on the game page to return to the wheel. The installer moves the game out of Ports and copies its play history. It adds a silent 14-second preview to the game list and to Hypermax-Plus-PixN when installed. Other themes control how they display video. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.

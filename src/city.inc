@@ -187,10 +187,10 @@ static void city_scene(Game *g){
     if(ox+CITY_W<1024&&n<7)avenue(g,n+1,ox+CITY_W,oy);
     int px=ox+a->x,py=oy+a->y;
     Actor *other=&g->link.peer;
-    if(roaming()&&other->y<=a->y)friend_sprite(rr,other,ox+other->x,oy+other->y,110);
+    if(roaming()&&other->y<=a->y)friend_sprite(rr,other,0,ox+other->x,oy+other->y,110);
     if(p->riding)ride(rr,px,py,127,a->dir,g->spin);
     else hero(rr,a,px,py,110);
-    if(roaming()&&other->y>a->y)friend_sprite(rr,other,ox+other->x,oy+other->y,110);
+    if(roaming()&&other->y>a->y)friend_sprite(rr,other,0,ox+other->x,oy+other->y,110);
     int w=(int)strlen(venues[n].area)*18+54;
     fill(1000-w,19,w,55,INK,238);print_at(1023-w,35,3,GOLD,"%s",venues[n].area);
     if(!roaming()){fill(17,110,379,38,INK,225);print_at(30,122,2,MINT,"R%02d   %s   %d / 8",n+1,venues[n].name,p->medals);}

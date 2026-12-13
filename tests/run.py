@@ -22,6 +22,7 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
             assert re.search(r'music story_nonzero=[1-9]\d* battle_nonzero=[1-9]\d*',r.stdout)
             assert re.search(r'title_frames=1920000 title_nonzero=[1-9]\d*',r.stdout)
             assert 'PASS wardrobe / 4 playable looks' in r.stdout
+            assert 'PASS online saved look, both seats, all six plaza positions' in r.stdout
             assert 'PASS eight leader badges' in r.stdout
             assert 'PASS talk, decline, talk, loss, reload during fade' in r.stdout
             assert 'PASS four wheelies and release' in r.stdout

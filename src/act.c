@@ -97,6 +97,19 @@ static bool read_slot(Game *g,Career *p,bool migrate){
     fclose(f);return ok;
 }
 static bool fetch(Game *g,Career *p){return read_slot(g,p,true);}
+// Read a cosmetic snapshot even on a cold launch, without continuing the
+// career. A valid zero is Puffs. Use the starter only if the slot is absent.
+static void enter_online(Game *g,bool muted){
+    Career saved;
+    g->online_saved=read_slot(g,&saved,false);
+    if(g->online_saved)memcpy(g->online_outfit,saved.outfit,sizeof saved.outfit);
+    else{
+        memset(g->online_outfit,0,sizeof g->online_outfit);
+        g->online_outfit[HAIR]=1;
+    }
+    link_begin(&g->link,muted);
+    page(g,LINK_ROOM);
+}
 bool store_game(Game *g){
     char tmp[1100],path[1100];Career *p=&g->p;
     p->grace=g->rest_steps;p->x=g->a->x;p->y=g->a->y;p->dir=g->a->dir;p->room=g->d->room;
@@ -376,7 +389,7 @@ bool game_tick(Game *g,unsigned k,unsigned held){
         if(k&(PLAY|EXIT)){
             switch(g->row){
             case 0:page(g,STORY_MENU);break;
-            case 1:link_begin(&g->link,!music(g));page(g,LINK_ROOM);break;
+            case 1:enter_online(g,!music(g));break;
             case 2:page(g,SETTINGS);break;
             case 3:page(g,CREDITS);break;
             case 4:return true;

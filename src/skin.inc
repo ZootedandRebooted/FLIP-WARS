@@ -6,6 +6,8 @@ static SDL_Texture *rider;
 static char custom_walk[1200],custom_set[1200];
 typedef struct {SDL_Surface *source; SDL_Texture *sprite; int look; bool ready;} Layer;
 static Layer streetwear,stagewear,roadwear;
+static Layer guests[CROWD];
+static int guest_style[CROWD][PARTS];
 static int fitted[PARTS]={-1};
 static const Color fabric[]={0x342b46,0x2477e3,0xe52b43,0xf4b126};
 static const Color complexion[]={0,0x854328,0xc77a45,0xfac597};
@@ -16,7 +18,11 @@ static const Color soles[]={0xb359bf,0xe92a36,0x59693a,0x255fda,0x2348cf};
 static void clear_layer(Layer *l){
     SDL_FreeSurface(l->source);SDL_DestroyTexture(l->sprite);*l=(Layer){0};
 }
+static void clear_guests(void){
+    for(int i=0;i<CROWD;i++)if(guests[i].sprite||guests[i].source)clear_layer(&guests[i]);
+}
 static void release_looks(void){
+    clear_guests();
     clear_layer(&streetwear);clear_layer(&stagewear);clear_layer(&roadwear);fitted[0]=-1;
     private_walk=private_perf=NULL;
 }
@@ -147,11 +153,11 @@ static void walk_color(Uint8 *p,int x,int y,int row,int pose,int model,const int
     }
     if(v[PANTS]||model==2)color_cloth(p,v[PANTS]?fabric[v[PANTS]]:denim[model],(int[]){70,65,56,62,159}[model]);
 }
-static SDL_Texture *walk_texture(const Career *p){
+static SDL_Texture *dress_walk(const Career *p,Layer *l){
+    if(l->ready)return l->sprite;
     int n=model_id(p);const int *v=p->outfit;
     SDL_Texture *base=((SDL_Texture *[]){flex,producer,fade,bob,private_walk})[n];
     make_palette();
-    Layer *l=&streetwear;if(l->ready)return l->sprite;
     SDL_Surface *src=base_pixels(l,walk_file(n),n);if(!src)return base;
     SDL_Surface *s=SDL_ConvertSurface(src,src->format,0);if(!s)return base;
     for(int i=0;i<9;i++){
@@ -164,6 +170,20 @@ static SDL_Texture *walk_texture(const Career *p){
         pixel_cell(s,frame,144);
     }
     SDL_Texture *t=finish_look(l,s);return t?t:base;
+}
+
+static SDL_Texture *walk_texture(const Career *p){return dress_walk(p,&streetwear);}
+static SDL_Texture *guest_texture(const Career *p,int slot){
+    Layer *l=&guests[slot];
+    if(memcmp(guest_style[slot],p->outfit,sizeof p->outfit)){
+        memcpy(guest_style[slot],p->outfit,sizeof p->outfit);
+        l->ready=false;
+    }
+    if(l->ready)return l->sprite;
+    SDL_Texture *sheet=dress_walk(p,l);
+    // Keep the rendered sheet. A visitor never edits a look mid-session.
+    SDL_FreeSurface(l->source);l->source=NULL;
+    return sheet;
 }
 
 // Both performance poses use the same pad-playing hands. Curls and Bob borrow

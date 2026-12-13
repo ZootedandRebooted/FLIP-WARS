@@ -75,8 +75,9 @@ def identity(url):
             if not b:raise SystemExit()
             line+=b
         raise ValueError()
-    op,sig,rig=command()
-    if op!='ENTER':raise ValueError()
+    op,sig,rig,*extras=command()
+    look=extras[0] if extras else ''
+    if op!='ENTER' or (extras and (len(extras)!=1 or not re.fullmatch('[0-3]{12}',look))):raise ValueError()
     test=sys.argv[1]=='/dev/null'
     path=Path(sys.argv[1])/('producer-'+hashlib.sha256(url.encode()).hexdigest()[:16]+'.key')
     key=secrets.token_hex(32).upper()
@@ -106,7 +107,7 @@ def identity(url):
         print("CHOOSE",flush=True)
         k,name=command()
         if k!='NAME' or not re.fullmatch('[A-Z][A-Z0-9]{2,9}',name):raise ValueError()
-    return f'{"LAB" if test else "HUB"} {sig} {rig} {name} {key}',locked,lambda:save(name)
+    return f'{"LAB" if test else "HUB"} {sig} {rig} {name} {key}',locked,lambda:save(name),look
 
 
 def bound_timer_resolution(loop):
@@ -124,12 +125,16 @@ async def main():
     if url.startswith("ws://") and not os.environ.get("FLIP_WARS_RELAY") and Path("/userdata/roms").is_dir():
         print("ERR 5", flush=True)
         return
-    hello,locked,persist=identity(url)
+    hello,locked,persist,look=identity(url)
     # Load the trust store and address codec before the connection timer starts.
     context = ssl.create_default_context() if url.startswith("wss://") else None
     urlsplit(url).hostname.encode("idna")
     # Keep all TLS reads, writes and handshake work on the same event loop.
     async with await open_relay(url,context) as socket:
+        # A legacy relay expects the original five fields. Appearance goes
+        # inside the encrypted WebSocket, never in a URL or HTTP header.
+        if look and socket.response.headers.get("X-FlipWars-Look")=="1":
+            hello+=' '+look
         await socket.send(hello)
         first=await asyncio.wait_for(socket.recv(),20)
         if first=="TAKEN":

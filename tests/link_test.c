@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <unistd.h>
+#include <sys/stat.h>
 
 static Game game[2];
 static SDL_Renderer *r;
@@ -33,6 +35,11 @@ static void wait_for(int who,enum LinkStep need){
     }
 }
 static void enter(int i){press(i,DOWN);press(i,PLAY);assert(game[i].page==LINK_ROOM);}
+static void check_look(int i,const OnlineLook *look){
+    const char *test=getenv("FW_EXPECT_LOOK");
+    if(test)assert(look->shared==(atoi(test)!=0));
+    if(look->shared)assert(!memcmp(look->outfit,game[!i].online_outfit,sizeof look->outfit));
+}
 static void register_player(int i,const char *name){
     press(i,PLAY);wait_for(i,LINK_NAME);
     const char *letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -78,6 +85,23 @@ int main(void){
         assert(open_district(&d[j],"content/people.tbl"));
         spawn(&actors[j],&m);
         assert(game_open(&game[j],&actors[j],&d[j],&m,j?NULL:&audio,"/dev/null"));
+        enter(j);
+        assert(!game[j].online_saved&&game[j].online_outfit[HAIR]==1);
+        press(j,RUN);
+        char folder[64],path[96];
+        snprintf(folder,sizeof folder,"/tmp/flipwars-look-%ld-%d",(long)getpid(),j);
+        assert(!mkdir(folder,0700));game[j].dir=folder;
+        // A saved zero (Puffs) and a saved one (Twists) must both override
+        // the old player-number defaults. Exercise a changed Story slot too.
+        game[j].p.machine=1;game[j].p.outfit[HAIR]=3;
+        assert(store_game(&game[j]));enter(j);
+        assert(game[j].online_saved&&game[j].online_outfit[HAIR]==3);
+        press(j,RUN);
+        game[j].p.outfit[HAIR]=j;
+        game[j].p.outfit[JACKET]=j?1:2;
+        game[j].p.outfit[CANS]=j?3:1;
+        assert(store_game(&game[j]));
+        memset(game[j].p.outfit,0,sizeof game[j].p.outfit);
         game[j].p.cash=517+j;game[j].p.medals=3+j;
         saved[j]=game[j].p;
         assert(game[j].page==TITLE&&game[j].row==0);
@@ -86,6 +110,11 @@ int main(void){
             press(0,RUN);press(0,DOWN);shot(0,"multiplayer");press(0,UP);
         }
         enter(j);
+        assert(game[j].online_saved&&game[j].online_outfit[HAIR]==j);
+        assert(game[j].online_outfit[JACKET]==(j?1:2));
+        snprintf(path,sizeof path,"%s/story.fw",folder);
+        game[j].dir="/dev/null"; // LAB only, no real accounts.
+        assert(!unlink(path)&&!rmdir(folder));
     }
     Link *a=&game[0].link,*b=&game[1].link;
     shot(0,"sampler");
@@ -104,6 +133,9 @@ int main(void){
     goto_row(0,4);wait_for(0,LINK_CITY);goto_row(1,4);wait_for(1,LINK_CITY);
     UNTIL(hub_near(a)>=0&&hub_near(b)>=0);
     assert(u->plaza&&v->plaza);
+    check_look(0,&u->visitors[v->slot].look);
+    check_look(1,&v->visitors[u->slot].look);
+    shot(1,"plaza-guest");
     press(1,RUN|LOAD);UNTIL(a->jam_clock);shot(0,"plaza");
     int orig=u->visitors[1].actor.x;
     for(int i=0;i<8;i++){press(1,RIGHT);press(0,0);SDL_Delay(14);}
@@ -116,6 +148,8 @@ int main(void){
     goto_row(0,0);UNTIL(u->status==SEEKING);goto_row(1,0);
     wait_for(0,LINK_PICK);wait_for(1,LINK_PICK);shot(0,"battle");shot(1,"guest");
     assert(u->ranked&&v->ranked&&!strcmp(a->duel.side[1].name,"ECHO"));
+    check_look(0,&u->partner);check_look(1,&v->partner);
+    puts(u->partner.shared?"PASS both outfits shared in plaza and battle":"PASS compatible legacy session");
     for(int j=0;j<2;j++){
         Producer *p=&a->duel.side[j];
         Producer standard=artist(p->name,p->rig,10,0);
@@ -149,6 +183,7 @@ int main(void){
     press(0,LOAD);for(int i=0;i<16;i++)both();assert(b->step==LINK_END);
     press(1,LOAD);wait_for(0,LINK_CITY);wait_for(1,LINK_CITY);for(int i=0;i<90;i++)both();
     shot(0,"crossroads");motion();
+    shot(1,"crossroads-guest");
     audio.pos=audio.length;
     press(1,RUN|LOAD);
     for(int i=0;i<1800&&!a->jam_clock;i++)both();
@@ -169,6 +204,7 @@ int main(void){
         if(area==6)shot(1,"court");
     }
     puts("PASS mutual city vote, both players moving in Crossroads and eight cities");
+    check_look(0,&u->partner);check_look(1,&v->partner);
     press(0,PLAY);for(int i=0;i<30;i++)both();
     press(1,PLAY);wait_for(0,LINK_PICK);wait_for(1,LINK_PICK);
     press(1,PLAY);press(0,EXIT);assert(a->leave);press(0,RUN);assert(!a->leave);
@@ -188,10 +224,13 @@ int main(void){
     UNTIL(v->nonce&&u->nonce);assert(v->mode==0);shot(1,"challenge");press(1,PLAY);
     wait_for(0,LINK_PICK);wait_for(1,LINK_PICK);
     assert(!u->ranked&&!v->ranked);
+    check_look(0,&u->partner);check_look(1,&v->partner);
     link_close(a);UNTIL(b->step==LINK_HUB&&v->online==0);
+    assert(!v->partner.shared);
     goto_row(1,2);shot(1,"offline");press(1,RUN);press(1,RUN);
     assert(game[1].page==TITLE&&game[1].row==0);
     for(int j=0;j<2;j++){
+        assert(game[j].online_outfit[HAIR]==j&&game[j].online_outfit[JACKET]==(j?1:2));
         assert(!memcmp(&game[j].p,&saved[j],sizeof(Career)));
         assert(game[j].link.fd==-1&&game[j].link.pid==0);
     }

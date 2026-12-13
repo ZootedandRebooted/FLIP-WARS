@@ -1,11 +1,15 @@
 # FLIP WARS • Online Hub
-**Brick Pro multiplayer beta · 0.8.3-style**
+**Brick Pro multiplayer beta · 0.8.4-look**
 
 Choose **Story Mode** for the offline campaign. Select **Start New Game** to begin at home or **Continue** to load your career.
 
 For the Online Hub, choose **Multiplayer** on the title screen. Pick your MPC Sample, SP-404MKII or EP-133 K.O. II with the left stick or D-pad and press **A**. The first time you connect, choose a public stage name. Start with a letter and use 3–10 letters or numbers. **A** types, **B** erases and **Start** registers the name. Pick another name if yours is taken. Your handheld remembers it.
 
-Both players need this version, matching game data and internet access. You can use different Wi-Fi networks. The relay is already configured. If it has been idle, allow about a minute for the first connection.
+The sampler screen previews the character from the last valid Story Mode save on this handheld. In Story Mode, use **Start → Producer → A** to change your look, equip it with **A**, then use **Start → Save**. Enter Multiplayer again to see the change. With no usable save, you start online with Twists. Changing your sampler or joining as Player 2 keeps your look.
+
+With both players on 0.8.4-look, you see each other's saved characters and outfits in the plaza, battles and city walks. A private character uses Twists with your outfit on other screens. You can still play with 0.8.3-style. Older games and relays show a default character for other players.
+
+Both players need matching game data and internet access. You can use different Wi-Fi networks. The relay is already configured. If it has been idle, allow about a minute for the first connection.
 
 ## Find someone
 
@@ -30,7 +34,7 @@ After a set, both players can vote **A** for a rematch or **Y** for a city walk.
 
 ## Profile and saves
 
-The producer name, a one-way check of your device key, accepted friendships and ranked wins are stored on the game service. Your name, online status, sampler and wins are visible to other players. Use a stage name without personal details. Invitations and positions last only for the session. Only game events travel during play. Your story, wardrobe, badges, audio files, images and save files stay on the handheld. The title highlights **Story Mode** on every launch.
+The game service stores your producer name, a one-way check of your device key, accepted friendships and ranked wins. Your name, online status, sampler and wins are visible to other players. Use a stage name without personal details. Invitations, positions and the numbers for your equipped built-in look last only for the session. Only players in your plaza or match receive your appearance. Your Story progress, wardrobe inventory, badges, audio, images and save files stay on the handheld.
 
 Keep a private backup of the `producer-*.key` file in the FLIP WARS save folder. This file gives access to the online profile. Keep it out of shared ZIP files. Losing it means you cannot reclaim that name in-game. There is one online profile per save folder and relay. Changing samplers and starting a new career both keep your online identity.
 
@@ -38,13 +42,13 @@ If a connection drops, reopen Online Hub. The current set ends. A certificate er
 
 ## Get a friend set up on another Brick Pro
 
-Share **FLIP-WARS-0.8.3-style.zip**. Your friend uses their own save folder and chooses their own producer name. Keep personal profiles and saves off the shared copy.
+Share **FLIP-WARS-0.8.4-look.zip**. Your friend uses their own save folder and chooses their own producer name. Keep personal profiles and saves off the shared copy.
 
 1. Quit FLIP WARS. With the handheld powered down, mount the Knulli userdata volume on a Mac or Linux computer with Python 3.10 or later. The volume should already have a `roms/ports` directory.
 2. Extract the game ZIP and keep the original ZIP. From the extracted folder, run the command below with the actual paths to the mounted userdata volume and ZIP.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.3-style.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.4-look.zip
 ```
 
 3. Eject the card safely, put it back into the handheld, and turn it on. Refresh the game list if needed. Open the FLIP WARS sampler icon, then choose **Multiplayer**. Both of you should see each other under **Producers**.

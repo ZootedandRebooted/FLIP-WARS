@@ -423,6 +423,22 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
         TAP(LOAD);SHOT("fitted-bike");TAP(LOAD);SHOT("fitted-front");TAP(PLAY);
         int outfit[PARTS];memcpy(outfit,g.p.outfit,sizeof outfit);
         CHECK(store_game(&g));memset(g.p.outfit,0,sizeof outfit);
+        // Start from the title with no active career. Keep Story and the
+        // temporary level-10 producer independent, including on reconnect.
+        {
+            Game story=g;
+            Actor local=a;District block=d;
+            g.a=&local;g.d=&block;g.audio=NULL;
+            page(&g,TITLE);TAP(DOWN);TAP(PLAY);
+            CHECK(g.page==LINK_ROOM&&g.online_saved&&!memcmp(g.online_outfit,outfit,sizeof outfit));
+            SHOT("online-look");
+            g.link.step=LINK_ERROR;TAP(PLAY);
+            CHECK(g.link.step==LINK_RIG&&!memcmp(g.online_outfit,outfit,sizeof outfit));
+            CHECK(online_look_test(r,&g));
+            CHECK(!memcmp(&story.p,&g.p,sizeof g.p));
+            g=story;
+            puts("PASS online saved look, both seats, all six plaza positions and sampler reset");
+        }
         CHECK(resume_game(&g)&&!memcmp(outfit,g.p.outfit,sizeof outfit)&&g.p.bag[5]&&g.p.bag[7]);
         g=prev;d=original;CHECK(store_game(&g));
         puts("PASS clothing purchase, locked backpack, cancellation, 5 views, equip and outfit reload");

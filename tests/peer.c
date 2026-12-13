@@ -34,6 +34,10 @@ int main(int argc,char **argv){
     stop=SDL_GetTicks()+85000;
     Career original=g.p;
     tap(DOWN);tap(PLAY);
+    // Two distinct test wardrobes. This isolated LAB transport never reads
+    // an owner's save or producer key.
+    int styles[2][PARTS]={{0,0,1,2,2,1,2,0,3,1,0,1},{1,0,3,0,1,2,1,0,2,0,0,3}};
+    memcpy(g.online_outfit,styles[guest],sizeof g.online_outfit);
     if(guest)tap(LEFT);
     tap(PLAY);wait_state(LINK_NAME);
     const char *name=guest?"RHYTHM":"GROOVE";
@@ -61,6 +65,11 @@ int main(int argc,char **argv){
         tap(PLAY);assert(!strcmp(l->hub.focus,"RHYTHM"));tap(PLAY);
     }
     wait_state(LINK_PICK);frame();
+    if(getenv("FW_EXPECT_LOOK")){
+        assert(l->hub.partner.shared);
+        assert(!memcmp(l->hub.partner.outfit,styles[!guest],sizeof g.online_outfit));
+        printf("P%d PASS remote character and all 11 outfit fields in battle\n",guest+1);
+    }
     while(l->step!=LINK_END){
         if(l->step==LINK_PICK||l->step==LINK_PLAY||l->step==LINK_REPORT)tap(PLAY);
         else tap(0);
@@ -85,6 +94,11 @@ int main(int argc,char **argv){
     for(int i=0;i<23;i++)tick(0,guest?LEFT:RIGHT);
     for(int i=0;i<16;i++)tick(0,0);
     tap(PLAY);wait_state(LINK_PICK);
+    if(getenv("FW_EXPECT_LOOK")){
+        assert(l->hub.partner.shared);
+        assert(!memcmp(l->hub.partner.outfit,styles[!guest],sizeof g.online_outfit));
+        assert(!memcmp(g.online_outfit,styles[guest],sizeof g.online_outfit));
+    }
     assert(!memcmp(&original,&g.p,sizeof original));
     printf("P%d PASS cross-platform movement, beat, city transfer, return to arena and save isolation\n",guest+1);
     fflush(stdout);

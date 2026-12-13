@@ -183,3 +183,11 @@ Story Mode holds Start New Game, Continue and Back. Multiplayer opens sampler se
 * The desktop replay completed all 23 circuit and finals bouts. Separate tests exercised both new streets on foot and by bike, save and reload, passing or accepting a street challenge, recovery, conversation direction, all eight cities, exposed doorways and the music switch. The full campaign replay suppresses unscheduled encounters to keep its input sequence deterministic.
 * The traffic simulation exercised all three densities and eight additional seeds. The wardrobe test passed on the four included character sets and a fifth local set. A two-client loopback test checked level 10 parity, a four-turn battle, travel together in Crossroads and eight cities, and isolation of solo careers.
 * These are host results. The handheld check uses a separate QA slot. Nonzero PCM in the logs tests the audio stream, and an audible speaker check still needs a listener. Before downgrading to 0.8.2, save outside West Market or Uptown.
+
+## 0.8.4-look · 2026-12-13
+
+Multiplayer reads a validated snapshot of the saved outfit at entry. It uses the normal Story Mode rendering paths for the local character in the plaza, battles and city walks. The sampler menu previews the look. Switching samplers and changing seats preserve the snapshot. Name registration, save formats and level 10 stats are unchanged.
+
+The relay advertises support for appearance sharing during the WebSocket upgrade. The game then sends the 12 public wardrobe indices in the session greeting. A private model uses Twists on the wire. Only other compatible clients in the same match or plaza receive the indices. Previous builds keep the original greeting and fallback sprites.
+
+The automated replay checks both seats, all six plaza positions and sampler reset. A separate two-client run checks Puffs as the host and Twists as the guest with distinct clothing, plus entry without a career and changes to the saved look.

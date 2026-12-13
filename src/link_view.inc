@@ -79,10 +79,12 @@ static void link_arena(Game *g){
 }
 static void link_view(Game *g){
     Link *l=&g->link;
-    if(l->step<LINK_PICK||l->step==LINK_ERROR){hub_pages(g);return;}
     Game view=*g;active=&view;
     view.p=(Career){.machine=l->rig};
-    view.p.outfit[HAIR]=l->hub.plaza?l->hub.slot%4:!l->seat;view.a=&view.link.me;style_update(&view.p);
+    memcpy(view.p.outfit,g->online_outfit,sizeof view.p.outfit);
+    style_update(&view.p);
+    if(l->step<LINK_PICK||l->step==LINK_ERROR){hub_pages(&view);active=g;return;}
+    view.a=&view.link.me;
     if(l->step==LINK_CITY)link_city(&view);else link_arena(&view);
     if(l->leave){
         fill(0,0,1024,768,INK,142);card(226,272,572,188);

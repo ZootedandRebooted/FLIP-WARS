@@ -29,7 +29,6 @@ extern Venue venues[9];
 typedef struct {char name[20];int portrait,rig,level;} Finalist;
 extern Finalist finalists[4];
 typedef struct {char name[21],type[13],hint[39];int counter,stat[6],price;} Machine;
-enum { HAIR,CAP,CANS,TONE,JACKET,PANTS,SHOES,BEARD,CHAIN,TEE,HOOD,PACK_COLOR,PARTS };
 typedef struct {
     char name[17],rival[17];
     int outfit[PARTS],machine,enemy,chapter,level,hp,xp,cash,rep;
@@ -52,6 +51,8 @@ typedef struct Game {
     bool saved,silent,quiet,dry,muted;
     int speed,selected,from,fast,spin;
     int fitting[PARTS],drafts[5][PARTS],return_to,view_pose,prior_rival;
+    int online_outfit[PARTS];
+    bool online_saved;
     char toast[100];
     const char *speech,*talker;
     int quantity,contact,approach,rare,flip,zone;
@@ -93,6 +94,7 @@ void unlock(Game *g,int id);
 void reward(Game *g);
 void learn_next(Game *g);
 bool wardrobe_test(SDL_Renderer *r,const Game *game);
+bool online_look_test(SDL_Renderer *r,const Game *game);
 int fitting_options(const Career *p,int row);
 void fitting_input(Game *g,unsigned k);
 bool system_input(Game *g,unsigned k);

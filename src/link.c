@@ -76,7 +76,7 @@ static unsigned signature(void){
     }
     return 1+h%999999999;
 }
-static void dial(Link *l,const char *dir){
+static void dial(Link *l,const char *dir,const int *outfit){
     int sp[2];unsigned sig=signature();
     if(!sig||socketpair(AF_UNIX,SOCK_STREAM,0,sp)<0){fail(l,"Cannot open Online Hub.");return;}
     posix_spawn_file_actions_t a;
@@ -98,7 +98,13 @@ static void dial(Link *l,const char *dir){
     int yes=1;setsockopt(sp[0],SOL_SOCKET,SO_NOSIGPIPE,&yes,sizeof yes);
 #endif
     l->fd=sp[0];l->pid=pid;l->step=LINK_CONNECT;l->connected=SDL_GetTicks();
-    queue(l,"ENTER %u %d\n",sig,l->rig);
+    // Only public asset indices cross the pipe. The private sprite maps to Twists.
+    char look[PARTS+1]={0};
+    for(int i=0;i<PARTS;i++){
+        int v=outfit[i];
+        look[i]=(char)('0'+(v>=0&&v<=3?v:(i==HAIR)));
+    }
+    queue(l,"ENTER %u %d %s\n",sig,l->rig,look);
 }
 
 static unsigned digest(const Duel *d){
@@ -337,7 +343,7 @@ void link_tick(Game *g,unsigned k,unsigned held){
     case LINK_RIG:
         if(k&RUN){page(g,TITLE);return;}
         l->rig=step_index(l->rig,3,k);
-        if(k&PLAY)dial(l,g->dir);
+        if(k&PLAY)dial(l,g->dir,g->online_outfit);
         break;
     case LINK_CONNECT:
         if(k&RUN)reset_room(g);

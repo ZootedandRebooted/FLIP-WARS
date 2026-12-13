@@ -178,8 +178,8 @@ static void pack_art(Fit f,int value,int w,int h){
     stitch(f,-3,8,7,4,PAPER);stitch(f,-1,9,4,2,0x824127);
     stitch(f,w/2-7,h/2-1,2,5,GOLD);
 }
-static void costume(int x,int feet,int h,int dir,int pose){
-    const int *v=active->p.outfit;int n=model_id(&active->p);
+static void costume(const Career *p,int x,int feet,int h,int dir,int pose){
+    const int *v=p->outfit;int n=model_id(p);
     int row=dir==UP?0:dir==DOWN?2:1;
     bool side=row==1;
     Fit f={x,feet-h,h,dir==LEFT};

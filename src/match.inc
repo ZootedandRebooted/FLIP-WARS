@@ -169,14 +169,12 @@ static void arena(Game *g){
     int cx=757+slide;
     int enemy_x=cx+(!d->actor?shake:0);
     bool online=g->link.step>=LINK_PICK&&g->link.step<=LINK_END;
-    int model=g->link.seat;
     int portrait=d->kind?d->id%12:g->p.opponent;
-    SDL_Rect enemy=online?walks[model][6]:artists[portrait];
-    SDL_Texture *actor=online?(model?producer:flex):cast;
     int drop=!b->hp?fall:0;
     // Continue the figure behind the entire console, including during entrances.
     SDL_RenderSetClipRect(rr,&(SDL_Rect){cx-127,0,254,274});
-    person(rr,actor,enemy,enemy_x,378+drop,285+(d->actor?wave:0),false);
+    if(online)guest_actor(rr,0,enemy_x,378+drop,285+(d->actor?wave:0),DOWN,0);
+    else person(rr,cast,artists[portrait],enemy_x,378+drop,285+(d->actor?wave:0),false);
     SDL_RenderSetClipRect(rr,NULL);
     far_booth(cx,b->rig,live&&d->actor?beat:2,live&&d->actor);
     int kick=live&&!d->actor&&d->timer%18<11;

@@ -37,6 +37,10 @@ static void hub_pages(Game *g){
     }
     box(99,184,823,4,0x514266);
     if(l->step==LINK_RIG){
+        Actor preview={.dir=DOWN};
+        indoor_actor(rr,&preview,876,176,93);
+        link_center(702,108,2,LILAC,g->online_saved?"STORY LOOK":"STARTER LOOK");
+        link_center(702,137,3,MINT,part(&g->p,HAIR));
         print_at(105,219,3,MINT,"CHOOSE YOUR SAMPLER");
         for(int i=0;i<3;i++){
             int x=236+i*276;bool on=l->rig==i;
@@ -46,7 +50,10 @@ static void hub_pages(Game *g){
             link_center(x,500,2,on?INK:PAPER,rigs[i].name);
         }
         link_center(512,557,2,PAPER,rigs[l->rig].hint);
-        link_center(512,591,2,LILAC,"YOUR PRODUCER NAME AND WINS WILL BE PUBLIC.");
+        link_center(512,586,2,LILAC,"YOUR NAME AND WINS ARE PUBLIC.");
+        link_center(512,610,2,LILAC,g->p.outfit[HAIR]==4?
+            "OTHERS SEE TWISTS WITH YOUR OUTFIT. YOUR ART STAYS HERE.":
+            "PLAYERS IN YOUR SESSION SEE YOUR LOOK AND OUTFIT.");
         tip="LEFT / RIGHT  BROWSE        A  GO ONLINE        B  TITLE";
     }else if(l->step==LINK_NAME){
         print_at(105,220,3,MINT,"PICK YOUR PRODUCER NAME");

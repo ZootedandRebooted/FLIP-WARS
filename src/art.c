@@ -195,7 +195,7 @@ static void room_people(const District *d);
 static SDL_Texture *stage,*performer,*private_perf,*private_walk,*cast,*party,*fade,*bob;
 static SDL_Texture *flex,*apartment,*records,*font_atlas;
 #include "skin.inc"
-static void costume(int,int,int,int,int);
+static void costume(const Career *,int,int,int,int,int);
 static void indoor_actor(SDL_Renderer *r,const Actor *p,int x,int feet,int h){
     int look=active?model_id(&active->p):1;
     int pose=(int[]){0,1,0,2}[p->walk/20];
@@ -204,7 +204,7 @@ static void indoor_actor(SDL_Renderer *r,const Actor *p,int x,int feet,int h){
     int lift=0;
     blit(r,shade,x-h/4,feet-7,h/2,12);
     person(r,sheet,walks[look][3*row+pose],x,feet-lift,h,p->dir==LEFT||(row!=1&&pose==2));
-    if(active)costume(x,feet-lift,h,p->dir,pose);
+    if(active)costume(&active->p,x,feet-lift,h,p->dir,pose);
 }
 // Verify the actual rendered rows on the current backend. The temporary plate
 // never reaches the display or disk, including when an owner look is installed.
@@ -354,15 +354,20 @@ static void signals(SDL_Renderer *r,const Actor *a,const District *d){
 static bool roaming(void){
     return active&&active->page==LINK_ROOM&&active->link.step==LINK_CITY;
 }
-static void friend_sprite(SDL_Renderer *r,const Actor *p,int x,int feet,int h){
-    int look=active->link.seat;
-    if(active->link.hub.plaza)for(int i=0;i<CROWD;i++)
-        if(p==&active->link.hub.visitors[i].actor)look=i%4;
-    SDL_Texture *faces[]={flex,producer,fade,bob};
-    int pose=(int[]){0,1,0,2}[p->walk/20];
-    int row=p->dir==UP?0:p->dir==DOWN?2:1;
+static void guest_actor(SDL_Renderer *r,int slot,int x,int feet,int h,int dir,int pose){
+    const Social *hub=&active->link.hub;
+    const OnlineLook *look=hub->plaza?&hub->visitors[slot].look:&hub->partner;
+    Career other={0};
+    if(look->shared)memcpy(other.outfit,look->outfit,sizeof other.outfit);
+    else other.outfit[HAIR]=hub->plaza?slot%4:active->link.seat;
+    int n=other.outfit[HAIR],row=dir==UP?0:dir==DOWN?2:1;
+    SDL_Texture *sheet=look->shared?guest_texture(&other,slot):((SDL_Texture *[]){flex,producer,fade,bob})[n];
+    person(r,sheet,walks[n][3*row+pose],x,feet,h,dir==LEFT||(row!=1&&pose==2));
+    if(look->shared)costume(&other,x,feet,h,dir,pose);
+}
+static void friend_sprite(SDL_Renderer *r,const Actor *p,int slot,int x,int feet,int h){
     blit(r,shade,x-h/4,feet-7,h/2,12);
-    person(r,faces[look],walks[look][3*row+pose],x,feet,h,p->dir==LEFT||(row!=1&&pose==2));
+    guest_actor(r,slot,x,feet,h,p->dir,(int[]){0,1,0,2}[p->walk/20]);
 }
 static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool weather){
     SDL_Rect region={a->cx,a->cy,W,H};
@@ -396,7 +401,7 @@ static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool w
         switch(layers[i].kind){
         case 5:{
             Actor *peer=active->link.hub.plaza?&active->link.hub.visitors[n].actor:&active->link.peer;
-            friend_sprite(r,peer,vx(a,peer->x),vy(a,peer->y),55+(peer->y-448)*57/392);
+            friend_sprite(r,peer,n,vx(a,peer->x),vy(a,peer->y),55+(peer->y-448)*57/392);
             break;
         }
         case 0:if(active&&!roaming()&&active->page!=EXPLORE&&active->page!=CONVERSE&&active->page!=CALL_OUT&&active->page!=WORDS&&active->page!=APPROACH&&active->page!=INVITE&&active->page!=ESCORT)break;hero(r,a,vx(a,a->x),vy(a,a->y),55+(a->y-448)*57/392);break;

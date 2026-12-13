@@ -313,6 +313,7 @@ static void field(Game *g){
 #include "match.inc"
 #include "link_view.inc"
 void game_draw(SDL_Renderer *r,Game *g){
+    if(g->page!=LINK_ROOM||g->link.step<LINK_PICK||g->link.step==LINK_ERROR)clear_guests();
     active=g;rr=r;SDL_SetRenderDrawColor(rr,14,10,24,255);SDL_RenderClear(rr);
     if(g->page==LINK_ROOM){link_view(g);active=NULL;return;}
     style_update(&g->p);
@@ -392,6 +393,30 @@ static unsigned fitting_hash(SDL_Renderer *r,SDL_Surface *target){
         for(int x=0;x<target->w;x++)sum=(sum^p[x])*16777619u;
     }
     return sum;
+}
+bool online_look_test(SDL_Renderer *r,const Game *game){
+    Game g=*game;Link *l=&g.link;
+    if(!open_district(&l->street,"content/people.tbl"))return false;
+    spawn(&l->me,g.map);l->me.dir=DOWN;l->peer=l->me;l->peer.x+=120;
+    strcpy(l->hub.name,"NOVA");
+    for(int i=0;i<CROWD;i++){
+        l->step=LINK_CITY;l->hub.plaza=true;l->hub.slot=i;
+        game_draw(r,&g);
+        if(memcmp(fitted,g.online_outfit,sizeof fitted)||!streetwear.ready)return false;
+    }
+    l->hub.plaza=false;
+    for(int seat=0;seat<2;seat++){
+        l->seat=seat;l->step=LINK_CITY;l->area=1;
+        l->me=(Actor){.x=1250,.y=ROUTE_Y,.dir=DOWN};l->peer=l->me;l->peer.x+=130;
+        game_draw(r,&g);
+        if(memcmp(fitted,g.online_outfit,sizeof fitted)||!streetwear.ready)return false;
+        l->step=LINK_PICK;l->duel=(Duel){.mode=TRACK_LIST,.clip=-1,.turn=1};
+        l->duel.side[seat]=artist("NOVA",0,10,0);
+        l->duel.side[!seat]=artist("ECHO",1,10,0);
+        game_draw(r,&g);
+        if(memcmp(fitted,g.online_outfit,sizeof fitted)||!stagewear.ready)return false;
+    }
+    return true;
 }
 bool wardrobe_test(SDL_Renderer *r,const Game *game){
     SDL_Surface *plate=SDL_CreateRGBSurfaceWithFormat(0,420,212,32,SDL_PIXELFORMAT_ARGB8888);

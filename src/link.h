@@ -11,7 +11,9 @@ enum HubPage { HUB_MAIN, HUB_PEOPLE, HUB_FRIENDS, HUB_PUBLIC, HUB_RANKS, HUB_PER
 enum HubStatus { READY_NOW, SEEKING, OPEN_BEATS, OPEN_WALK, IN_PLAZA, IN_GAME, ASKING, OFFLINE };
 enum { HUB_MAX=184, CROWD=6, TOP=25 };
 typedef struct { char name[11]; int state,rig,wins; bool pal; } Contact;
-typedef struct { Actor actor,target; char name[11]; int smooth; } Visitor;
+enum { HAIR,CAP,CANS,TONE,JACKET,PANTS,SHOES,BEARD,CHAIN,TEE,HOOD,PACK_COLOR,PARTS };
+typedef struct { int outfit[PARTS]; bool shared; } OnlineLook;
+typedef struct { Actor actor,target; char name[11]; int smooth; OnlineLook look; } Visitor;
 typedef struct {
     char name[11],players[2][11],pending[11],focus[11],jam[11],notice[64];
     int row,main,prior,key,timer,wins,online,mode,nonce,status,rank_count,slot;
@@ -19,6 +21,7 @@ typedef struct {
     enum HubPage page,back;
     Contact people[HUB_MAX],ranks[TOP];
     Visitor visitors[CROWD];
+    OnlineLook partner;
 } Social;
 int hub_list(const Social *h,int *indices);
 int hub_lookup(const Social *h,const char *name);
