@@ -24,6 +24,11 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
             assert 'PASS wardrobe / 4 playable looks' in r.stdout
             assert 'PASS online saved look, both seats, all six plaza positions' in r.stdout
             assert 'PASS eight leader badges' in r.stdout
+            assert 'PASS home studio, loop edit' in r.stdout
+            assert 'PASS 8 town loops' in r.stdout
+            assert 'PASS B-side sets' in r.stdout
+            assert 'PASS eight Lost Lines' in r.stdout
+            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['home-studio','sharing','battle-practice','beat-maker','mix-desk','compare','town-map','album'])
             assert 'PASS talk, decline, talk, loss, reload during fade' in r.stdout
             assert 'PASS four wheelies and release' in r.stdout
             assert 'PASS bulk buy and sell' in r.stdout

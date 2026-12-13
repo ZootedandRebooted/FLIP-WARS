@@ -50,6 +50,8 @@ static bool synth(Sound *s,int volume,const char *path) {
     return true;
 }
 #include "score.inc"
+#include "sets.inc"
+#include "studio_sound.inc"
 static void stream(void *ctx,Uint8 *out,int len) {
     Sound *s=ctx;
     int16_t *dst=(int16_t *)out;
@@ -173,7 +175,7 @@ int sound_meter(Sound *s) {
 void close_sound(Sound *s){
     if(s->device) SDL_CloseAudioDevice(s->device);
     if(s->title)SDL_FreeWAV((Uint8 *)s->title);
-    for(int i=0;i<2;i++){free(s->bed[i].pcm);s->bed[i].pcm=NULL;}
+    for(int i=0;i<3;i++){free(s->bed[i].pcm);s->bed[i].pcm=NULL;}
     free(s->samples);free(s->phrase);
     s->device=0;s->title=s->samples=s->phrase=NULL;
 }

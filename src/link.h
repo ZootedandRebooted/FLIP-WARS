@@ -2,6 +2,7 @@
 #ifndef FW_LINK_H
 #define FW_LINK_H
 #include "district.h"
+#include "sound.h"
 #include "duel.h"
 enum LinkStep {
     LINK_RIG, LINK_NAME, LINK_CONNECT, LINK_HUB, LINK_APPROVE,
@@ -36,6 +37,7 @@ typedef struct {
     District street;
     bool leave,muted;
     char incoming[192],outgoing[512],problem[80];
+    Beat own_cut,peer_cut;
     Social hub;
     Duel duel;
     Actor me,peer,target,last;

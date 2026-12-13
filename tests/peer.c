@@ -38,6 +38,7 @@ int main(int argc,char **argv){
     // an owner's save or producer key.
     int styles[2][PARTS]={{0,0,1,2,2,1,2,0,3,1,0,1},{1,0,3,0,1,2,1,0,2,0,0,3}};
     memcpy(g.online_outfit,styles[guest],sizeof g.online_outfit);
+    if(getenv("FW_EXPECT_CUT")&&!guest)l->own_cut=(Beat){.bpm=92,.row={0x4101,0x1010,0x5555,0x1002}};
     if(guest)tap(LEFT);
     tap(PLAY);wait_state(LINK_NAME);
     const char *name=guest?"RHYTHM":"GROOVE";
@@ -65,6 +66,10 @@ int main(int argc,char **argv){
         tap(PLAY);assert(!strcmp(l->hub.focus,"RHYTHM"));tap(PLAY);
     }
     wait_state(LINK_PICK);frame();
+    if(getenv("FW_EXPECT_CUT")){
+        assert(guest?(l->peer_cut.bpm==92&&l->peer_cut.row[3]==0x1002):!l->peer_cut.bpm);
+        printf("P%d PASS one-way home beat and private return\n",guest+1);
+    }
     if(getenv("FW_EXPECT_LOOK")){
         assert(l->hub.partner.shared);
         assert(!memcmp(l->hub.partner.outfit,styles[!guest],sizeof g.online_outfit));
@@ -91,9 +96,15 @@ int main(int argc,char **argv){
     for(int i=0;i<23;i++)tick(0,guest?RIGHT:LEFT);
     while(l->peer.x==other)tap(0);
     assert(l->me.x!=x);frame();
+    // Wait for the other player to reach the turn and return. On Wi-Fi a
+    // fixed frame delay can send both challenges before anyone is in range.
+    while(abs(l->peer.x-(city_door(0)+(guest?-59:59)))<92)tap(0);
     for(int i=0;i<23;i++)tick(0,guest?LEFT:RIGHT);
-    for(int i=0;i<16;i++)tick(0,0);
+    while(!facing_person(&l->me,l->peer.x,l->peer.y,148)||l->peer.walk)tap(0);
+    assert(l->me.x==x);
+    if(guest){while(!l->votes[0])tap(0);}
     tap(PLAY);wait_state(LINK_PICK);
+    if(getenv("FW_EXPECT_CUT"))assert(guest?l->peer_cut.bpm==92:!l->peer_cut.bpm);
     if(getenv("FW_EXPECT_LOOK")){
         assert(l->hub.partner.shared);
         assert(!memcmp(l->hub.partner.outfit,styles[!guest],sizeof g.online_outfit));

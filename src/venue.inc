@@ -10,6 +10,7 @@ static void scenery(int n,int h){
 static void club_scene(Game *g){
     Career *p=&g->p;Actor *a=&g->d->inside;int n=p->station;
     Venue *v=venues+n;
+    if(g->d->room==PASSAGE){line_scene(g);return;}
     if(g->d->room>=WEST_MARKET){side_scene(g);return;}
     if(g->d->room==PLAZA){
         city_scene(g);return;
@@ -60,6 +61,7 @@ static void club_scene(Game *g){
 }
 static void tour_ui(Game *g){
     Career *p=&g->p;
+    if(g->page==TOUR&&g->sub){line_map(g);return;}
     if(g->page==TOUR){
         card(30,41,964,680);print_at(68,85,4,GOLD,"THE CIRCUIT");
         print_at(685,96,2,MINT,"%d / 8 BADGES",p->medals);
@@ -78,7 +80,7 @@ static void tour_ui(Game *g){
             bool seen=g->row<=p->medals||(p->flags&(REACHED<<(g->row-1)));
             print_at(523,214,2,LILAC,"%s",g->row>p->medals+1?"LOCKED":seen?"VISITED / A TO RETURN":g->row==1?"HEAD EAST UNDER THE TRAIN":"CROSS THE EAST BRIDGE");
             fan(cast,g->row==9?11:g->row-1,709,398,158,0);
-            print_at(523,418,3,PAPER,"%s / LV %d",v->boss,v->level);
+            print_at(523,418,3,PAPER,"%s / LV %d",v->boss,show_level(p,g->row-1)+(g->row==9));
             print_at(523,480,2,GOLD,"%s / %s",v->genre,rigs[v->rig].type);
             if(g->row<9){
                 badge_pin(g->row-1,860,319,4,g->row<=p->medals);
@@ -86,18 +88,22 @@ static void tour_ui(Game *g){
             }else print_at(523,524,2,PAPER,"CIRCUIT CHAMPIONSHIP");
             print_at(523,565,2,MINT,"%s",g->row==9?"FINAL BROADCAST":tracks[v->track].name);
         }
-        print_at(68,653,2,LILAC,"A  RETURN TO A VISITED CITY     B  CLOSE     EAST BRIDGES OPEN AFTER WINS");
+        print_at(68,653,2,LILAC,"LEFT / RIGHT  LOST LINES    Y  TOWN MAP    A  VISIT    B  CLOSE");
     }else if(g->page==MEET){
         if(g->approach&&g->clock<24)return;
         card(31,490,962,255);print_at(60,516,3,GOLD,"%s",g->talker);
         typed(g,60,559,3,49,g->speech);
-        select_bar(60,684,305,g->p.meetings[g->contact]==BEATEN?"REMATCH":"BATTLE",g->row==0);
+        select_bar(60,684,305,*meeting_state(p,g->contact)==BEATEN?"REMATCH":"BATTLE",g->row==0);
         select_bar(383,684,263,"NOT NOW",g->row==1);
         print_at(710,697,2,MINT,"A  PICK   B  PASS");
     }else if(g->page==CHAPTER){
         int n=p->station;
         if(!g->row)dialogue(venues[n].boss,venues[n].story);
-        else dialogue(lines[28+n][0],lines[28+n][1]);
+        else{
+            char text[180];
+            snprintf(text,sizeof text,"East to %s. Win the opener, collect two samples and mix a reel. Beat the closer to reach %s.",passages[n].name,venues[n+1].area);
+            dialogue(lines[28+n][0],text);
+        }
     }else if(g->page==FINALE){
         fill(0,0,1024,768,INK,68);
         card(96,102,830,198);print_at(156,146,6,GOLD,"CIRCUIT CHAMPION");
@@ -108,6 +114,7 @@ static void tour_ui(Game *g){
         if(!g->row){
             char msg[191];snprintf(msg,sizeof msg,"%s switches the feed. A train door bangs. The block claps on the two. Then the label boss says it. Erase their names.",p->rival);
             dialogue(lines[8][0],msg);
-        }else dialogue(lines[8+g->row][0],lines[8+g->row][1]);
+        }else if(g->row==4)dialogue(p->rival,"Next up, the live album. Go back to every club for an encore battle. Then meet me on these steps.");
+        else dialogue(lines[8+g->row][0],lines[8+g->row][1]);
     }
 }

@@ -42,6 +42,7 @@ static void hub_pages(Game *g){
         link_center(702,108,2,LILAC,g->online_saved?"STORY LOOK":"STARTER LOOK");
         link_center(702,137,3,MINT,part(&g->p,HAIR));
         print_at(105,219,3,MINT,"CHOOSE YOUR SAMPLER");
+        print_at(537,222,2,GOLD,l->own_cut.bpm?"SHARING HOME CUT / %d BPM":"SIGNATURE SET / PRIVATE",l->own_cut.bpm);
         for(int i=0;i<3;i++){
             int x=236+i*276;bool on=l->rig==i;
             box(x-128,276,256,255,on?GOLD:0x43365d);

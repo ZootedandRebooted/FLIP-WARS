@@ -82,8 +82,9 @@ void soundtrack(Sound *s,int mode){
     SDL_UnlockAudioDevice(s->device);
 }
 static void backing(Sound *s,int *left,int *right){
-    for(int i=0;i<2;i++){
+    for(int i=0;i<3;i++){
         Bed *b=s->bed+i;
+        if(!b->pcm)continue;
         int target=s->score==i+1&&!s->playing?(s->pos<s->length?190:2048):0;
         if(!b->gain&&!target)continue;
         int rate=target==190?4:1;

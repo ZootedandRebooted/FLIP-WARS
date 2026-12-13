@@ -41,6 +41,7 @@ static void supply_view(Game *g){
 }
 static void panels(Game *g){
     Career *p=&g->p;int i=g->row;
+    if(g->page==LEARN){compare_tracks(g);return;}
     card(69,68,886,622);
     int xp=115;
     if(g->page==PROFILE){
@@ -75,14 +76,10 @@ static void panels(Game *g){
             print_at(xp,205+135*j,3,MINT,"%s / %s",jobs[j][0],(j==0?p->bike:j==1?p->extra:p->sales)?"DONE":jobs[j][2]);
             para(xp,251+135*j,2,61,PAPER,jobs[j][1]);
         }
-        if(p->champion)print_at(xp,600,2,GOLD,"ENCORE / VISIT THE WEST SHOP IN SALT QUAY");
+        if(p->champion)print_at(xp,600,2,GOLD,p->contests[32]==BEATEN?"LOST LINES / LIVE ALBUM COMPLETE":encore_count(p)==8?"FINAL DUET / RETURN TO THE STOOP":"LIVE ALBUM / RETURN TO CLUBS / %d OF 8",encore_count(p));
+        else if(p->medals&&!(p->flags&(REACHED<<p->medals)))print_at(xp,600,2,GOLD,"MAP / LOST LINES / %s",passages[p->medals-1].name);
         else if(p->bike)print_at(xp,600,2,GOLD,"MISS VEE / %s IN %s",venues[p->medals].name,venues[p->medals].area);
         else print_at(xp,600,2,GOLD,p->job?"MISS VEE / NORTH TO NEEDLE DROP":"MISS VEE / MEET ME OUTSIDE");
-    }else if(g->page==LEARN){
-        print_at(xp,118,3,GOLD,"EQUIP %s",tracks[g->selected].name);
-        print_at(xp,188,2,MINT,"CHOOSE A SLOT TO REPLACE");
-        for(int j=0;j<4;j++)select_bar(xp,265+60*j,680,tracks[p->kit[j]].name,i==j);
-        print_at(xp,570,2,PAPER,"A  EQUIP    B  KEEP CURRENT SET");
     }else{
         print_at(xp,112,4,GOLD,"TRACKS");
         int first=i<7?0:i-6;
@@ -97,12 +94,7 @@ static void panels(Game *g){
             print_at(552,290,2,PAPER,"ORIGINAL LOOP / 92 BPM");
             print_at(552,359,3,GOLD,g->audio&&g->audio->playing?"A  STOP":"A  PLAY");
         }else{
-            Track *t=&tracks[library_id(p,i-1)];
-            print_at(545,226,3,MINT,"%s",types[t->type]);
-            print_at(545,295,2,PAPER,"POWER %d    ACC %d",t->power,t->accuracy);
-            print_at(545,350,2,PAPER,"PLAYS %d    CRIT %d",t->limit,t->crit);
-            if(t->field)print_at(545,475,2,MINT,"FIELD / %d BADGES",t->field-1);
-            print_at(545,414,2,GOLD,"%s",((const char *[]){"DIRECT","RECOVER","BOOST","SLOW","ECHO","STUN","CHARGE","DRAIN"})[t->effect]);
+            track_panel(p,library_id(p,i-1),-1,514,177,406,"LIBRARY");
         }
         print_at(xp,602,2,LILAC,"A  EQUIP / PLAY    LEFT  PREVIEW    Y  FIELD    B  BACK");
     }

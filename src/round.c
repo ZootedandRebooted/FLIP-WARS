@@ -13,8 +13,8 @@ void challenge(Game *g,int kind,int id,const char *name,int level,int rig,bool o
     Career *p=&g->p;Duel *d=&g->match;
     if(g->audio&&g->audio->playing)toggle_sound(g->audio);
     g->new_medal=false;g->unsaved=false;
-    g->contact=kind*8+(kind==4?p->elite%4:kind==5||kind==0?0:p->station);
-    g->practice=kind==6&&p->meetings[g->contact]==BEATEN;
+    g->contact=kind>=SCOUT?56+set_number(kind,p->station):kind*8+(kind==4?p->elite%4:kind==5||kind==0?0:p->station);
+    g->practice=kind==6&&*meeting_state(p,g->contact)==BEATEN;
     *d=(Duel){.rng=(unsigned)g->tick+686u,.kind=kind,.id=id,.official=official,.clip=-1};
     d->side[0]=story_artist(p->name,p->machine,p->level,p->gear);
     d->side[1]=artist(name,rig,level,0);
@@ -28,7 +28,15 @@ void challenge(Game *g,int kind,int id,const char *name,int level,int rig,bool o
     if(kind>0){b->moves[0]=10+id%8;b->left[0]=tracks[b->moves[0]].limit;}
     if(kind==7){b->moves[0]=g->flip;b->left[0]=tracks[g->flip].limit;}
     if(!kind){b->max=b->hp=b->shown=20;b->style/=2;b->creative/=2;}
-    d->start_xp=p->xp;d->venue=g->d->room==CLUB?p->station:0;
+    d->start_xp=p->xp;d->venue=g->d->room==CLUB||g->d->room==PASSAGE||g->d->room==PLAZA?p->station:
+        kind==7?(int[]){2,1,3}[g->zone]:kind==0?0:8;
+    if(kind>=SCOUT||kind==4){
+        int center=(id+kind)%8;
+        b->moves[1]=10+center;
+        b->moves[2]=kind>=ENCORE?18:4+id%6;
+        b->moves[3]=kind==LAST_DUEL?19:2;
+        for(int i=1;i<4;i++)b->left[i]=tracks[b->moves[i]].limit;
+    }
     d->mode=g->speed==2?COMMAND:FACE_OFF;
     d->timer=d->duration=g->speed==0?104:39;
     snprintf(d->message,sizeof d->message,"%s challenges you with the %s!",name,rigs[rig].name);
@@ -40,14 +48,14 @@ static void settle(Game *g,int result){
     Duel *d=&g->match;Career *p=&g->p;
     if(d->result)return;
     d->result=result;
-    if(d->kind!=7&&!g->practice)p->meetings[g->contact]=result==1?BEATEN:result<0?LOST:ACCEPTED;
+    if(d->kind!=7&&!g->practice)*meeting_state(p,g->contact)=result==1?BEATEN:result<0?LOST:ACCEPTED;
     if(result==1&&!g->practice){
         int prize=60+15*d->side[1].level;
         p->cash+=prize;p->rep+=d->official?12:4;
-        if(p->level<100){p->xp+=110;p->level+=p->xp/100;p->xp%=100;}
+        if(p->level<100){p->xp+=battle_xp(d);p->level+=p->xp/100;p->xp%=100;}
         if(p->level>=100){p->level=100;p->xp=100;}
         p->won++;p->chapter=2;reward(g);
-        snprintf(d->message,144,"You beat %s! 110 XP and %d cash. Level %d.",d->side[1].name,prize,p->level);
+        snprintf(d->message,144,"You beat %s! %d XP and %d cash. Level %d.",d->side[1].name,battle_xp(d),prize,p->level);
         tour_reward(g);
         if(d->kind==4&&p->elite==4)p->champion=1;
         p->hp=story_artist(p->name,p->machine,p->level,p->gear).max;
@@ -114,8 +122,15 @@ static void cue(Game *g,int who,int slot){
     if(d->clip>=0){
         Track *t=&tracks[d->clip];
         snprintf(d->announce,sizeof d->announce,"%s plays %s!",a->name,t->name);
-        phrase(g->audio,phrases[t->clip],d->critical);
-        timed(g,PERFORMING,7200/phrases[t->clip][0],32);
+        if(!who&&slot==0&&g->p.single){
+            Beat *cut=g->p.songs+g->p.single-1;
+            play_cut(g->audio,cut,NULL,0);
+            snprintf(d->announce,sizeof d->announce,"%s plays home cut %d!",a->name,g->p.single);
+            timed(g,PERFORMING,14400/cut->bpm,54);
+        }else{
+            phrase(g->audio,phrases[t->clip],d->critical);
+            timed(g,PERFORMING,7200/phrases[t->clip][0],32);
+        }
     }else{
         snprintf(d->announce,sizeof d->announce,"%s%s",a->name,d->spent?" uses Juice!":" loses the beat!");
         timed(g,PERFORMING,30,12);

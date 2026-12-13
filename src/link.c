@@ -104,7 +104,12 @@ static void dial(Link *l,const char *dir,const int *outfit){
         int v=outfit[i];
         look[i]=(char)('0'+(v>=0&&v<=3?v:(i==HAIR)));
     }
-    queue(l,"ENTER %u %d %s\n",sig,l->rig,look);
+    char cut[35]="0";
+    if(l->own_cut.bpm){
+        snprintf(cut,sizeof cut,"%02X",(unsigned)l->own_cut.bpm);
+        for(int i=0;i<8;i++)snprintf(cut+2+4*i,5,"%04X",(unsigned)l->own_cut.row[i]);
+    }
+    queue(l,"ENTER %u %d %s %s\n",sig,l->rig,look,cut);
 }
 
 static unsigned digest(const Duel *d){
@@ -123,10 +128,13 @@ static void cue(Game *g,int who){
     if(!perform(d,who,l->action[who])){fail(l,"Invalid move. Match stopped.");return;}
     d->mode=PERFORMING;l->step=LINK_PLAY;
     if(d->clip>=0){
-        Track *t=&tracks[d->clip];
-        snprintf(d->announce,sizeof d->announce,"%s plays %s!",d->side[who].name,t->name);
-        phrase(g->audio,phrases[t->clip],d->critical);
-        d->timer=d->duration=7200/phrases[t->clip][0];
+        int slot=l->action[who];
+        const Beat *cut=slot?NULL:who==l->seat?&l->own_cut:&l->peer_cut;
+        const char *name=d->side[who].name;
+        char title[24];cut_name(title,name,slot);
+        snprintf(d->announce,sizeof d->announce,"%s / %s",title,tracks[d->clip].name);
+        play_cut(g->audio,cut,name,slot);
+        d->timer=d->duration=14400/(cut&&cut->bpm?cut->bpm:104+7*slot);
     }else{
         snprintf(d->announce,sizeof d->announce,"%s lost the beat!",d->side[who].name);
         d->timer=d->duration=30;
@@ -282,7 +290,7 @@ static bool event(Game *g,const char *line){
         l->target=(Actor){.x=b,.y=c,.dir=e,.walk=f};l->smooth=6;
     }else if(IS("JAM",1)&&a<2&&l->step==LINK_CITY){
         l->jammer=a;l->jam_clock=80;
-        phrase(g->audio,phrases[tracks[l->rigs[a]].clip],false);
+        play_cut(g->audio,NULL,l->hub.players[a],l->rigs[a]);
     }else if(IS("MAP",1)&&l->step==LINK_CITY&&a<=8)enter_city(g,a);
     else return false;
 #undef IS

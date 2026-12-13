@@ -54,11 +54,13 @@ static void footway(int x,int y,Color rail){
         }
     }
 }
+#include "blocks_art.inc"
 static void avenue(Game *g,int n,int x,int y){
     Venue *v=venues+n;
     Color trim=(Color[]){GOLD,0x76cffc,0xfe8670,0xed91ff,MINT,0xff9b42,0xff7061,0xffd877}[n];
     int type=v->district;
     int tick=g->tick;
+    if(roaming()){
     // Rear skyline and overhead railway. The train runs in world space.
     box(x,y,CITY_W,404,0x2a203f);
     for(int i=0;i<16;i++){
@@ -77,6 +79,7 @@ static void avenue(Game *g,int n,int x,int y){
         box(x,y+152,CITY_W,27,INK);box(x,y+154,CITY_W,4,trim);
         for(int i=0;i<32;i++)box(x+i*80,y+163,74,9,0x454256);
     }
+    }else district_art(g,n,x,y,trim);
     // Three lots on the high street, and a promenade on the far bank.
     pavement(x+221,y+371,2118,487,type);
     pavement(x+221,y+1045,2118,548,(n%2)?(type+1)%4:type);
@@ -125,7 +128,7 @@ static void avenue(Game *g,int n,int x,int y){
         fan(cast,(i*4+n)%12,xx-178,y+778,96+abs(tick%73-36)/10,g->page==CONVERSE&&g->speaker==3*i+1&&g->d->inside.x<512+768*i-178);
         fan(party,(n+2+i*3)%12,xx+196,y+773,103+abs((tick+33)%68-34)/12,g->page!=CONVERSE||g->speaker!=3*i+2||g->d->inside.x<512+768*i+196);
     }
-    for(int i=0;i<2;i++){
+    if(roaming())for(int i=0;i<2;i++){
         int xx=x+896+768*i;
         prop(type,xx,y+495,260);prop(8,xx-85,y+496,81);
     }
@@ -134,7 +137,7 @@ static void avenue(Game *g,int n,int x,int y){
         if(abs(xx-x-footbridge(n,0))>152&&abs(xx-x-footbridge(n,1))>152){
             prop(i%3==1?5:8,xx,y+853,i%3==1?80:97);
         }
-        prop((i==3||i==6)?4:type,xx,y+1684,222);
+        if(roaming())prop((i==3||i==6)?4:type,xx,y+1684,222);
     }
     if(detour(n)){
         int bx=x+detour(n);
@@ -157,8 +160,8 @@ static void avenue(Game *g,int n,int x,int y){
     plaque(x+1280,y+1114,"STREET SET",GOLD);
     prop(11,x+2080,y+1321,170);
     if(!roaming()&&!(g->p.flags&(FOUND<<n)))plaque(x+2080,y+1150,"DIG HERE",GOLD);
-    prop(n%2?14:6,x+865,y+1542,180);
-    prop(n==5?9:n%2?12:15,x+1690,y+1560,186);
+    if(roaming())prop(n%2?14:6,x+865,y+1542,180);
+    if(roaming())prop(n==5?9:n%2?12:15,x+1690,y+1560,186);
     for(int i=0;i<4;i++){
         int xx=x+249+i*685;
         if(i>=2)xx+=40;
@@ -182,9 +185,9 @@ static void city_scene(Game *g){
             box(x+32,row+4,34,2,0x396c85);
         }
     }
-    if(ox>0&&n)avenue(g,n-1,ox-CITY_W,oy);
+    if(roaming()&&ox>0&&n)avenue(g,n-1,ox-CITY_W,oy);
     avenue(g,n,ox,oy);
-    if(ox+CITY_W<1024&&n<7)avenue(g,n+1,ox+CITY_W,oy);
+    if(roaming()&&ox+CITY_W<1024&&n<7)avenue(g,n+1,ox+CITY_W,oy);
     int px=ox+a->x,py=oy+a->y;
     Actor *other=&g->link.peer;
     if(roaming()&&other->y<=a->y)friend_sprite(rr,other,0,ox+other->x,oy+other->y,110);
@@ -195,6 +198,11 @@ static void city_scene(Game *g){
     fill(1000-w,19,w,55,INK,238);print_at(1023-w,35,3,GOLD,"%s",venues[n].area);
     if(!roaming()){fill(17,110,379,38,INK,225);print_at(30,122,2,MINT,"R%02d   %s   %d / 8",n+1,venues[n].name,p->medals);}
     // Miniature street plan with live marker, bridges and doors.
+    if(!roaming()){
+        street_plan(g,n,838,94,148,166,false);
+        fill(829,271,166,36,INK,230);print_at(846,282,2,MINT,"MAP THEN Y");
+        return;
+    }
     fill(793,90,207,110,INK,211);
     for(int i=0;i<2;i++){
         box(803,111+i*56,187,14,0x756c8d);

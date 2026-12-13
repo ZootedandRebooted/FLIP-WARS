@@ -100,6 +100,8 @@ int main(void){
         game[j].p.outfit[HAIR]=j;
         game[j].p.outfit[JACKET]=j?1:2;
         game[j].p.outfit[CANS]=j?3:1;
+        game[j].p.songs[0]=(Beat){.row={0x8881,0x1010,0x5555,0x6000},.bpm=98+j};
+        game[j].p.single=1;game[j].p.share=!j;
         assert(store_game(&game[j]));
         memset(game[j].p.outfit,0,sizeof game[j].p.outfit);
         game[j].p.cash=517+j;game[j].p.medals=3+j;
@@ -132,7 +134,11 @@ int main(void){
     press(0,RUN);goto_row(0,2);shot(0,"friends");press(0,RUN);
     goto_row(0,4);wait_for(0,LINK_CITY);goto_row(1,4);wait_for(1,LINK_CITY);
     UNTIL(hub_near(a)>=0&&hub_near(b)>=0);
-    assert(u->plaza&&v->plaza);
+    assert(u->plaza&&v->plaza&&!a->peer_cut.bpm&&!b->peer_cut.bpm);
+    // Identity and appearance travel in separate frames over the internet.
+    if(getenv("FW_EXPECT_LOOK")&&atoi(getenv("FW_EXPECT_LOOK"))){
+        UNTIL(u->visitors[v->slot].look.shared&&v->visitors[u->slot].look.shared);
+    }
     check_look(0,&u->visitors[v->slot].look);
     check_look(1,&v->visitors[u->slot].look);
     shot(1,"plaza-guest");
@@ -147,6 +153,11 @@ int main(void){
     press(0,RUN);UNTIL(u->status==READY_NOW);
     goto_row(0,0);UNTIL(u->status==SEEKING);goto_row(1,0);
     wait_for(0,LINK_PICK);wait_for(1,LINK_PICK);shot(0,"battle");shot(1,"guest");
+    assert(a->own_cut.bpm==98&&!b->own_cut.bpm&&!a->peer_cut.bpm);
+    if(getenv("FW_EXPECT_CUT")){
+        assert(b->peer_cut.bpm==98&&!memcmp(a->own_cut.row,b->peer_cut.row,sizeof a->own_cut.row));
+        puts("PASS opted-in beat delivered to opponent, private beat withheld");
+    }
     assert(u->ranked&&v->ranked&&!strcmp(a->duel.side[1].name,"ECHO"));
     check_look(0,&u->partner);check_look(1,&v->partner);
     puts(u->partner.shared?"PASS both outfits shared in plaza and battle":"PASS compatible legacy session");
@@ -216,6 +227,7 @@ int main(void){
     UNTIL(u->status==OPEN_WALK&&v->people[0].state==OPEN_WALK);
     goto_row(1,3);shot(1,"lobbies");press(1,UP);press(1,PLAY);
     wait_for(0,LINK_CITY);wait_for(1,LINK_CITY);
+    assert(!a->peer_cut.bpm&&!b->peer_cut.bpm);
     motion();
     press(0,PLAY);UNTIL(b->votes[0]==1);SDL_Delay(305);press(0,PLAY);UNTIL(!b->votes[0]);
     press(1,EXIT);press(1,PLAY);wait_for(0,LINK_HUB);wait_for(1,LINK_HUB);

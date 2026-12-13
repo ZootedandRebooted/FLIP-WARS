@@ -40,6 +40,7 @@ static bool play_set(Game *game){
 }
 #define HORIZONTAL(target) do{int to=(target);for(int count=0;count<660&&abs(d.inside.x-to)>6;count++){TAP(d.inside.x<to?RIGHT:LEFT);} CHECK(abs(d.inside.x-to)<=6);}while(0)
 #define VERTICAL(target) do{int to=(target);for(int count=0;count<330&&abs(d.inside.y-to)>6;count++){TAP(d.inside.y<to?DOWN:UP);} CHECK(abs(d.inside.y-to)<=6);}while(0)
+#include "line_test.inc"
 bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*cap)(SDL_Renderer*,const char*,const char*)){
     Game g={0};District d;Actor a;spawn(&a,m);
     CHECK(open_district(&d,"content/people.tbl"));
@@ -206,6 +207,53 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     printf("PASS challenger, Hype, results, retained cursor, cancel, Juice and in-battle machine swap\n");
     switch_room(&d,HOME);d.inside.y=533;page(&g,EXPLORE);
     CHECK(store_game(&g));g.p.machine=0;CHECK(resume_game(&g)&&g.p.machine==1&&d.room==HOME);SHOT("home-rig");
+    {
+        Game prior=g;District room=d;Actor original=a;
+        d.inside.x=438;d.inside.y=425;d.inside.dir=UP;g.p.bag[2]=1;
+        TAP(PLAY);CHECK(g.page==LAB&&g.unpacked&&g.p.bag[2]==1);SHOT("home-studio");
+        TAP(RUN);CHECK(g.page==EXPLORE&&g.unpacked);SHOT("table");
+        TAP(PLAY);TAP(PLAY);CHECK(g.page==SEQUENCE);
+        TAP(EXIT);CHECK(g.page==SEQUENCE);TAP(PLAY);TAP(LOAD);
+        if(g.audio&&g.audio->device)CHECK(g.audition&&g.audio->bed[2].frames>0);
+        int pattern[]={0x4141,0x1010,0x5555,0x0101,0x0040,0x0400,0x8010,0x2000};
+        for(int row=0;row<8;row++){
+            for(int i=0;i<16;i++){
+                if((g.draft.row[row]^pattern[row])&(1<<i)){TAP(PLAY);}
+                TAP(RIGHT);
+            }
+            TAP(DOWN);
+        }
+        TAP(RIGHT);g.notice=0;SHOT("beat-maker");
+        if(g.audio&&g.audio->device){
+            SDL_Delay(115);
+            SDL_LockAudioDevice(g.audio->device);
+            unsigned long long frames=g.audio->bed[2].nonzero;
+            SDL_UnlockAudioDevice(g.audio->device);
+            printf("studio loop nonzero=%llu\n",frames);CHECK(frames>0);
+        }
+        TAP(EXIT);
+        CHECK(g.page==LAB&&g.p.songs[0].bpm==90&&g.p.songs[0].row[0]==pattern[0]&&!g.p.share);
+        TAP(DOWN);TAP(DOWN);TAP(PLAY);TAP(DOWN);SHOT("sharing");TAP(PLAY);
+        CHECK(g.p.single==1&&g.p.share&&resume_game(&g)&&g.p.share);
+        d.inside.dir=UP;TAP(PLAY);TAP(PLAY);TAP(PLAY);TAP(RUN);
+        CHECK(g.p.share&&g.p.songs[0].row[0]==pattern[0]);TAP(PLAY);TAP(PLAY);TAP(EXIT);
+        CHECK(!g.p.share&&g.p.single==1);
+        TAP(DOWN);TAP(PLAY);CHECK(g.page==LESSON);SHOT("battle-practice");
+        int xp=g.p.xp,lv=g.p.level;TAP(PLAY);CHECK(g.p.xp==xp&&!g.p.lessons);
+        for(int i=0;i<4;i++){
+            int choices[4],key;const char *prompt;lesson_text(&g,&prompt,choices,&key);
+            for(int j=0;j<key;j++){TAP(DOWN);}
+            TAP(PLAY);
+        }
+        CHECK(g.p.lessons==15&&g.p.level==lv+1&&g.p.xp==xp);
+        while(g.page==LEARN){TAP(RUN);}
+        if(g.page==EXPLORE){TAP(PLAY);}else{TAP(RUN);}
+        CHECK(g.page==LAB);g.row=3;int cash=g.p.cash;TAP(PLAY);
+        CHECK(!g.p.bag[2]&&g.p.cash>cash);TAP(DOWN);TAP(PLAY);CHECK(!g.unpacked&&g.page==EXPLORE);
+        CHECK(resume_game(&g)&&g.p.level==lv+1&&!g.p.share&&g.p.songs[0].bpm==90);
+        g=prior;d=room;a=original;CHECK(store_game(&g));
+        puts("PASS home studio, loop edit, private save, opt-in, edit revocation, practice level and sell");
+    }
     {
         District before=d;Game state=g;
         for(int room=DELI;room<=WAX;room++){
@@ -395,6 +443,8 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     }
     TAP(EXIT);TAP(DOWN);TAP(DOWN);TAP(PLAY);TAP(PLAY);CHECK(!g.p.riding);
     unlock(&g,4);learn_next(&g);CHECK(g.page==LEARN);
+    TAP(LEFT);CHECK(g.page==LEARN&&!g.row);TAP(RIGHT);CHECK(!g.row);
+    TAP(DOWN);CHECK(g.row==1);TAP(UP);CHECK(!g.row);
     TAP(RUN);CHECK(g.p.kit[0]==0);
     g.selected=4;page(&g,LEARN);TAP(PLAY);CHECK(g.p.kit[0]==4);
     page(&g,LIBRARY);g.row=5;TAP(LOAD);CHECK(g.page==EXPLORE&&(g.p.flags&1));
@@ -520,6 +570,15 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
                 Producer full=artist(act->name,act->rig,act->level,0);
                 CHECK(act->max<full.max&&act->style<full.style&&act->creative<full.creative);
             }
+            if(g.match.kind==2){
+                if(venue==0){SHOT("nia");}
+                if(venue==1){SHOT("finn");}
+                if(venue==2){SHOT("mira");}
+                if(venue==4){SHOT("rohan");}
+                if(venue==5){SHOT("rose");}
+                if(venue==7){SHOT("jin");}
+            }
+            if(g.match.kind==4&&g.p.elite==3){SHOT("vale");}
             attempts++;
             CHECK(play_set(&g));
             if(g.page==BADGE_WIN){
@@ -529,8 +588,9 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
                 TAP(PLAY);CHECK(g.page==CHAPTER);
             }else CHECK(g.match.kind!=2||g.match.result!=1);
             if(g.page==CHAPTER){TAP(PLAY);if(!venue){SHOT("call");}TAP(PLAY);}
-            if(g.page==FINALE){SHOT("champion");for(int i=0;i<4;i++){TAP(PLAY);}}
+            if(g.page==FINALE){SHOT("champion");for(int i=0;i<5;i++){TAP(PLAY);}}
             while(g.page==LEARN){
+                if(!venue){SHOT("compare");}
                 int replace=-1;
                 for(int j=0;j<4;j++){
                     Track *t=tracks+g.p.kit[j],*u=tracks+g.selected;
@@ -555,12 +615,22 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
                 HORIZONTAL(footbridge(venue,0));VERTICAL(1150);
                 HORIZONTAL(footbridge(venue,1));VERTICAL(ROUTE_Y);
             }
-            for(int j=0;j<650&&g.p.station==venue;j++){TAP(RIGHT);}
+            for(int j=0;j<650&&d.room==PLAZA;j++){TAP(RIGHT);}
+            CHECK(run_passage(&g,r,data,cap));
             CHECK(g.p.station==venue+1);
             if(!venue){SHOT("east");CHECK(g.p.riding&&store_game(&g)&&resume_game(&g)&&g.p.riding);}
         }else{TAP(EXIT);TAP(DOWN);TAP(DOWN);TAP(DOWN);TAP(PLAY);CHECK(g.page==TOUR);}
     }
     CHECK(g.p.elite==4&&g.p.medals==8&&g.p.resident==255);
+    for(int i=0;i<8;i++)CHECK(g.p.cuts[i]==7&&g.p.contests[i]==BEATEN&&g.p.contests[i+8]==BEATEN);
+    CHECK(town_test(&g,r,data,cap));
+    {
+        Game origin=g;District copy=d;Actor hero=a;
+        CHECK(album_test(&g,r,data,cap));
+        g=origin;d=copy;a=hero;
+        CHECK(store_game(&g));
+    }
+    puts("PASS eight Lost Lines, 16 samples, 8 mixes, 16 required sets, repeat protection and route saves");
     {
         Game saved=g;
         TAP(EXIT);CHECK(g.page==EXPLORE);g.menu=(Menu){0};TAP(EXIT);

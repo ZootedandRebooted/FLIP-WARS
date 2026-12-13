@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "lab.inc"
 const Item goods[GOODS]={
     {"CORNER JUICE","Restore 20 stamina.",25},
     {"BIG JUICE","Restore 50 stamina.",55},
@@ -141,10 +142,6 @@ bool interact(Game *g,unsigned k){
         }
         return false;
     }
-    if((k&PLAY)&&d->inside.dir==UP&&d->room==HOME&&d->inside.y<460&&abs(d->inside.x-438)<148&&p->machine>=0&&p->bag[2]){
-        p->bag[2]--;int pay=p->bag[3]?155:85;p->cash+=pay;p->rep+=2;p->sales++;
-        tell(g,"BEAT SOLD / PLUS %d CASH",pay);phrase(g->audio,phrases[0],0);return true;
-    }
     if(!(k&PLAY))return false;
     if(d->room>=PLAZA)return true;
     if(at_console(d)&&p->won){page(g,CHECK_IN);return true;}
@@ -235,7 +232,11 @@ bool system_input(Game *g,unsigned k){
         }
         break;
     case LEARN:
-        g->row=step_index(g->row,4,k);
+        g->row=step_index(g->row,4,k&(UP|DOWN));
+        if((k&(LEFT|RIGHT))&&!g->muted){
+            int track=(k&LEFT)?p->kit[g->row]:g->selected;
+            phrase(g->audio,phrases[tracks[track].clip],0);
+        }
         if(k&PLAY){
             int slot=g->row;
             for(int j=0;j<4;j++)if(p->kit[j]==g->selected)p->kit[j]=p->kit[slot];

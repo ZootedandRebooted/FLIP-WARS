@@ -77,7 +77,9 @@ def identity(url):
         raise ValueError()
     op,sig,rig,*extras=command()
     look=extras[0] if extras else ''
-    if op!='ENTER' or (extras and (len(extras)!=1 or not re.fullmatch('[0-3]{12}',look))):raise ValueError()
+    cut=extras[1] if len(extras)==2 else '0'
+    if not re.fullmatch('0|[0-9A-F]{34}',cut):raise ValueError()
+    if op!='ENTER' or (extras and (len(extras)>2 or not re.fullmatch('[0-3]{12}',look))):raise ValueError()
     test=sys.argv[1]=='/dev/null'
     path=Path(sys.argv[1])/('producer-'+hashlib.sha256(url.encode()).hexdigest()[:16]+'.key')
     key=secrets.token_hex(32).upper()
@@ -107,7 +109,7 @@ def identity(url):
         print("CHOOSE",flush=True)
         k,name=command()
         if k!='NAME' or not re.fullmatch('[A-Z][A-Z0-9]{2,9}',name):raise ValueError()
-    return f'{"LAB" if test else "HUB"} {sig} {rig} {name} {key}',locked,lambda:save(name),look
+    return f'{"LAB" if test else "HUB"} {sig} {rig} {name} {key}',locked,lambda:save(name),look,cut
 
 
 def bound_timer_resolution(loop):
@@ -125,7 +127,7 @@ async def main():
     if url.startswith("ws://") and not os.environ.get("FLIP_WARS_RELAY") and Path("/userdata/roms").is_dir():
         print("ERR 5", flush=True)
         return
-    hello,locked,persist,look=identity(url)
+    hello,locked,persist,look,cut=identity(url)
     # Load the trust store and address codec before the connection timer starts.
     context = ssl.create_default_context() if url.startswith("wss://") else None
     urlsplit(url).hostname.encode("idna")
@@ -148,6 +150,8 @@ async def main():
             except OSError:
                 print("ERR 11",flush=True)
                 return
+        if socket.response.headers.get("X-FlipWars-Cut")=="1":
+            await socket.send("CUT "+cut)
         print(first,flush=True)
         reader=asyncio.StreamReader(limit=160)
         transport,_=await asyncio.get_running_loop().connect_read_pipe(

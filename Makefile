@@ -4,7 +4,7 @@ ZIG ?= zig
 VERSION := $(shell cat VERSION)
 COMMON = -std=c11 -Wall -Wextra -Wpedantic -Werror -Isrc -D_POSIX_C_SOURCE=200809L -DFW_VERSION='"$(VERSION)"'
 SOURCES = src/main.c src/link.c src/world.c src/art.c src/sound.c src/district.c src/menu.c src/act.c src/walkthrough.c src/duel.c src/round.c src/systems.c src/tour.c
-HEADERS = src/encounters.inc src/side_roads.inc src/score.inc src/pixels.inc src/hub.inc src/hub_view.inc src/link_view.inc src/link.h src/fitting.inc src/wear.inc src/badges.inc src/indoor.inc src/pad.h src/route.inc src/city.inc src/traffic.inc src/venue.inc  src/skin.inc  src/panels.inc src/shops.inc  src/duel.h src/match.inc  src/act.h src/paint.inc src/rigs.inc  src/world.h src/art.h src/sound.h src/district.h src/menu.h
+HEADERS = src/lab.inc src/lab_view.inc src/studio_sound.inc src/blocks.inc src/blocks_art.inc src/lines.inc src/line_art.inc src/track_view.inc src/sets.inc src/line_test.inc src/encounters.inc src/side_roads.inc src/score.inc src/pixels.inc src/hub.inc src/hub_view.inc src/link_view.inc src/link.h src/fitting.inc src/wear.inc src/badges.inc src/indoor.inc src/pad.h src/route.inc src/city.inc src/traffic.inc src/venue.inc  src/skin.inc  src/panels.inc src/shops.inc  src/duel.h src/match.inc  src/act.h src/paint.inc src/rigs.inc  src/world.h src/art.h src/sound.h src/district.h src/menu.h
 PNG_PREFIX ?= $(shell sdl2-config --prefix)
 HOSTFLAGS = -DHOST_PNG -I$(PNG_PREFIX)/include $(shell sdl2-config --cflags)
 HOSTLIBS = -L$(PNG_PREFIX)/lib -lpng $(shell sdl2-config --libs)

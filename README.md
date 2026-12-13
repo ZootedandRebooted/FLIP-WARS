@@ -1,6 +1,6 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.8.4-look · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.9.0-lines · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
@@ -20,7 +20,7 @@ The campaign is an offline, turn-based RPG for Knulli. Choose [Multiplayer](docs
 
 The [home-menu preview](platform/flipwars-preview.mp4) follows a producer from Crossroads through Rail Yard to a Crown Room battle against Nia North. The same animation plays on the main wheel and the Play page. Both feature an 8-bit producer carrying a silver MPC Sample. The opponent’s MPC now faces the producer, with the rear ports toward the camera.
 
-The title screen plays [Last Train](content/title.wav), an original 96 BPM beat. The eleven bars under the logo respond to the music. Use **Settings → Title Beat** to mute or restart it. When the title fades, **Corner Store** starts at home and follows you through the city. **Top Bill** plays during battle. **Start → Options → Music** controls the score. **Street Audio** controls ambience independently.
+The title screen plays [Last Train](content/title.wav), an original 96 BPM beat. The eleven bars under the logo respond to the music. Use **Settings → Title Beat** to mute or restart it. When the title fades, **Corner Store** starts at home and follows you through the city. Each venue has an original eight-bar score. The producer changes its tempo, key, fills and lead part. **Start → Options → Music** controls the score. **Street Audio** controls ambience independently.
 
 ## First session
 
@@ -29,7 +29,23 @@ The title screen plays [Last Train](content/title.wav), an original 96 BPM beat.
 3. Your rival chooses the type that beats yours. Open **Tracks** for power, accuracy, plays and matchup. Pick a track with A, follow the performance and press A for the response. **Inventory** lets you use supplies. **Gear** swaps owned machines for a turn. **Run** requires confirmation and is unavailable at official shows.
 4. After the first win, go down and press A to leave the studio. Head north under the train. Press A to enter Needle Drop and bring the pressing to June at the counter.
 5. After June gives you the bike, go outside. Head east under the train for Route 01, up for Uptown or left for West Market. Walk or select **Start → Bag → Dirt Bike** to ride. Repeat to dismount. Hold B for a wheelie in all four directions. Club doors dismount automatically.
-6. The gold mark on the local map shows the club. Enter with A. Beat the resident in the center aisle, then walk up to the headliner. In Lantern Row, Salt Quay and Cinder Point, your rival goes on before the resident. The club shows how many openers remain. Read the clue and Vee's message. Walk down and press A at the exit. Each badge opens the east crossing to the next city. **Start → Map** returns to visited stops.
+6. The gold mark on the local map shows the club. Enter with A. Beat the resident in the center aisle, then walk up to the headliner. In Lantern Row, Salt Quay and Cinder Point, your rival goes on before the resident. The club shows how many openers remain. Read the clue and Vee's message. Walk down and press A at the exit. Each badge opens a Lost Line. Follow the east crossing and recover its recording. **Start → Map** returns to visited stops.
+
+### Home studio
+
+Once you have a machine, face the table in your apartment and press **A**. Left and Right select one of four saved cuts. **B** leaves the machine out. **Pack Up** clears the desk.
+
+- **Make Beat** opens a 16-step grid with three drum lanes and five pitched pads. Move with the D-pad or left stick. **A** toggles a hit. **Y** loops while you edit. On the tempo row, use Left or Right for 76–148 BPM. **Start** saves the cut and your career. **B** discards that edit.
+- **Battle Practice** gives 25 XP the first time you clear each of twelve scenarios. Read the track cards, press **Y** to audition and **A** to play. Four clears earn one level. Replays and mistakes are free.
+- **Battle Cut** assigns the selected pattern to the first move without changing its stats. Choose **Story Only** to keep it local or **Share in Matches** to let compatible battle opponents hear it. Editing a shared beat switches sharing off. **Use Stock Track** turns sharing off and clears the assignment. The saved patterns stay on the desk.
+- **Sell Beat** uses one sample pack. You keep the pattern.
+- On **Compare Tracks**, choose a slot with Up or Down. Left previews the equipped track and Right previews the candidate. **A** equips it. **B** keeps your current choice. The other track stays in your library.
+
+### Lost Lines
+
+Ride around the north and south sides of each town. **Start → Map → Y** shows the selected town’s street plan. Six local stops include shops, a listening bar and a park jam. The expanded streets and routes are in Story Mode. Online walks use the original city boundaries.
+
+On each of eight crossings, face the blue crates to collect both samples. Use the pink desk to replay the pattern with the D-pad. Watch for a backward cue. Beat both producers to open the exit. Left or Right in the Map switches to the album for revisits and optional B-side sets. After the broadcast, revisit the clubs for eight encores, then take the last set on the Stoop.
 
 | Stop | Venue | What to look for |
 |---|---|---|
@@ -104,7 +120,7 @@ Walk up to the counter and press **A**. Change the selection to hear what the wo
 | Thread House | Sol has new colors for your outfit and backpack. |
 | Barbershop | Dre lets you preview your new look. Changes apply as you browse. |
 
-Multiplayer uses your last saved look. The sampler screen shows a preview before you connect. With both players on 0.8.4-look, your built-in character and outfit appear on both screens in battles, city walks and the plaza. Private art stays on your handheld.
+Multiplayer uses your last saved look. The sampler screen shows a preview before you connect. With both players on 0.9.0-lines, your built-in character and outfit appear on both screens in battles, city walks and the plaza. Private art stays on your handheld.
 
 **Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight badges, return to The Stoop for four championship sets. After the broadcast, look for a secret encounter in Salt Quay.
 
@@ -140,7 +156,7 @@ Defeat each club leader for a unique badge. The award appears after the battle r
 The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. The included installer reads pending FLIP WARS play statistics when moving from Ports. From the extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.8.4-look.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.9.0-lines.zip
 ```
 
 The same command on the handheld uses `/userdata` as the destination. Refresh the game list or restart EmulationStation after installation to load the artwork. Select the **FLIP WARS** sampler badge on the main wheel. Press **A** to enter the game page and **A** again to open the title menu. Press **B** on the game page to return to the wheel. The installer moves the game out of Ports and copies its play history. It adds a silent 14-second preview to the game list and to Hypermax-Plus-PixN when installed. Other themes control how they display video. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.
@@ -149,7 +165,7 @@ The same command on the handheld uses `/userdata` as the destination. Refresh th
 python3 install.py /path/to/userdata --rollback
 ```
 
-**0.8.2 cannot read new-format saves.** The first save over an older, valid career keeps a copy as **story.082**. Keep a separate backup of your save folder. To use the older build, preserve your new **story.fw** separately and copy **story.082** back as **story.fw**.
+**Older builds cannot read a 0.9 career.** The first save over a valid older career keeps a copy as **story.084** for a 0.8.3 or 0.8.4 career, or **story.082** for a 0.8.2 career. To roll back, preserve your new **story.fw** separately and copy the matching backup back as **story.fw**.
 
 | On-card location relative to userdata | Purpose |
 |---|---|

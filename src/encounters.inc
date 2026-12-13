@@ -58,7 +58,7 @@ static void reset_trip(Game *g){
 static int cypher(int room,int x,int y,int station){
     if(room==STREET&&y>=565&&y<=604&&x>=735&&x<=1040)return 1;
     if(room==PLAZA&&x>=350&&x<=2200&&y>=623&&y<=695)return station%3;
-    if(room>=WEST_MARKET&&x>=280&&x<=1620&&y>=578&&y<=660)return room==UPTOWN?1:0;
+    if(room>=WEST_MARKET&&room<=UPTOWN&&x>=280&&x<=1620&&y>=578&&y<=660)return room==UPTOWN?1:0;
     return -1;
 }
 static void road_encounter(Game *g,const Actor *before,int room){

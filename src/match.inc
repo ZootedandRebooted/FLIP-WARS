@@ -3,9 +3,6 @@ static void fan(SDL_Texture *sheet,int n,int x,int y,int size,int flip){
     SDL_Rect src=sheet==party?dancers[n]:artists[n];
     standing(sheet,src,x,y,size,flip);
 }
-static Color type_ink(int id){
-    return (Color[]){0xff857b,0xe3ce80,0x6ed8ff,0xb8f2ca,0xb0a4fe,0x63e0ae,0xffb5e0,0xe1efee}[id%8];
-}
 static void arrow_mark(int x,int y,Color c){
     for(int j=-9;j<=9;j++)box(x,y+j,11-abs(j),1,c);
 }
@@ -16,7 +13,7 @@ static void hype(Game *g,Producer *a,int x,int y,bool player){
     card(x,y,460,player?168:148);
     int xp=a->level>=100?100:d->start_xp,level=a->level;
     if(player&&g->page==RESULT&&d->result==1&&!g->practice){
-        int advance=(g->clock<65?g->clock:65)*110/65;
+        int advance=(g->clock<65?g->clock:65)*battle_xp(d)/65;
         int gained=(xp+advance)/100;
         level=a->level+gained>100?100:a->level+gained;
         xp=level==100?100:(xp+advance)%100;
@@ -56,17 +53,27 @@ static void command_panel(Game *g){
     }else{
         Track *t=&tracks[a->moves[d->pos]];
         int factor=matrix[t->type][rigs[b->rig].stat[5]];
-        const char *effect=!t->power?(t->effect==1?"RESTORE STAMINA":"BOOST STYLE"):
-             !factor?"IMMUNE":factor>10?"SUPER EFFECTIVE":factor<10?"RESISTED":"NORMAL DAMAGE";
-        print_at(38,596,2,type_ink(t->type),"%s / %s",types[t->type],((const char *[]){"PHYSICAL","SPECIAL","STATUS"})[t->kind]);
-        print_at(38,629,2,PAPER,"POWER %d   ACC %d",t->power,t->accuracy);
-        print_at(38,663,2,GOLD,"PLAYS %d / %d",a->left[d->pos],t->limit);
-        print_at(38,702,2,d->message[0]?HOT:MINT,"%s",d->message[0]?"NO PLAYS LEFT":effect);
+        char buf[64];
+        print_at(35,594,2,type_ink(t->type),"%s / %s / PRI %d",types[t->type],track_class(t),t->priority);
+        print_at(35,620,2,PAPER,"POWER %d   ACC %d%%",t->power,t->accuracy);
+        print_at(35,646,2,PAPER,"PLAYS %d/%d   CRIT %d%%",a->left[d->pos],t->limit,t->crit);
+        print_at(35,672,2,GOLD,"%s",effect_line(t,buf));
+        if(!a->left[d->pos])print_at(35,710,2,HOT,"NO PLAYS LEFT");
+        else if(t->power)print_at(35,710,2,MINT,"HIT %d-%d / %s",
+            damage_roll(a,b,t,false,85),damage_roll(a,b,t,false,100),
+            !factor?"IMMUNE":factor>10?"STRONG":factor<10?"RESISTED":"NORMAL");
+        else print_at(35,710,2,MINT,"SELF / NO DAMAGE");
     }
     for(int i=0;i<4;i++){
         bool on=d->pos==i;
         int x=434+(i%2)*278,y=595+i/2*71;
         const char *s=moves?tracks[a->moves[i]].name:((const char *[]){"TRACKS","INVENTORY","GEAR","RUN"})[i];
+        char title[24];
+        if(moves&&g->link.step>=LINK_PICK&&g->link.step<=LINK_END){
+            cut_name(title,a->name,i);s=title;
+        }else if(moves&&i==0&&g->p.single){
+            snprintf(title,sizeof title,"HOME CUT %d",g->p.single);s=title;
+        }
         box(x,y,274,66,on?GOLD:0x312941);
         if(on)arrow_mark(x+12+(g->tick/18%2)*2,y+32,INK);
         int scale=strlen(s)>13?2:3;
@@ -112,7 +119,7 @@ static void battle_menu(Game *g){
     }
 }
 // The far deck, flight case, side monitors and floor shadow move as one.
-static void far_booth(int cx,int rig,int beat,bool live){
+static void far_booth(int cx,int rig,int beat,bool live,Color strip){
     int x=cx-146;
     blit(rr,shade,x-28,367,348,31);
     for(int j=0;j<22;j++){
@@ -122,7 +129,7 @@ static void far_booth(int cx,int rig,int beat,bool live){
     }
     box(x,305,292,78,INK);box(x+3,309,286,67,0x4b4057);
     box(x+7,313,278,60,0x1a1628);
-    box(x+3,305,286,4,GOLD);box(x+7,377,278,3,0x7c6270);
+    box(x+3,305,286,4,strip);box(x+7,377,278,3,0x7c6270);
     for(int i=0;i<2;i++){
         int center=x+35+i*222;
         box(center-26,312,52,62,0x343046);
@@ -139,8 +146,8 @@ static void far_booth(int cx,int rig,int beat,bool live){
     }
     box(x+66,319,160,47,0x42354c);box(x+69,322,154,41,0x100e1d);
     for(int i=0;i<18;i++){
-        int amp=live?2+abs((beat*2+i*7)%12-6):1+abs(i%6-3);
-        for(int j=0;j<amp;j++)box(x+75+i*8,355-4*j,6,3,j>=6?HOT:j>=3?GOLD:0x46b8b6);
+        int amp=live?2+abs((beat*2+i*7)%12-6):1+abs((i+beat)%8-4);
+        for(int j=0;j<amp;j++)box(x+75+i*8,355-4*j,6,3,j>=6?HOT:j>=3?strip:0x46b8b6);
     }
     blit(rr,shade,cx-94,286,188,24);
     rear_machine(cx-82,301,164,rig,beat);
@@ -156,13 +163,39 @@ static void arena(Game *g){
     int fall=d->mode==FADE_OUT?((d->duration-d->timer)*300/d->duration):g->page==RESULT?320:0;
     if(d->kind&&d->venue)scenery(d->venue,614);
     else blit(rr,stage,0,0,1024,614);
+    int bpm=set_bpm(d->venue,d->kind,d->id,b->name);
+    int phase=(g->clock%3600)*bpm/60;
+    int pulse=abs(phase%60-30);
+    Color glow_color=lights[d->venue];
+    if(d->kind!=2&&d->kind!=4)glow_color=lights[(d->id+d->venue+2)%9];
+    // Pin the booth to a lit riser. Light spills down the back wall in
+    // low-contrast bands, leaving the performers and stats unobstructed.
+    for(int j=0;j<2;j++){
+        for(int k=0;k<32;k++){
+            int x=(j?990:46)+(j?-1:1)*k*(4+pulse/12);
+            fill(x-k*3,k*10,18+k*6,10,glow_color,42-k);
+        }
+        int x=604+slide+j*301;
+        for(int i=0;i<10;i++)box(x,201+12*i,7,8,i<phase/8%11?glow_color:0x564360);
+    }
+    blit(rr,shade,568+slide,369,384,47);
+    box(593+slide,377,328,17,INK);box(597+slide,381,320,4,glow_color);
+    for(int i=0;i<8;i++)fill(610+slide+38*i,395,23,4,glow_color,95);
+    fill(531,20,468,50,INK,222);box(531,20,6,50,glow_color);
+    print_at(556,37,2,glow_color,"%s   /   %d BPM",d->kind==4?"FINAL BROADCAST":
+        d->kind==ENCORE?"LIVE ENCORE":d->kind==LAST_DUEL?"LAST DUET":
+        d->kind>=SCOUT?passages[d->venue].name:venues[d->venue].genre,bpm);
+    for(int j=0;j<8;j++){
+        int h=5+abs((phase/2+11*j)%40-20);
+        box(918+j*8,59-h,5,h,glow_color);
+    }
     // Anchor crowd shoes to the stage. Pulse their shoulders, never the floor.
     for(int i=0;i<14;i++){
         int x=i*78+12;
         if(x>570&&x<947)continue;
-        int pulse=abs((g->tick+13*i)%42-21)/4;
+        int pulse=abs((phase+3*i)%60-30)/4;
         int height=90+(i*19%22)+pulse+(live&&!d->miss?impact/3:0);
-        fan(i%3?party:cast,8+i%4,x,383,height,i%2);
+        fan(i%3?party:cast,(i*7+d->id+d->venue*3)%12,x,383,height,i%2);
     }
     lamp(rr,55,271,64+impact,138);lamp(rr,969,267,64+impact,138);
     int shake=(g->tick%6<3?1:-1)*impact/2;
@@ -176,7 +209,7 @@ static void arena(Game *g){
     if(online)guest_actor(rr,0,enemy_x,378+drop,285+(d->actor?wave:0),DOWN,0);
     else person(rr,cast,artists[portrait],enemy_x,378+drop,285+(d->actor?wave:0),false);
     SDL_RenderSetClipRect(rr,NULL);
-    far_booth(cx,b->rig,live&&d->actor?beat:2,live&&d->actor);
+    far_booth(cx,b->rig,live&&d->actor?beat:phase/9,live&&d->actor,glow_color);
     int kick=live&&!d->actor&&d->timer%18<11;
     int shift=slide+(d->actor?shake:0);
     int sink=!a->hp?fall:0;

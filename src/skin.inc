@@ -278,8 +278,8 @@ static SDL_Texture *bike_texture(const Career *p){
     for(int i=0;i<4;i++)pixel_cell(s,(SDL_Rect){i%2*627,i/2*627,627,627},192);
     SDL_Texture *t=finish_look(l,s);return t?t:rider;
 }
-// Fore/aft lifts pivot on the rear contact patch. Layer the front assembly
-// behind the rider going away, in front of the legs coming toward the camera.
+// The tire, fork, plate and hands share one transform. Never paste a
+// wheel from a different perspective over the rider.
 static void ride(SDL_Renderer *r,int x,int y,int h,int dir,bool lift){
     int pose=dir==UP?2:dir==DOWN?3:lift?1:0;
     SDL_Rect src=(SDL_Rect[]){{62,60,532,520},{690,47,523,543},{169,663,294,553},{774,661,306,554}}[pose];
@@ -287,22 +287,23 @@ static void ride(SDL_Renderer *r,int x,int y,int h,int dir,bool lift){
     int w=src.w*h/src.h;
     SDL_Rect dest={x-w/2,y-h,w,h};
     if(lift&&(dir==UP||dir==DOWN)){
-        blit(r,shade,x-w/2,y-8,w,11);
-        SDL_Point axle={w/2,h-4};
+        blit(r,shade,x-w/2,y-7,w,11);
         if(dir==UP){
-            SDL_Rect tire={1026,266,179,182},high={x+h*13/100,y-h*81/100,h*17/100,h*31/100};
-            SDL_RenderCopyEx(r,bike,&tire,&high,15,NULL,SDL_FLIP_NONE);
-            SDL_Rect fork={882,904,93,160},bars={x+h/10,y-h*68/100,h/7,h/4};
-            SDL_RenderCopyEx(r,bike,&fork,&bars,22,NULL,SDL_FLIP_NONE);
-            SDL_RenderCopyEx(r,bike,&src,&dest,-5,&axle,SDL_FLIP_NONE);
+            // Seen from behind, the front assembly is hidden by the rider.
+            // Lift the bars and lean into the balance point above the hub.
+            SDL_Point pivot={w/2,h-3};
+            dest.h=h*111/100;dest.y=y-dest.h+2;pivot.y=dest.h-3;
+            SDL_RenderCopyEx(r,bike,&src,&dest,-8,&pivot,SDL_FLIP_NONE);
         }else{
-            SDL_Rect rear={272,1003,80,209},low={x-h*7/100,y-h*39/100,h*14/100,h*38/100};
-            SDL_RenderCopy(r,bike,&rear,&low);
-            // Keep both shoes and the head in frame while the fork rises.
-            src.h=438;dest.h=h*79/100;dest.y-=h/12;
-            SDL_RenderCopyEx(r,bike,&src,&dest,4,&axle,SDL_FLIP_NONE);
-            SDL_Rect fork={873,898,111,310},high={x-h/15,y-h*70/100,h*23/100,h*48/100};
-            SDL_RenderCopyEx(r,bike,&fork,&high,-16,NULL,SDL_FLIP_NONE);
+            // The rear tire is narrower in perspective. Its contact patch
+            // stays under the raised chassis, including at small map scales.
+            int tread=h*14/100;
+            SDL_Rect rear={266,988,94,218},ground={x-tread*2/3,y-h*39/100,tread*4/3,h*39/100};
+            SDL_RenderCopy(r,bike,&rear,&ground);
+            int rise=h*23/100;
+            dest.h=h*89/100;dest.y=y-rise-dest.h;
+            SDL_Point pivot={w/2,dest.h/3};
+            SDL_RenderCopyEx(r,bike,&src,&dest,-10,&pivot,SDL_FLIP_NONE);
         }
         return;
     }

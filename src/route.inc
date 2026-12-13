@@ -34,7 +34,7 @@ bool city_ground(int n,int x,int y){
 }
 static int venue_here(Game *g){
     Actor *a=&g->d->inside;
-    if(a->dir!=UP||a->y>558)return -1;
+    if(a->dir!=UP||a->y<CITY_TOP||a->y>558)return -1;
     for(int i=0;i<3;i++)if(abs(a->x-512-i*768)<112)return city_lot(g->p.station,i);
     return -1;
 }
@@ -52,6 +52,7 @@ void arrive(Game *g,int n,int x,int y){
     g->d->inside=(Actor){.x=x,.y=y,.dir=x<=16?RIGHT:x>=CITY_W-16?LEFT:UP};
     page(g,EXPLORE);tell(g,"ROUTE %02d / %s",n+1,venues[n].area);
 }
+#include "blocks.inc"
 void advice(Game *g){
     Career *p=&g->p;
     if(!p->bike)say(g,5,EXPLORE);
@@ -114,6 +115,7 @@ static void chat_in_city(Game *g,int id){
 }
 static const char *city_prompt(Game *g){
     Actor *a=&g->d->inside;Career *p=&g->p;int n=p->station;
+    if(a->y<CITY_TOP||a->y>CITY_BOTTOM)return district_hint(g);
     int spot=venue_here(g);
     if(city_neighbor(g)>=0)return "A  TALK";
     if(spot==n)return "A  ENTER VENUE";
@@ -145,6 +147,7 @@ static void enter_club(Game *g){
 }
 static void street_stop(Game *g,unsigned k){
     Career *p=&g->p;Actor *a=&g->d->inside;
+    if(a->y<CITY_TOP||a->y>CITY_BOTTOM){district_stop(g);return;}
     int n=p->station,spot=venue_here(g);
     int who=city_neighbor(g);
     if(who>=0&&(k&PLAY)){chat_in_city(g,who);return;}
@@ -188,17 +191,19 @@ static void street_stop(Game *g,unsigned k){
 }
 static void travel(Game *g,int x,int y,int step){
     Career *p=&g->p;Actor *a=&g->d->inside;int n=p->station;
-    if(detour(n)&&abs(x-detour(n))<=70&&y<862){
+    if(y<TOWN_TOP&&abs(x-sky_gate(n))<134){express(g,n,true);return;}
+    if(y>TOWN_BOTTOM&&abs(x-sky_gate(n?n-1:0))<134){express(g,n,false);return;}
+    if(detour(n)&&abs(x-detour(n))<=70&&y>0&&y<862){
         tell(g,"DETOUR / CROSS THE RIVER TO GET AROUND");return;
     }
     if((x<0||x>=CITY_W)&&(y<559||y>767)){a->walk=0;return;}
     if(x<0){
         if(!n)return_block(g,false);
-        else arrive(g,n-1,CITY_W-4,y);
+        else enter_line(g,n-1,true);
     }else if(x>=CITY_W){
         if(p->medals<=n){tell(g,"WIN AT %s FIRST",venues[n].name);return;}
-        arrive(g,n+1,4,y);
-    }else if(city_ground(n,x,y)){
+        enter_line(g,n,false);
+    }else if(town_ground(n,x,y)){
         a->x=x;a->y=y;a->walk=(a->walk+step)%80;
     }else a->walk=0;
 }

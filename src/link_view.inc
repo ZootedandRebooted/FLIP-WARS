@@ -41,7 +41,8 @@ static void link_city(Game *g){
     if(l->jam_clock){
         int who=l->jammer;
         fill(22,139,369,48,INK,229);
-        print_at(39,156,2,GOLD,"P%d  %s",who+1,tracks[l->rigs[who]].name);
+        char jam[24];cut_name(jam,l->hub.players[who],l->rigs[who]);
+        print_at(39,156,2,GOLD,"%s",jam);
         for(int i=0;i<9;i++){
             int h=6+abs((l->age*2+5*i)%44-22);
             box(250+i*14,179-h,10,h,MINT);

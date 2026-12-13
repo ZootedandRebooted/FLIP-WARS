@@ -63,7 +63,7 @@ static bool valid(Game *g,Career *p){
     if((p->studio>1&&(!p->bike||p->medals<p->studio-2))||p->grace<0||p->grace>10||p->studio<0||p->studio>9||p->pass<0||p->pass>50||p->steps<0||p->steps>=32||p->cash<0||p->juice<0)return false;
     for(int i=0;i<7;i++)if(p->stocked[i]<0||p->stocked[i]>999)return false;
     if(!memchr(p->name,0,sizeof p->name)||!memchr(p->rival,0,sizeof p->rival))return false;
-    if(p->room<0||p->room>UPTOWN||p->station<0||p->station>8||p->medals<0||p->medals>8||p->elite<0||p->elite>4||p->level<1||p->level>100||p->machine< -1||p->machine>=rigcount||
+    if(p->room<0||p->room>PASSAGE||p->station<0||p->station>8||p->medals<0||p->medals>8||p->elite<0||p->elite>4||p->level<1||p->level>100||p->machine< -1||p->machine>=rigcount||
        p->enemy<0||p->enemy>=rigcount||!clear_at(g->map,p->x,p->y))return false;
     for(int i=0;i<4;i++)if(p->kit[i]<0||p->kit[i]>=track_count)return false;
     if(p->riding&&(!p->bike||(p->room&&p->room!=PLAZA&&p->room<WEST_MARKET)))return false;
@@ -71,8 +71,17 @@ static bool valid(Game *g,Career *p){
     if(p->opponent<0||p->opponent>11||p->gear<0)return false;
     for(int i=0;i<PARTS;i++)if(p->outfit[i]<0||p->outfit[i]>(i?3:4))return false;
     if(p->chapter<0&&(p->chapter!=-1||p->machine>=0||(p->room!=STREET&&p->room!=HOME)))return false;
+    if(p->single>4||p->share>1||(p->share&&!p->single))return false;
+    for(int i=0;i<4;i++){
+        const Beat *b=p->songs+i;
+        if(b->bpm&&(b->bpm<76||b->bpm>148||!has_notes(b)))return false;
+        if(p->single==i+1&&!b->bpm)return false;
+    }
+    for(int i=0;i<33;i++)if(p->contests[i]>BEATEN)return false;
+    for(int i=0;i<8;i++)if(p->cuts[i]>3&&p->cuts[i]!=7)return false;
+    if(p->room==PASSAGE)return p->bike&&p->station<p->medals&&line_ground(p->station,p->ix,p->iy);
     if(p->room>=WEST_MARKET)return p->bike&&side_ground(p->ix,p->iy);
-    if(p->room==PLAZA&&(p->flags&(REACHED<<p->station)))return p->station<8&&city_ground(p->station,p->ix,p->iy);
+    if(p->room==PLAZA&&(p->flags&(REACHED<<p->station)))return p->station<8&&town_ground(p->station,p->ix,p->iy);
     return !p->room||(p->ix>0&&p->ix<1024&&p->iy>=226&&p->iy<=744);
 }
 static bool read_slot(Game *g,Career *p,bool migrate){
@@ -81,9 +90,11 @@ static bool read_slot(Game *g,Career *p,bool migrate){
     unsigned header[3]={0};memset(p,0,sizeof *p);
     bool ok=fread(header,sizeof header,1,f)==1&&header[1]==g->map->id;
     bool old=header[0]==0x46570301;
-    size_t size=old?offsetof(Career,studio):sizeof *p;
-    ok=ok&&(old||header[0]==0x46570302)&&fread(p,size,1,f)==1&&
+    bool v2=header[0]==0x46570302;
+    size_t size=old?offsetof(Career,studio):v2?offsetof(Career,cuts):sizeof *p;
+    ok=ok&&(old||v2||header[0]==0x46570303)&&fread(p,size,1,f)==1&&
         header[2]==check(p,size)&&fgetc(f)==EOF&&valid(g,p);
+    if(ok&&migrate&&(old||v2)&&(p->champion||p->elite||(p->room==CLUB&&p->station==8)))p->flags|=REACHED<<8;
     if(ok&&old&&migrate){
         if(p->machine>=0)p->hp=story_artist(p->name,p->machine,p->level,p->gear).max;
         for(int n=0;n<8;n++){
@@ -108,6 +119,7 @@ static void enter_online(Game *g,bool muted){
         g->online_outfit[HAIR]=1;
     }
     link_begin(&g->link,muted);
+    if(g->online_saved&&saved.single&&saved.share)g->link.own_cut=saved.songs[saved.single-1];
     page(g,LINK_ROOM);
 }
 bool store_game(Game *g){
@@ -115,17 +127,18 @@ bool store_game(Game *g){
     p->grace=g->rest_steps;p->x=g->a->x;p->y=g->a->y;p->dir=g->a->dir;p->room=g->d->room;
     p->ix=g->d->inside.x;p->iy=g->d->inside.y;
     if(!valid(g,p)||!file_name(g,tmp,"tmp")||!file_name(g,path,"fw"))return false;
-    // Retain the old-format slot for anyone who switches back to 0.8.2.
-    char backup[1100];if(!file_name(g,backup,"082"))return false;
-    if(access(backup,F_OK)&&!access(path,F_OK)){
+    // Back up each legacy format exactly once before the first new save.
+    char backup[1100];
+    if(!access(path,F_OK)){
         FILE *old=fopen(path,"rb");if(!old)return false;
-        unsigned tag=0;bool legacy=fread(&tag,sizeof tag,1,old)==1&&tag==0x46570301;
+        unsigned tag=0;bool legacy=fread(&tag,sizeof tag,1,old)==1&&(tag==0x46570301||tag==0x46570302);
         fclose(old);
-        if(legacy){
+        if(!file_name(g,backup,tag==0x46570301?"082":"084"))return false;
+        if(legacy&&access(backup,F_OK)){
             Career prior;
             if(read_slot(g,&prior,false)){
                 FILE *copy=fopen(tmp,"wb");if(!copy)return false;
-                size_t n=offsetof(Career,studio);
+                size_t n=tag==0x46570301?offsetof(Career,studio):offsetof(Career,cuts);
                 unsigned h[]={tag,g->map->id,check(&prior,n)};
                 bool copied=fwrite(h,sizeof h,1,copy)==1&&fwrite(&prior,n,1,copy)==1&&!fflush(copy)&&!fsync(fileno(copy));
                 if(fclose(copy)||!copied||rename(tmp,backup)){unlink(tmp);return false;}
@@ -133,7 +146,7 @@ bool store_game(Game *g){
         }
     }
     FILE *f=fopen(tmp,"wb");if(!f)return false;
-    unsigned header[]={0x46570302,g->map->id,check(p,sizeof *p)};
+    unsigned header[]={0x46570303,g->map->id,check(p,sizeof *p)};
     bool ok=fwrite(header,sizeof header,1,f)==1&&fwrite(p,sizeof *p,1,f)==1&&!fflush(f)&&!fsync(fileno(f));
     if(fclose(f)||!ok||rename(tmp,path)){unlink(tmp);return false;}
     g->saved=true;return true;
@@ -189,7 +202,7 @@ bool resume_game(Game *g){
         int max=story_artist(p.name,p.machine,p.level,p.gear).max;
         if(p.hp<=0||p.hp>max)p.hp=max;
     }
-    g->unsaved=false;g->spin=0;g->match=(Duel){0};g->new_medal=false;g->rest_steps=p.grace;
+    g->unpacked=false;g->unsaved=false;g->spin=0;g->match=(Duel){0};g->new_medal=false;g->rest_steps=p.grace;
     g->p=p;*g->a=(Actor){.x=p.x,.y=p.y,.dir=p.dir};
     follow_actor(g->a);
     switch_room(g->d,p.room);g->d->inside.x=p.ix;g->d->inside.y=p.iy;
@@ -224,7 +237,7 @@ static void new_story(Game *g){
     spawn(g->a,g->map);
     g->p.chapter=-1;g->p.outfit[0]=1;
     g->a->x=508;g->a->y=906;g->a->dir=RIGHT;follow_actor(g->a);
-    switch_room(g->d,HOME);g->d->inside.y=529;g->d->inside.dir=DOWN;
+    g->unpacked=false;switch_room(g->d,HOME);g->d->inside.y=529;g->d->inside.dir=DOWN;
     g->menu=(Menu){.quiet=g->quiet,.no_weather=g->dry,.mute_score=g->muted};
     g->match=(Duel){0};g->spin=g->hold=0;
     page(g,EXPLORE);
@@ -302,7 +315,7 @@ static void explore(Game *g,unsigned k,unsigned held){
     if(!g->menu.active&&(k&PLAY)&&!d->room&&talk(d,g->a)){conversation(g);return;}
     if(visit(g,k)||interact(g,k))return;
     if(!g->menu.active&&door&&((k&PLAY)||(p->chapter==-1&&d->room==HOME&&d->inside.y>=716&&(held&DOWN)))){
-        p->riding=0;
+        p->riding=0;g->unpacked=false;
         switch_room(d,door>0?door:STREET);
         if(door==STUDIO&&p->machine<0)say(g,3,DESK);
         if(door<0&&p->machine<0&&p->chapter>=0)tell(g,"FOLLOW THE LOWER WALK RIGHT TO THE STUDIO");
@@ -310,7 +323,7 @@ static void explore(Game *g,unsigned k,unsigned held){
     }
     if(!g->menu.active&&(k&PLAY)&&d->inside.dir==UP&&d->room==HOME&&d->inside.y<460&&abs(d->inside.x-438)<148){
         if(p->machine<0)say(g,0,EXPLORE);
-        else{play(g,!music(g));tell(g,"%s / %s",rigs[p->machine].name,music(g)?"PLAYING":"STOPPED");}
+        else lab_enter(g);
         return;
     }
     if(!g->menu.active&&(k&PLAY)&&at_console(d)&&p->machine<0){page(g,DESK);return;}
@@ -361,7 +374,14 @@ static void sync_music(Game *g){
     }else if(g->page==FIGHT||g->page==READY||g->page==RESULT)mode=BATTLE_MUSIC;
     else if(g->page!=TITLE&&g->page!=STORY_MENU&&g->page!=SETTINGS&&g->page!=CREDITS&&
            (g->page!=PROLOGUE||g->next==EXPLORE))mode=STORY_MUSIC;
-    soundtrack(g->audio,g->muted?NO_MUSIC:mode);
+    if(g->page==LAB||g->page==LESSON||g->page==PUBLISH_CUT)mode=NO_MUSIC;
+    if(g->page==SEQUENCE)mode=g->audition?LAB_MUSIC:NO_MUSIC;
+    if(mode==BATTLE_MUSIC&&!g->muted&&g->page!=READY&&g->audio){
+        Duel *d=g->page==LINK_ROOM?&g->link.duel:&g->match;
+        int seat=g->page==LINK_ROOM?!g->link.seat:1;
+        producer_set(g->audio,d->venue,d->kind,d->id,d->side[seat].name);
+    }
+    soundtrack(g->audio,g->muted&&mode!=LAB_MUSIC?NO_MUSIC:mode);
 }
 int letters(Game *g){
     int elapsed=g->clock-(g->page==MEET&&g->approach?24:0);
@@ -383,7 +403,7 @@ bool game_tick(Game *g,unsigned k,unsigned held){
         if((k&PLAY)&&text&&letters(g)<(int)strlen(text)){g->clock=240;return false;}
     }
     if(g->page==LINK_ROOM){link_tick(g,k,held);sync_music(g);return false;}
-    if(!tour_controls(g,k)&&!system_input(g,k))switch(g->page){
+    if(!lab_input(g,k)&&!tour_controls(g,k)&&!system_input(g,k))switch(g->page){
     case TITLE:
         g->row=step_index(g->row,5,k);
         if(k&(PLAY|EXIT)){

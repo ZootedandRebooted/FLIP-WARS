@@ -59,6 +59,27 @@ int main(void){
     soundtrack(&s,0);
     for(int j=0;j<6;j++)stream(&s,(Uint8 *)pcm,sizeof pcm);
     for(int i=0;i<1024;i++)assert(!pcm[i]);
+    Beat home={.bpm=92,.row={0x4101,0x1010,0x5555,0x1002}};
+    for(int i=0;i<8;i++){
+        hit_pad(&s,i,92);int peak=0;
+        for(int k=0;k<s.length;k++)if(abs(s.phrase[k])>peak)peak=abs(s.phrase[k]);
+        assert(peak>300);
+    }
+    assert(preview_beat(&s,&home,true));soundtrack(&s,LAB_MUSIC);
+    for(int i=0;i<127;i++)stream(&s,(Uint8 *)pcm,sizeof pcm);
+    assert(s.bed[2].nonzero>0&&beat_head(&s)>0);
+    int column=beat_head(&s);home.bpm=148;
+    assert(preview_beat(&s,&home,false)&&abs(beat_head(&s)-column)<=1);
+    for(int i=0;i<4;i++){
+        play_cut(&s,&home,"PRODUCER1A",i);
+        int n=s.length;int16_t *first=malloc(sizeof *first*n);assert(first);
+        memcpy(first,s.phrase,sizeof *first*n);
+        play_cut(&s,&home,"PRODUCER1B",i);
+        assert(s.length==n&&memcmp(first,s.phrase,sizeof *first*n));
+        play_cut(&s,&home,"PRODUCER1A",i);
+        assert(s.length==n&&!memcmp(first,s.phrase,sizeof *first*n));free(first);
+    }
+    puts("PASS eight audible pads, seamless tempo position and distinct repeatable signatures on all four moves");
     close_sound(&s);
     SDL_Quit();
     puts("PASS Last Train stereo loop, meter, mute, resume, fade and Curbside isolation");

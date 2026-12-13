@@ -51,7 +51,7 @@ static void hub_note(Social *h,int n){
 }
 static int hub_event(Game *g,const char *line){
     Link *l=&g->link;Social *h=&l->hub;
-    char n[11],m[11],z,code[PARTS+1];int a,b,c,d,f;
+    char n[11],m[11],z,encoded[35],code[PARTS+1];int a,b,c,d,f;
     if(!strcmp(line,"CHOOSE")&&l->step==LINK_CONNECT){
         l->step=LINK_NAME;h->key=0;
     }else if(!strcmp(line,"TAKEN")){
@@ -82,7 +82,7 @@ static int hub_event(Game *g,const char *line){
         h->nonce=0;h->busy=false;hub_note(h,a);
     }else if(sscanf(line,"HOME %2d%c",&a,&z)==1){
         l->step=LINK_HUB;l->leave=false;h->plaza=h->busy=false;h->page=HUB_MAIN;
-        h->partner=(OnlineLook){0};
+        h->partner=(OnlineLook){0};l->peer_cut=(Beat){0};
         memset(h->visitors,0,sizeof h->visitors);
         h->nonce=h->status=h->row=h->timer=0;
         if(g->audio)set_ambience(g->audio,(Ambience){0});
@@ -91,7 +91,7 @@ static int hub_event(Game *g,const char *line){
     }else if(sscanf(line,"PAIRUP %1d %1d %1d %1d %10[A-Z0-9] %10[A-Z0-9] %1d%c",
              &a,&b,&c,&d,n,m,&f,&z)==7&&a<2&&b<2&&c<3&&d<3&&(a?d:c)==l->rig&&!strcmp(a?m:n,h->name)){
         l->step=LINK_APPROVE;l->seat=a;l->mode=b;l->rigs[0]=c;l->rigs[1]=d;
-        h->partner=(OnlineLook){0};
+        h->partner=(OnlineLook){0};l->peer_cut=(Beat){0};
         h->ranked=f;h->busy=h->plaza=l->leave=false;h->page=HUB_MAIN;
         h->nonce=h->timer=0;strcpy(h->players[0],n);strcpy(h->players[1],m);
     }else if(sscanf(line,"PLAZA %1d %4d %4d%c",&a,&b,&c,&z)==3&&a<CROWD&&clear_at(g->map,b,c)){
@@ -106,6 +106,13 @@ static int hub_event(Game *g,const char *line){
             if(strcmp(v->name,n)){v->actor=v->target;v->look=(OnlineLook){0};}
             strcpy(v->name,n);v->smooth=6;
         }
+    }else if((l->step==LINK_APPROVE||l->step==LINK_END||l->step==LINK_CITY)&&!h->plaza&&
+             sscanf(line,"CUT %10[A-Z0-9] %34[0-9A-F]%c",n,encoded,&z)==2&&
+             !strcmp(n,h->players[!l->seat])&&strlen(encoded)==34){
+        unsigned v;sscanf(encoded,"%2x",&v);
+        Beat cut={.bpm=v};
+        for(int i=0;i<8;i++){sscanf(encoded+2+4*i,"%4x",&v);cut.row[i]=v;}
+        if(cut.bpm>=76&&cut.bpm<=148&&has_notes(&cut))l->peer_cut=cut;
     }else if(sscanf(line,"LOOK %10[A-Z0-9] %12[0-3]%c",n,code,&z)==2&&strlen(code)==PARTS){
         OnlineLook look={.shared=true};
         for(int i=0;i<PARTS;i++)look.outfit[i]=code[i]-'0';
@@ -115,7 +122,7 @@ static int hub_event(Game *g,const char *line){
         }else if(l->step==LINK_APPROVE&&!strcmp(h->players[!l->seat],n))h->partner=look;
     }else if(sscanf(line,"GONE %1d%c",&a,&z)==1&&a<CROWD)h->visitors[a]=(Visitor){0};
     else if(sscanf(line,"BEAT %10[A-Z0-9] %1d%c",n,&a,&z)==2&&a<3&&h->plaza){
-        strcpy(h->jam,n);l->jam_clock=84;phrase(g->audio,phrases[tracks[a].clip],false);
+        strcpy(h->jam,n);l->jam_clock=84;play_cut(g->audio,NULL,n,a);
     }else return 0;
     return 1;
 }

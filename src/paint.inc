@@ -186,7 +186,12 @@ static void avatar(Game *g){
     hero(rr,&b,259,505,300);
 }
 static void fan(SDL_Texture *,int,int,int,int,int);
+static Color type_ink(int id){
+    return (Color[]){0xff857b,0xe3ce80,0x6ed8ff,0xb8f2ca,0xb0a4fe,0x63e0ae,0xffb5e0,0xe1efee}[id%8];
+}
+#include "track_view.inc"
 #include "panels.inc"
+#include "lab_view.inc"
 static void editor(Game *g){
     card(67,75,890,605);print_at(111,114,4,GOLD,g->page==NAME?"YOUR PRODUCER NAME":"NAME YOUR RIVAL");
     const char *input=g->page==NAME?g->p.name:g->p.rival;
@@ -264,7 +269,7 @@ static void field(Game *g){
         }
         return;
     }
-    if(d->room==HOME&&p->machine>=0)machine(381,234,64,p->machine,g->tick/7);
+    if(d->room==HOME&&p->machine>=0&&g->unpacked)machine(381,234,64,p->machine,g->tick/7);
     if(g->menu.active&&g->menu.detail&&g->menu.row==PRODUCER){
         card(45,178,571,380);
         print_at(80,214,4,GOLD,"%s",p->name);
@@ -281,7 +286,7 @@ static void field(Game *g){
     int door=entrance(g);
     if(talk(d,g->a))msg="A  TALK";
     else if(door)msg=door<0?"A  TO STREET":door==HOME?"A  APARTMENT":door==STUDIO?"A  STUDIO":door==WAX?"A  RECORD STORE":"A  BODEGA";
-    else if(d->room==HOME&&d->inside.dir==UP&&d->inside.y<460&&abs(d->inside.x-438)<148)msg=p->machine<0?"A  VOICE MAIL":"A  USE YOUR MACHINE";
+    else if(d->room==HOME&&d->inside.dir==UP&&d->inside.y<460&&abs(d->inside.x-438)<148)msg=p->machine<0?"A  VOICE MAIL":g->unpacked?"A  USE MACHINE":"A  PLACE MACHINE";
     else if(beside_customer(d))msg=d->room==WAX?"A  TALK TO DEZ":"A  TALK TO TAM";
     else if(by_counter(d))msg=d->room==WAX?(p->job?"A  GIVE JUNE THE PRESSING":"A  TALK TO JUNE"):(p->bag[6]&&!p->extra?"A  TRADE VINYL WITH LEN":"A  TALK TO LEN");
     else if(at_console(d))msg=p->won?"A  ASK MISS VEE":"A  TALK TO MISS VEE";
@@ -291,10 +296,10 @@ static void field(Game *g){
     if(!msg&&!d->room&&p->machine<0)msg="STUDIO / LOWER SIDEWALK EAST";
     if(d->room>=PLAZA)msg=tour_prompt(g);
     else if(p->bike&&!d->room&&(!msg||door==WAX)){
-        if(p->medals==8&&g->a->dir==LEFT&&g->a->x>=476&&g->a->x<610&&g->a->y>=875)msg="A  THE STOOP / FINALS";
+        if(p->medals==8&&(p->flags&(REACHED<<8))&&g->a->dir==LEFT&&g->a->x>=476&&g->a->x<610&&g->a->y>=875)msg="A  THE STOOP / FINALS";
         else if(g->a->y<=537)msg=door==WAX?"A  RECORDS   /   UP  UPTOWN   /   RIGHT  RAIL YARD":"< WEST MARKET   /   UP  UPTOWN   /   RAIL YARD >";
         else if(g->a->x<540&&g->a->y<=697&&!door)msg="< WEST MARKET";
-        else if(!msg)msg=p->medals==8?"FINALS / WEST STEPS":"NORTH THEN EAST / ROUTE 01";
+        else if(!msg)msg=p->medals==8?(p->flags&(REACHED<<8)?"FINALS / WEST STEPS":"MAP / MIDNIGHT LINK"):"NORTH THEN EAST / ROUTE 01";
     }
     if(!d->room&&p->won&&!roaming()){
         int left=vx(g->a,735),right=vx(g->a,1040);
@@ -304,11 +309,12 @@ static void field(Game *g){
             fill(left+44,y-36,181,30,INK,224);print_at(left+54,y-28,2,GOLD,"DRILL CYPHER");
         }
     }
-    if(msg&&!g->notice){int y=(!d->room&&g->a->y>777)||(d->room&&d->room!=PLAZA&&d->inside.y>=686)?115:695;
+    if(msg&&!g->notice){int y=(!d->room&&g->a->y>777)||(d->room&&d->room!=PLAZA&&d->room!=PASSAGE&&d->inside.y>=686)?115:695;
         int w=(int)strlen(msg)*12+40;fill(512-w/2,y,w,42,INK,240);print_at(532-w/2,y+13,2,GOLD,"%s",msg);}
 }
 #include "city.inc"
 #include "badges.inc"
+#include "line_art.inc"
 #include "venue.inc"
 #include "match.inc"
 #include "link_view.inc"
@@ -327,13 +333,15 @@ void game_draw(SDL_Renderer *r,Game *g){
         SDL_RenderSetViewport(r,&(SDL_Rect){(int)(512/z)-512,(int)(422/z)-422,1024,768});
         field(g);
         SDL_RenderSetScale(r,sx,sy);SDL_RenderSetViewport(r,&prior);
-    }else if(g->page==CHECK_IN||g->page==COUNTER||g->page==SUPPLIES||g->page==POUCH||g->page==CONVERSE||g->page==RECOVERY||g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->page==BADGE_WIN||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
+    }else if(g->page==LAB||g->page==CHECK_IN||g->page==COUNTER||g->page==SUPPLIES||g->page==POUCH||g->page==CONVERSE||g->page==RECOVERY||g->page==APPROACH||g->page==INVITE||g->page==ESCORT||g->page==CHAPTER||g->page==BADGE_WIN||g->p.chapter==-2||g->page==MEET||g->page==FINALE||g->page==EXPLORE||g->page==WORDS||g->page==DESK||g->page==CONFIRM||g->page==READY)field(g);
     else if(g->page==TITLE||g->page==STORY_MENU)title(g);
     else if(g->page==PROLOGUE)prologue(g);
     else if(g->page==SHOP||g->page==MARKET||(g->page==CHANGE&&g->sub)){shop_view(g);active=NULL;return;}
     else{street_scene(r,g->a,g->d,true);fill(0,0,1024,768,INK,155);}
     switch(g->page){
     case BADGE_CASE:case BADGE_WIN:badge_screen(g);break;
+    case TOWN_PLAN:town_plan(g);break;
+    case SPLICE:splice_view(g);break;
     case TOUR:case MEET:case CHAPTER:case FINALE:tour_ui(g);break;
     case PACK:case LIBRARY:case LEARN:case PROFILE:case JOB:panels(g);break;
     case CHANGE:case LOOK:fitting_view(g);active=NULL;return;
@@ -371,12 +379,13 @@ void game_draw(SDL_Renderer *r,Game *g){
             dialogue(lines[4][0],msg);
         }else dialogue(lines[g->line][0],lines[g->line][1]);
         break;
+    case LAB:case SEQUENCE:case LESSON:case PUBLISH_CUT:lab_view(g);break;
     case DESK:case CONFIRM:desk(g);break;
     default:break;
     }
     if(g->notice){
         int w=(int)strlen(g->toast)*12+38;
-        int y=g->page==EXPLORE&&g->d->room&&g->d->room!=PLAZA&&g->d->inside.y>=640?115:645;
+        int y=g->page==EXPLORE&&g->d->room&&g->d->room!=PLAZA&&g->d->room!=PASSAGE&&g->d->inside.y>=640?115:645;
         fill(512-w/2,y,w,45,INK,251);print_at(531-w/2,y+16,2,GOLD,"%s",g->toast);
     }
     active=NULL;

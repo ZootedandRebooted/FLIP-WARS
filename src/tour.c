@@ -21,7 +21,9 @@ bool load_tour(void){
     }
     fclose(f);return true;
 }
+static void enter_line(Game *g,int n,bool east);
 #include "route.inc"
+#include "lines.inc"
 #include "side_roads.inc"
 static bool rival_due(Career *p){
     int n=p->station;return n>0&&n<8&&n%2==0&&!(p->rivals&(1<<n));
@@ -29,6 +31,12 @@ static bool rival_due(Career *p){
 static bool gate(Career *p){return p->station<8&&!(p->resident&(1<<p->station));}
 void meet(Game *g,int kind,bool approach){
     Career *p=&g->p;int n=p->station;
+    if(p->champion&&kind==2)kind=ENCORE;
+    if(p->champion&&kind==4){
+        if(encore_count(p)<8){speak(g,p->rival,"The clubs want us back for a live record. Win all eight encore sets and meet me here.");return;}
+        kind=LAST_DUEL;
+    }
+    if(kind>=SCOUT){line_meet(g,kind,approach);return;}
     int id=kind*8+(kind==4?p->elite%4:kind==5?0:n);
     int state=p->meetings[id];
     Venue *v=venues+n;
@@ -53,18 +61,21 @@ void meet(Game *g,int kind,bool approach){
 static void match(Game *g){
     Career *p=&g->p;int n=p->station;
     Venue *v=venues+n;
+    if(g->from>=SCOUT){line_match(g);return;}
+    int lv=show_level(p,n);
     if(!g->from){challenge(g,0,0,p->rival,1,p->enemy,true);return;}
-    if(g->from==6){challenge(g,6,(n+4)%12,lines[45+n][0],v->level,(v->rig+2)%3,false);return;}
+    if(g->from==6){challenge(g,6,(n+4)%12,lines[45+n][0],lv,(v->rig+2)%3,false);return;}
     if(g->from==5){challenge(g,5,9,"GHOST SIGNAL",28,2,true);return;}
     if(n==8){
         Finalist *e=finalists+(p->elite%4);
-        challenge(g,4,e->portrait,e->name,e->level,e->rig,true);
-    }else if(rival_due(p))challenge(g,3,p->opponent,p->rival,v->level-1,p->enemy,true);
-    else if(gate(p))challenge(g,1,(n+5)%12,v->local,v->level-1,(v->rig+1)%3,true);
-    else challenge(g,2,n,v->boss,p->champion?p->level:v->level,v->rig,true);
+        challenge(g,4,e->portrait,e->name,e->level+lv-v->level,e->rig,true);
+    }else if(rival_due(p))challenge(g,3,p->opponent,p->rival,lv-1,p->enemy,true);
+    else if(gate(p))challenge(g,1,(n+5)%12,v->local,lv-1,(v->rig+1)%3,true);
+    else challenge(g,2,n,v->boss,lv,v->rig,true);
 }
 void tour_reward(Game *g){
     Duel *d=&g->match;Career *p=&g->p;Venue *v=venues+p->station;
+    if(d->kind>=SCOUT){line_reward(g);return;}
     switch(d->kind){
     case 1:p->resident|=1<<p->station;break;
     case 2:
@@ -91,6 +102,7 @@ void tour_reward(Game *g){
 }
 const char *tour_prompt(Game *g){
     District *d=g->d;Career *p=&g->p;Actor *a=&d->inside;
+    if(d->room==PASSAGE)return line_hint(g);
     if(d->room>=WEST_MARKET)return side_hint(g);
     if(d->room==PLAZA)return city_prompt(g);
     if(d->room==CLUB){
@@ -108,16 +120,17 @@ bool visit(Game *g,unsigned k){
             g->menu.active=false;page(g,BADGE_CASE);g->row=p->medals?p->medals-1:0;return true;
         }
         if(!g->menu.detail&&g->menu.row==MAP&&(k&PLAY)){
-            g->menu.active=false;page(g,TOUR);g->row=p->bike?p->medals+1:0;return true;
+            g->menu.active=false;page(g,TOUR);g->row=p->bike?(d->room==PLAZA?p->station+1:p->medals+1):0;if(d->room==PASSAGE){g->sub=1;g->row=p->station;}return true;
         }
         return false;
     }
     if(!(k&PLAY))return false;
-    if((k&PLAY)&&!d->room&&g->a->dir==LEFT&&p->medals==8&&g->a->x>=476&&g->a->x<610&&g->a->y>=875){
+    if((k&PLAY)&&!d->room&&g->a->dir==LEFT&&p->medals==8&&(p->flags&(REACHED<<8))&&g->a->x>=476&&g->a->x<610&&g->a->y>=875){
         p->station=8;p->flags|=REACHED<<8;enter_club(g);return true;
     }
     if(d->room<PLAZA)return false;
-    if(d->room>=WEST_MARKET)side_stop(g,k);
+    if(d->room==PASSAGE)line_stop(g);
+    else if(d->room>=WEST_MARKET)side_stop(g,k);
     else if(d->room==PLAZA)street_stop(g,k);
     else if(a->dir==DOWN&&a->y>=658){
         if(p->station==8)return_block(g,true);
@@ -136,6 +149,7 @@ void walk_plaza(Game *g,unsigned held){
     if(!dx&&!dy){a->walk=0;return;}
     a->dir=dx?(dx>0?RIGHT:LEFT):(dy>0?DOWN:UP);
     int x=a->x+dx*speed,y=a->y+dy*speed;
+    if(d->room==PASSAGE){line_step(g,x,y,speed);return;}
     if(d->room>=WEST_MARKET){side_step(g,x,y,speed);return;}
     if(d->room==CLUB){
         if(x<VENUE_LEFT||x>VENUE_RIGHT||y>705||y<(gate(p)?RESIDENT_ROW:FRONT_ROW)){
@@ -162,7 +176,32 @@ bool tour_controls(Game *g,unsigned k){
         else if(k&(UP|DOWN))g->row^=4;
         else g->row=step_index(g->row,8,k&(LEFT|RIGHT));
         return true;
+    case SPLICE:splice_input(g,k);return true;
+    case TOWN_PLAN:
+        if(k&(PLAY|RUN|LOAD)){page(g,TOUR);g->row=g->selected+1;}
+        else if(k&EXIT)page(g,EXPLORE);
+        return true;
     case TOUR:
+        if(k&LOAD){
+            int town=g->sub?g->row:g->row-1;
+            if(town<0||town>=8||!(p->flags&(REACHED<<town)))tell(g,"VISIT A CITY TO SEE ITS STREET PLAN");
+            else{g->selected=town;page(g,TOWN_PLAN);}
+            return true;
+        }
+        if(k&(LEFT|RIGHT)){
+            g->sub^=1;
+            g->row=g->sub?(g->d->room==PASSAGE?p->station:p->medals?p->medals-1:0):p->medals+1;
+            return true;
+        }
+        if(g->sub){
+            g->row=step_index(g->row,8,k);
+            if(k&(RUN|EXIT))page(g,EXPLORE);
+            else if(k&PLAY){
+                if(!p->bike||p->medals<=g->row)tell(g,"WIN AT %s FIRST",venues[g->row].name);
+                else enter_line(g,g->row,false);
+            }
+            return true;
+        }
         g->row=step_index(g->row,10,k);
         if(k&(RUN|EXIT)){page(g,EXPLORE);return true;}
         if(k&PLAY){
@@ -184,11 +223,11 @@ bool tour_controls(Game *g,unsigned k){
         if(g->approach&&g->clock<24)return true;
         if(k&(LEFT|RIGHT|UP|DOWN))g->row^=1;
         if((k&RUN)||((k&PLAY)&&g->row)){
-            if(p->meetings[g->contact]!=BEATEN)p->meetings[g->contact]=DECLINED;
+            if(*meeting_state(p,g->contact)!=BEATEN)*meeting_state(p,g->contact)=DECLINED;
             speak(g,g->talker,"All good. Come find me when you're ready.");
             if(!store_game(g))tell(g,"COULD NOT SAVE REPLY");
         }else if(k&PLAY){
-            if(p->meetings[g->contact]!=BEATEN)p->meetings[g->contact]=ACCEPTED;
+            if(*meeting_state(p,g->contact)!=BEATEN)*meeting_state(p,g->contact)=ACCEPTED;
             if(!store_game(g))tell(g,"COULD NOT SAVE REPLY");
             else match(g);
         }
@@ -197,7 +236,7 @@ bool tour_controls(Game *g,unsigned k){
         if(k&PLAY){if(g->row==0)g->row++;else learn_next(g);}
         return true;
     case FINALE:
-        if((k&PLAY)&&++g->row>=4)learn_next(g);
+        if((k&PLAY)&&++g->row>=5)learn_next(g);
         return true;
     default:return false;
     }
