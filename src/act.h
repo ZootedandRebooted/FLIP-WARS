@@ -5,6 +5,8 @@
 #include "sound.h"
 #include "duel.h"
 #include "link.h"
+// Crossroads exits follow the posted roads, not the curb beside the tracks.
+enum { UPTOWN_X0=968, UPTOWN_X1=1064, UPTOWN_Y=466, WEST_Y0=566, WEST_Y1=800, WEST_X1=620, EAST_X0=1208, EAST_Y0=626, EAST_Y1=681 };
 enum {TITLE,NAME,LOOK,RIVAL,WORDS,EXPLORE,DESK,CONFIRM,READY,SETTINGS,CREDITS,PROLOGUE,FIGHT,RESULT,PACK,LIBRARY,SHOP,LEARN,CHANGE,PROFILE,JOB,TOUR,MEET,FINALE,MARKET,APPROACH,INVITE,ESCORT,CHAPTER,BADGE_CASE,BADGE_WIN,LINK_ROOM,STORY_MENU,CONVERSE,CALL_OUT,RECOVERY,COUNTER,SUPPLIES,POUCH,CHECK_IN,SPLICE,TOWN_PLAN,LAB,SEQUENCE,LESSON,PUBLISH_CUT};
 enum {HOME=3,WAX=4,PLAZA,CLUB,WEST_MARKET,UPTOWN,PASSAGE};
 // Native pixels from crown to soles. Close-ups and wide venues have their own scale.
@@ -19,6 +21,9 @@ enum {TOWN_TOP=-1120,TOWN_BOTTOM=2520};
 typedef struct {int x,y,width,height,kind;} Parcel;
 extern const char *const district_labels[6];
 int sky_gate(int n);
+enum { NORTH_AVE=-171,SOUTH_AVE=2352,QUAY=1537 };
+int local_bridge(int n);
+int cross_lane(int n,int side,int col);
 Parcel parcel(int n,int idx);
 bool town_ground(int n,int x,int y);
 int detour(int n);

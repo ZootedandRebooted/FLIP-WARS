@@ -137,6 +137,8 @@ static const char *city_prompt(Game *g){
         if(n==6&&!(p->flags&CLEAN_CUT))return "SOOT / STREET SET ACROSS THE RIVER";
         if(n==7&&!(p->flags&CONTRACT))return "MISS VEE / CHECK MAIL SOUTHWEST";
     }
+    if(a->y>=1054)return a->y>1380?"SOUTH TO THE SHOPS":NULL;
+    if(a->y>=862)return NULL;
     if(a->y>775)return "CROSS THE WATER TO THE SOUTH BANK";
     if(p->medals>n)return n==7?"EAST TO THE FINALS  >":"EAST TO THE NEXT CITY  >";
     int dx=city_door(n)-a->x;

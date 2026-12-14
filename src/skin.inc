@@ -10,7 +10,24 @@ static Layer guests[CROWD];
 static int guest_style[CROWD][PARTS];
 static int fitted[PARTS]={-1};
 static const Color fabric[]={0x342b46,0x2477e3,0xe52b43,0xf4b126};
-static const Color complexion[]={0,0x854328,0xc77a45,0xfac597};
+static const Color complexion[]={0,0x744933,0xb47e5c,0xe6b394};
+static const Color complexion_low[]={0,0x2c2026,0x49303a,0x795353};
+static const Color complexion_high[]={0,0xc68e68,0xe9b98b,0xf7d5bb};
+static Color garment(int part,int value){
+    static const Color material[][4]={
+        {0,0x394c69,0x732d38,0x776448}, // caps: twill
+        {0,0x52585b,0x465467,0xc9bda7}, // headphones: graphite, navy, bone
+        {0,0x345574,0x793a48,0x656447}, // jackets
+        {0,0x38495b,0x46454a,0xa08b6d}, // denim, charcoal, khaki
+        {0,0x536677,0x87404a,0xd5c7af}, // leather and canvas
+        {0,0x8493a1,0x824853,0xd0ba97}, // cotton tees
+        {0,0x565f6d,0x793e4a,0xb5a083}, // fleece
+        {0,0x3e5268,0x6a4149,0x7c6b50}  // bags
+    };
+    int i=part==CAP?0:part==CANS?1:part==JACKET?2:part==PANTS?3:part==SHOES?4:
+          part==TEE?5:part==HOOD?6:part==PACK_COLOR?7:-1;
+    return i<0?fabric[value]:material[i][value];
+}
 static const Color normal_skin[]={0xb56836,0xb46125,0xffc390,0xfbc88e,0xa45a24};
 static const Color uniform[]={0xa145b1,0xf02b20,0x788849,0x245be1,0x433b46};
 static const Color denim[]={0x43374f,0x394879,0x574336,0x353448,0x5a99d1};
@@ -80,7 +97,17 @@ static bool flesh(const Uint8 *p){
 }
 static void skin_paint(Uint8 *p,int model,int value,bool borrowed){
     int r=borrowed?181:(int[]){179,180,252,246,164}[model];
-    if(value||borrowed)shade_rgb(p,value?complexion[value]:normal_skin[model],200*p[0]/r);
+    if(!value){if(borrowed)shade_rgb(p,normal_skin[model],200*p[0]/r);return;}
+    // Match the source pose's lighting to a warm three-stop skin ramp.
+    // Avoid clipping bright skin to white or turning dark shadow pixels gray.
+    int light=p[0]*200/r;
+    Color low=light<200?complexion_low[value]:complexion[value];
+    Color high=light<200?complexion[value]:complexion_high[value];
+    int weight=light<200?SDL_clamp((light-46)*256/154,0,256):SDL_clamp((light-200)*256/89,0,256);
+    for(int i=0;i<3;i++){
+        int a=(low>>(16-i*8))&255,b=(high>>(16-i*8))&255;
+        p[i]=(Uint8)(a+(b-a)*weight/256);
+    }
 }
 static void color_cloth(Uint8 *p,Color c,int reference){
     int v=lightness(p);
@@ -118,7 +145,7 @@ static void walk_color(Uint8 *p,int x,int y,int row,int pose,int model,const int
     // Match the outline of the original backpack, leaving the jacket visible.
     if(row!=2&&model!=4&&y>=59&&y<=98&&(side?x< -13+head:ax<15)&&
        abs(p[0]-p[1])<30&&abs(p[1]-p[2])<38&&lum<123){
-        if(v[PACK_COLOR])color_cloth(p,fabric[v[PACK_COLOR]],64);
+        if(v[PACK_COLOR])color_cloth(p,garment(PACK_COLOR,v[PACK_COLOR]),64);
         return;
     }
     if(y<57&&ax<11)return;
@@ -131,14 +158,14 @@ static void walk_color(Uint8 *p,int x,int y,int row,int pose,int model,const int
     bool trim=model==1&&p[0]>65&&p[0]>p[1]*2&&p[0]>p[2]*2;
     if(trim&&y>108)ankle=y;
     if(y>=ankle){
-        if(v[SHOES]&&lum<200)color_cloth(p,fabric[v[SHOES]],model==4?57:trim?98:103);
+        if(v[SHOES]&&lum<200)color_cloth(p,garment(SHOES,v[SHOES]),model==4?57:trim?98:103);
         return;
     }
     // The opening of each jacket tracks the tee, including the moving arm.
     if(y<waist+2){
         bool tee=(front&&ax<(model==4?12:9))||(side&&x>=10+head&&x<=19+head);
         if(tee&&(white||(model==4&&lum<100))){
-            if(v[TEE])color_cloth(p,fabric[v[TEE]],model==4?45:216);
+            if(v[TEE])color_cloth(p,garment(TEE,v[TEE]),model==4?45:216);
             return;
         }
         if(model==4&&p[0]>134&&p[1]>92&&p[2]<p[1]*8/10){
@@ -147,11 +174,11 @@ static void walk_color(Uint8 *p,int x,int y,int row,int pose,int model,const int
         }
         if(!front&&model!=4&&y>=61&&y<=96&&(side?x< -15+head:ax<13)&&lum>110)return;
         if(y<waist&&v[JACKET]&&!(white&&lum>202)){
-            color_cloth(p,fabric[v[JACKET]],(int[]){107,101,112,94,46}[model]);
+            color_cloth(p,garment(JACKET,v[JACKET]),(int[]){107,101,112,94,46}[model]);
         }
         if(y<waist||white)return;
     }
-    if(v[PANTS]||model==2)color_cloth(p,v[PANTS]?fabric[v[PANTS]]:denim[model],(int[]){70,65,56,62,159}[model]);
+    if(v[PANTS]||model==2)color_cloth(p,v[PANTS]?garment(PANTS,v[PANTS]):denim[model],(int[]){70,65,56,62,159}[model]);
 }
 static SDL_Texture *dress_walk(const Career *p,Layer *l){
     if(l->ready)return l->sprite;
@@ -213,15 +240,15 @@ static SDL_Texture *set_texture(const Career *p){
         bool hands=n==4?x>126&&y<201:x>(hit&&y>=171?178:y<164?156:161);
         if(hands&&flesh(q)){skin_paint(q,n,v[TONE],swap);continue;}
         if(n!=0&&n!=4&&x<92&&y>121&&y<216&&q[0]<q[1]+36){
-            if(v[PACK_COLOR])color_cloth(q,fabric[v[PACK_COLOR]],60);
+            if(v[PACK_COLOR])color_cloth(q,garment(PACK_COLOR,v[PACK_COLOR]),60);
             continue;
         }
         if(n==0&&q[0]>q[1]&&q[1]>q[2]&&y<205)continue;
         if(n==4&&flesh(q)){skin_paint(q,n,v[TONE],false);continue;}
         bool trim=n==4?y>210:y>199&&x<106&&lightness(q)>161;
-        if(trim&&v[TEE])color_cloth(q,fabric[v[TEE]],n==4?44:208);
+        if(trim&&v[TEE])color_cloth(q,garment(TEE,v[TEE]),n==4?44:208);
         else if((v[JACKET]||swap)&&!trim&&lightness(q)<213){
-            Color cloth=v[JACKET]?fabric[v[JACKET]]:uniform[n];
+            Color cloth=v[JACKET]?garment(JACKET,v[JACKET]):uniform[n];
             // Follow the shoulder as the hand hits the pads. Keep contours,
             // seams and fabric folds below the contrast panel.
             int arm=x-(hit?126:124),line=y-(hit?149:148)-abs(arm)*2/3;
@@ -263,16 +290,16 @@ static SDL_Texture *bike_texture(const Career *p){
         bool top=side?(wheelie?(x>=-31&&x<24&&y<=(x< -6?85:x<9?77:67)):
                                 (x>=-28&&x<22&&y<91)):y<91;
         if(helmet){
-            if(red)color_cloth(q,v[CAP]?fabric[v[CAP]]:v[JACKET]?fabric[v[JACKET]]:uniform[n],102);
+            if(red)color_cloth(q,v[CAP]?garment(CAP,v[CAP]):v[JACKET]?garment(JACKET,v[JACKET]):uniform[n],102);
         }
         else if(flesh(q)&&!red&&(side?x>17:ax>29)&&y<90)skin_paint(q,n,v[TONE],true);
-        else if(shoe&&red)color_cloth(q,v[SHOES]?fabric[v[SHOES]]:soles[n],96);
-        else if(v[HOOD]&&red&&top&&y<60)color_cloth(q,fabric[v[HOOD]],98);
-        else if(bag&&!red){if(v[PACK_COLOR])color_cloth(q,fabric[v[PACK_COLOR]],55);}
-        else if(top&&red)color_cloth(q,v[JACKET]?fabric[v[JACKET]]:uniform[n],101);
-        else if(top&&v[TEE]&&lightness(q)>175&&ax<15)color_cloth(q,fabric[v[TEE]],204);
+        else if(shoe&&red)color_cloth(q,v[SHOES]?garment(SHOES,v[SHOES]):soles[n],96);
+        else if(v[HOOD]&&red&&top&&y<60)color_cloth(q,garment(HOOD,v[HOOD]),98);
+        else if(bag&&!red){if(v[PACK_COLOR])color_cloth(q,garment(PACK_COLOR,v[PACK_COLOR]),55);}
+        else if(top&&red)color_cloth(q,v[JACKET]?garment(JACKET,v[JACKET]):uniform[n],101);
+        else if(top&&v[TEE]&&lightness(q)>175&&ax<15)color_cloth(q,garment(TEE,v[TEE]),204);
         else if(blue&&y>=74&&y<138&&(side?x<23:ax<45)){
-            if(v[PANTS]||n!=1)color_cloth(q,v[PANTS]?fabric[v[PANTS]]:denim[n],72);
+            if(v[PANTS]||n!=1)color_cloth(q,v[PANTS]?garment(PANTS,v[PANTS]):denim[n],72);
         }
     }
     for(int i=0;i<4;i++)pixel_cell(s,(SDL_Rect){i%2*627,i/2*627,627,627},192);

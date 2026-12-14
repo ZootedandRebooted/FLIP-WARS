@@ -15,9 +15,20 @@ Parcel parcel(int n,int idx){
         (idx<3?-439:2072)+((n*2+idx*3)%5-2)*51,kind==5?456:398,kind==5?286:348,kind};
 }
 int sky_gate(int n){return (int[]){512,1900,880,1280,2150,1390,430,1780}[n];}
+// Shortcuts are on the story map only. The two fenced towns still require
+// the original bridge detour. No existing saved tile becomes impassable.
+int local_bridge(int n){
+    return (int[]){1280,0,2120,0,1340,1960,0,1260}[n];
+}
+// Centre the side street in the clear gap between neighbouring lots.
+int cross_lane(int n,int side,int col){
+    Parcel a=parcel(n,side*3+col),b=parcel(n,side*3+col+1);
+    return (a.x+a.width/2+b.x-b.width/2)/2;
+}
 bool town_ground(int n,int x,int y){
     if(n<0||n>7||y<TOWN_TOP||y>TOWN_BOTTOM)return false;
     if(y>=CITY_TOP&&y<555)return x>=245&&x<=2315&&(!detour(n)||abs(x-detour(n))>70);
+    if(y>=862&&y<1054&&local_bridge(n)&&abs(x-local_bridge(n))<64)return true;
     if(y>=CITY_TOP&&y<=CITY_BOTTOM)return city_ground(n,x,y);
     if(x<92||x>2468)return false;
     if(y>0&&y<CITY_TOP&&detour(n)&&abs(x-detour(n))<70)return false;
@@ -46,7 +57,7 @@ static const char *district_hint(Game *g){
         return (g->p.flags&(REACHED<<(n+1)))?"UP  EXPRESS TO NEXT CITY":"FINISH THE EAST LINE TO OPEN";
     if(a->y>TOWN_BOTTOM-125&&abs(a->x-sky_gate(n?n-1:0))<134)
         return n?"DOWN  EXPRESS TO LAST CITY":"DOWN  EXPRESS HOME";
-    return a->y<CITY_TOP?"NORTH END / START MAP THEN Y":"SOUTH END / START MAP THEN Y";
+    return NULL;
 }
 static void district_stop(Game *g){
     int kind=district_target(g),n=g->p.station;

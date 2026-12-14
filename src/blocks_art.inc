@@ -1,114 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-only
-static void district_art(Game *g,int n,int x,int y,Color trim){
-    int type=venues[n].district;
-    int top=y+TOWN_TOP,bottom=y+TOWN_BOTTOM;
-    if(y> -492){
-        pavement(x+65,top-28,2430,1160,(type+1)%4);
-        pavement(x+210,y+9,2140,480,type);
-        for(int i=0;i<4;i++){
-            int left=x+128+768*i;
-            if(i==0)left+=141;
-            if(i==3)left-=140;
-            for(int j=0;j<6;j++){
-                box(left-30,y+380+17*j,60,7,0xf9dfba);
-            }
-        }
-        if(detour(n)){
-            for(int j=0;j<5;j++)prop(10,x+detour(n),y+91+95*j,112);
-        }
-    }
-    if(y+1480<768)pavement(x+65,y+1490,2430,1066,(type+2)%4);
-    for(int side=0;side<2;side++){
-        int cy=side?bottom:top;
-        if(cy< -285||cy>1160)continue;
-        int gate=sky_gate(side&&n?n-1:n);
-        for(int j=0;j<16;j++){
-            int xx=x+80+j*160;
-            if(abs(xx-x-gate)>190)prop((n+j/3)%4,xx,cy+(side?180:1),188);
-        }
-        pavement(x+gate-136,cy-(side?0:228),272,233,3);
-        for(int z=0;z<2;z++)prop(4,x+gate+(z?149:-149),cy+12,166);
-        bool open=side||(g->p.flags&(REACHED<<(n+1)));
-        if(!open)prop(10,x+gate,cy-12,125);
-        plaque(x+gate,cy+(side?133:open?-37:-141),!open?"LINE CLOSED":side?(n?venues[n-1].area:"HOME"):venues[n+1].area,open?trim:HOT);
-    }
-    for(int j=0;j<14;j++){
-        int u=x+180+168*j;
-        if(u< -90||u>1120)continue;
-        for(int k=0;k<3;k++){
-            int row=y+((int[]){-202,1630,2337})[k];
-            if(row<0||row>768)continue;
-            box(u,row,85,4,trim);box(u,row+9,85,3,trim);
-        }
-    }
-    // Two cross-town avenues and turnoffs behind the shops. The darker
-    // paving, yellow lane markers and zebra crossings run in world space.
-    for(int j=0;j<2;j++){
-        int cy=y+(j?2337:-202);
-        if(cy< -105||cy>865)continue;
-        box(x+66,cy-98,2428,202,0x978283);
-        box(x+66,cy-92,2428,190,0x363446);
-        for(int k=0;k<19;k++){
-            int left=x+81+k*128;
-            box(left,cy,60,4,trim);
-            box(left,cy+8,60,3,trim);
-            box(left+10,cy-86,94,2,0x444457);
-            box(left,cy+89,125,2,0x555167);
-        }
-        for(int c=0;c<2;c++){
-            int left=x+831+c*768;
-            for(int z=0;z<9;z++)box(left,cy-80+19*z,129,10,0xc9bdaf);
-        }
-    }
-    for(int i=0;i<6;i++){
-        Parcel b=parcel(n,i);
-        int cx=x+b.x,cy=y+b.y;
-        if(cx< -300||cx>1324||cy< -80||cy>1190)continue;
-        int l=cx-b.width/2,t=cy-b.height;
-        blit(rr,shade,l-10,cy-25,b.width+20,47);
-        box(l,t,b.width,b.height,0x302641);box(l+4,t+4,b.width-8,b.height-8,0x524157);
-        edge_stones(l,t,b.width);
-        if(b.kind==5){
-            box(l+8,t+22,b.width-16,b.height-32,n==5?0x93502f:0x26584b);
-            for(int j=-1;j<=1;j++){
-                prop(j?type:n==5?9:15,cx+j*147,t+145,152);
-                if(j)fan(party,(n+j+13)%12,cx+j*108,cy-19,95+abs(g->tick%28-14)/4,j>0);
-            }
-            fan(cast,(n+6)%12,cx,cy-40,115,false);prop(13,cx,cy-8,93);
-        }else{
-            int lot=((int[]){11,2,8,10,9})[b.kind];
-            SDL_Rect src={lot%4*362+3,lot/4*362+2,356,355};
-            SDL_RenderCopy(rr,facades,&src,&(SDL_Rect){cx-168,cy-346,336,336});
-            for(int j=-1;j<=1;j+=2)prop(j<0?(n+i)%4:4,cx+j*166,cy-34,154);
-            lamp(rr,cx,cy-53,60,100+abs(g->tick%80-40));
-            if(b.kind==0||b.kind==1)fan(cast,b.kind==0?1:5,cx+92,cy,93,false);
-        }
-        plaque(cx,cy-(b.kind==5?b.height:122),district_labels[b.kind],trim);
-    }
-    for(int i=0;i<2;i++){
-        int xx=x+896+768*i;
-        if(!detour(n)||abs(xx-x-detour(n))>120){
-            for(int j=0;j<3;j++)box(xx-8+8*j,y+302+8*abs(j-1),6,11,trim);
-            plaque(xx,y+241,"NORTH",trim);
-        }
-        plaque(xx,y+1590,"SOUTH",trim);
-    }
-}
+#include "avenues.inc"
 static void street_plan(Game *g,int n,int x,int y,int w,int h,bool large){
-    int span=TOWN_BOTTOM-TOWN_TOP;
-    box(x-8,y-8,w+16,h+16,0x151323);
-    box(x,y,w,h,0x756982);
-    for(int i=0;i<2;i++){
-        int yy=y+((i?2337:-202)-TOWN_TOP)*h/span;
-        int xx=x+(896+768*i)*w/CITY_W;
-        box(x,yy-h/40,w,h/20,0x433f58);
-        box(xx-w/37,y,w/18,h,0x433f58);
-        if(large)for(int j=0;j<24;j++)box(x+17*j,yy,9,2,0x9f906d);
+    const int span=TOWN_BOTTOM-TOWN_TOP;
+    int pad=large?8:5;
+    fill(x-pad,y-pad,w+pad*2,h+pad*2,0x120e22,235);
+    box(x,y,w,h,0x4c475e);
+    for(int side=0;side<2;side++){
+        int cy=y+((side?SOUTH_AVE:NORTH_AVE)-TOWN_TOP)*h/span;
+        int top=side?y+(QUAY-TOWN_TOP)*h/span:y;
+        for(int i=0;i<2;i++){
+            int xx=x+cross_lane(n,side,i)*w/CITY_W;
+            int half=large?8:2;
+            box(xx-half,top,half*2,cy-top,0x8b8590);
+            if(!side)box(x+(896+768*i)*w/CITY_W-half,cy,half*2,y+(ROUTE_Y-TOWN_TOP)*h/span-cy,0x8b8590);
+        }
+        box(x,cy-h/49,w,2*(h/49),0x8b8590);
     }
-    box(x,y+(656-TOWN_TOP)*h/span-h/47,w,h/24,0x433f58);
+    box(x,y+(QUAY-TOWN_TOP)*h/span-h/57,w,2*(h/57),0x8b8590);
+    box(x,y+(ROUTE_Y-TOWN_TOP)*h/span-h/47,w,h/24,0xaaa196);
+    if(large&&!roaming()){
+        int cy=y+((623+695)/2-TOWN_TOP)*h/span;
+        for(int i=350;i<2200;i+=90)box(x+i*w/CITY_W,cy-1,SDL_max(3,34*w/CITY_W),3,0xd8a759);
+    }
     int canal=y+(862-TOWN_TOP)*h/span;
-    box(x,canal,w,h*192/span,0x214d74);
-    for(int j=0;j<2;j++)box(x+(footbridge(n,j)-90)*w/CITY_W,canal,w*180/CITY_W,h*192/span,GOLD);
+    box(x,canal,w,h*192/span,0x196494);
+    for(int j=0;j<3;j++){
+        int b=j<2?footbridge(n,j):local_bridge(n),half=j<2?94:64;
+        if(b)box(x+(b-half)*w/CITY_W,canal,2*half*w/CITY_W,h*192/span,PAPER);
+    }
     for(int i=0;i<9;i++){
         Parcel b=parcel(n,i);
         int xx=x+(b.x-b.width/2)*w/CITY_W,yy=y+(b.y-b.height-TOWN_TOP)*h/span;
@@ -119,15 +38,18 @@ static void street_plan(Game *g,int n,int x,int y,int w,int h,bool large){
     }
     if(detour(n))box(x+(detour(n)-70)*w/CITY_W,y-TOWN_TOP*h/span,140*w/CITY_W,862*h/span,HOT);
     for(int i=0;i<3;i++){
-        int px=x+(470+805*i)*w/CITY_W,py=y+(1260-TOWN_TOP)*h/span;
-        if(large){box(px-20,py-15,40,31,MINT);print_at(px-6,py-7,2,INK,"%d",8+i);}
-        else box(px-4,py-3,8,6,MINT);
+        int px=x+((int[]){470,1280,2080})[i]*w/CITY_W,py=y+(1260-TOWN_TOP)*h/span;
+        if(large){box(px-20,py-15,40,31,MINT);print_at(px-(i==2?11:6),py-7,2,INK,"%d",8+i);}
+        else box(px-2,py-2,5,4,MINT);
     }
-    box(x+(sky_gate(n)-134)*w/CITY_W,y-5,268*w/CITY_W,7,GOLD);
-    box(x+(sky_gate(n?n-1:0)-134)*w/CITY_W,y+h-3,268*w/CITY_W,7,GOLD);
+    int tip=large?6:3;
+    box(x+(sky_gate(n)-134)*w/CITY_W,y-tip/2,268*w/CITY_W,tip,g->p.flags&(REACHED<<(n+1))?0x5de09c:HOT);
+    box(x+(sky_gate(n?n-1:0)-134)*w/CITY_W,y+h-tip/2,268*w/CITY_W,tip,0x5de09c);
     if(g->d->room==PLAZA&&g->p.station==n){
         Actor *a=&g->d->inside;
-        marker(rr,x+a->x*w/CITY_W,y+(a->y-TOWN_TOP)*h/span,a->dir);
+        int px=x+a->x*w/CITY_W,py=y+(a->y-TOWN_TOP)*h/span;
+        if(large)marker(rr,px,py,a->dir);
+        else compass(rr,px,py,a->dir);
     }
 }
 static void town_plan(Game *g){
@@ -136,7 +58,8 @@ static void town_plan(Game *g){
     print_at(75,74,4,GOLD,"%s",venues[n].area);
     print_at(75,132,2,MINT,"NORTH / %s",g->p.flags&(REACHED<<(n+1))?venues[n+1].area:"FINISH EAST LINE");
     street_plan(g,n,79,179,404,438,true);
-    print_at(75,654,2,MINT,"SOUTH / %s",n?venues[n-1].area:"CROSSROADS");
+    print_at(75,647,2,MINT,"SOUTH / %s",n?venues[n-1].area:"CROSSROADS");
+    map_key(75,683,"DIRECTIONS",0x175e43,0xe4eee1);
     for(int i=0;i<10;i++){
         int y=138+42*i;
         const char *label=i<6?district_labels[i]:i==6?venues[n].name:i==7?"STUDIO / MAIL":i==8?"STREET SET":"SAMPLE CRATES";

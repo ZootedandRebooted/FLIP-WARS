@@ -47,6 +47,20 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     CHECK(game_open(&g,&a,&d,m,s,data));CHECK(g.page==TITLE&&g.row==0);
     CHECK(g.quiet&&g.menu.quiet);CHECK(s&&s->title_mode&&s->playing&&s->title_frames==1920000);
     CHECK(room_scale_test(r));CHECK(wardrobe_test(r,&g));
+    // Capture the wardrobe at game resolution in three representative views.
+    {
+        Game saved=g;
+        for(int variant=1;variant<=3;variant++){
+            g=saved;g.page=CHANGE;g.row=CANS;
+            g.p.outfit[CANS]=variant;g.p.outfit[TONE]=variant;
+            g.p.outfit[JACKET]=variant;g.p.outfit[PANTS]=variant;g.p.outfit[SHOES]=variant;
+            for(int view=0;view<4;view++){
+                char filename[64];snprintf(filename,sizeof filename,"polish-fit-%d-%d.bmp",variant,view);
+                g.view_pose=view;game_draw(r,&g);CHECK(cap(r,data,filename));
+            }
+        }
+        g=saved;puts("PASS polished wardrobe: three finishes and skin tones in front, side, back and stage");
+    }
     TAP(0);SHOT("title");
     for(int j=0;j<360;j++){TAP(0);}
     CHECK(g.page==TITLE&&g.row==0&&d.room==STREET);
@@ -311,15 +325,31 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
         }
         puts("PASS four wheelies and release");
         for(int mode=0;mode<2;mode++){
-            g=on_route;a=street;d=block;g.p.riding=mode;
+            g=on_route;d=block;g.p.riding=mode;g.rest_steps=999;
+            a=(Actor){.x=1130,.y=532,.dir=RIGHT};follow_actor(&a);
+            for(int j=0;j<12;j++){TAP(RIGHT);}
+            CHECK(d.room==STREET);
+            for(int j=0;j<14;j++){TAP(UP);}
+            CHECK(d.room==STREET);
+            a=(Actor){.x=1212,.y=650,.dir=RIGHT};follow_actor(&a);
+            for(int j=0;j<50&&d.room==STREET;j++){TAP(RIGHT);}
+            CHECK(d.room==PLAZA&&g.p.station==0&&g.p.riding==mode);
+            g=on_route;d=block;g.p.riding=mode;g.rest_steps=999;
+            a=(Actor){.x=1016,.y=534,.dir=UP};follow_actor(&a);
+            if(mode){SHOT("crossroads-signs");}
             for(int j=0;j<50&&d.room==STREET;j++){TAP(UP);}
             CHECK(d.room==UPTOWN&&g.p.riding==mode);
+            g.rest_steps=10; // Keep the saved grace value in the normal supported range.
             for(int j=0;j<17;j++){TAP(UP);}
             CHECK(store_game(&g)&&resume_game(&g)&&d.room==UPTOWN&&g.p.riding==mode);
             if(mode){SHOT("uptown");}
             for(int j=0;j<80&&d.room==UPTOWN;j++){TAP(DOWN);}
             CHECK(d.room==STREET&&clear_at(g.map,a.x,a.y));
-            for(int j=0;j<80&&d.room==STREET;j++){TAP(LEFT);}
+            // The old upper-left shortcut is gone. Follow the westbound sidewalk.
+            for(int j=0;j<10;j++){TAP(LEFT);}
+            CHECK(d.room==STREET);
+            a=(Actor){.x=510,.y=638,.dir=LEFT};follow_actor(&a);
+            for(int j=0;j<140&&d.room==STREET;j++){TAP(LEFT);}
             CHECK(d.room==WEST_MARKET&&g.p.riding==mode);
             CHECK(store_game(&g)&&resume_game(&g)&&d.room==WEST_MARKET&&g.p.riding==mode);
             HORIZONTAL(960);
@@ -334,7 +364,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
             for(int j=0;j<6&&d.room==PLAZA;j++){TAP(LEFT);}
             CHECK(d.room==STREET&&clear_at(g.map,a.x,a.y));
         }
-        for(int y=466;y<=800;y++){
+        for(int y=WEST_Y0;y<=WEST_Y1;y++){
             g=on_route;d=block;
             int x=y<566?1010:620;
             while(x>0&&!clear_at(g.map,x,y))x--;
@@ -347,6 +377,7 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
                 CHECK(d.room==STREET&&clear_at(g.map,a.x,a.y)&&a.y<625);
             }
         }
+        puts("PASS marked Crossroads exits on foot and bike; tracks-side curb stays local");
         puts("PASS westbound road edges and protected sidewalk return");
         for(int n=0;n<8;n++){
             g=on_route;d=block;a=street;
@@ -499,7 +530,10 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
     TAP(EXIT);TAP(DOWN);TAP(PLAY);CHECK(g.page==TOUR);
     SHOT("circuit");TAP(UP);TAP(UP);TAP(PLAY);CHECK(g.page==TOUR);TAP(DOWN);TAP(DOWN);
     TAP(PLAY);CHECK(g.page==TOUR);TAP(RUN);
-    for(int j=0;j<65&&d.room==STREET;j++){TAP(RIGHT);}
+    // Begin the eight-city walkthrough at the signed edge. The curb approach
+    // itself was driven on foot and bike earlier in this replay.
+    int east_edge=1212;while(clear_at(g.map,east_edge+1,650))east_edge++;
+    a=(Actor){.x=east_edge,.y=650,.dir=RIGHT};follow_actor(&a);TAP(RIGHT);
     CHECK(d.room==PLAZA&&!g.p.station);
     for(int j=0;j<126;j++){TAP(RIGHT);}
     CHECK(d.inside.x==508);SHOT("route");

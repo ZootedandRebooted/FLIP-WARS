@@ -60,6 +60,7 @@ static bool run_passage(Game *game,SDL_Renderer *r,const char *data,int (*cap)(S
     if(!n){SHOT("viaduct");}
     if(n==1){SHOT("switchback");}
     if(n==2){SHOT("garden");}
+    if(n==3){SHOT("arcade");}
     CHECK(walk_to(&g,'B')&&g.page==CONVERSE&&g.p.cuts[n]==3);TAP(PLAY);
     if(n==4){SHOT("tide-locks");}
     if(n==5){SHOT("foul-line");}
@@ -129,10 +130,65 @@ static bool album_test(Game *game,SDL_Renderer *r,const char *data,int (*cap)(SD
     puts("PASS B-side sets, eight encores, last duet, album reload and duplicate rewards");
     *game=g;return true;
 }
+// Flood from the west entrance over the same walkable ground used during
+// play. A parcel test at the door alone cannot detect a disconnected block.
+static bool town_paths(int n){
+    enum { STEP=16, WIDE=CITY_W/STEP, HIGH=(TOWN_BOTTOM-TOWN_TOP)/STEP+1, SIZE=WIDE*HIGH };
+    int *queue=malloc(SIZE*sizeof(*queue));
+    unsigned char *seen=calloc(SIZE,1);
+    if(!queue||!seen){free(queue);free(seen);return false;}
+    int read=0,tail=1;
+    queue[0]=(ROUTE_Y-TOWN_TOP)/STEP*WIDE;
+    seen[queue[0]]=1;
+    while(read<tail){
+        int here=queue[read++];
+        for(int d=0;d<4;d++){
+            int x=here%WIDE+(int[]){-1,1,0,0}[d],y=here/WIDE+(int[]){0,0,-1,1}[d];
+            if(x<0||x>=WIDE||y<0||y>=HIGH)continue;
+            int index=x+y*WIDE;
+            if(seen[index])continue;
+            int wx=x*STEP,wy=TOWN_TOP+y*STEP;
+            if(!town_ground(n,wx,wy))continue;
+            if(detour(n)&&abs(wx-detour(n))<=70&&wy>0&&wy<862)continue;
+            seen[index]=1;queue[tail++]=index;
+        }
+    }
+    bool ok=seen[queue[0]+WIDE-1]&&seen[sky_gate(n)/STEP]&&
+            seen[(HIGH-1)*WIDE+sky_gate(n?n-1:n)/STEP];
+    for(int i=0;i<9;i++){
+        Parcel b=parcel(n,i);
+        ok=ok&&seen[(b.y+60-TOWN_TOP)/STEP*WIDE+b.x/STEP];
+    }
+    for(int i=0;i<3;i++){
+        int x=(int[]){470,1280,2080}[i];
+        ok=ok&&seen[(1150-TOWN_TOP)/STEP*WIDE+x/STEP];
+        int bridge=i==2?local_bridge(n):footbridge(n,i);
+        if(bridge)ok=ok&&seen[(960-TOWN_TOP)/STEP*WIDE+bridge/STEP];
+    }
+    free(queue);free(seen);
+    return ok;
+}
 static bool town_test(Game *game,SDL_Renderer *r,const char *data,int (*cap)(SDL_Renderer*,const char*,const char*)){
     Game g=*game;District d=*g.d;Actor a=*g.a;g.d=&d;g.a=&a;
     for(int n=0;n<8;n++){
         g.p.riding=1;
+        CHECK(town_paths(n));
+        // Visit the local shortcuts on wheels, then walk back. Online
+        // collision must still reject these story-only crossings.
+        int shortcut=local_bridge(n);
+        if(shortcut){
+            CHECK(!city_ground(n,shortcut,920));
+            CHECK(!town_ground(n,shortcut-64,920)&&!town_ground(n,shortcut+64,920));
+            arrive(&g,n,shortcut,808);g.notice=0;VERTICAL(956);
+            if(n==4){SHOT("harbor");}
+            CHECK(store_game(&g)&&resume_game(&g));
+            VERTICAL(1140);g.p.riding=0;VERTICAL(792);
+        }
+        g.p.riding=1;
+        arrive(&g,n,city_door(n),728);g.notice=0;
+        if(n==0){SHOT("crown-ave");}
+        if(n==7){SHOT("grand-ave");}
+        if(n==3){SHOT("prism-hill");}
         arrive(&g,n,896,568);
         VERTICAL(-221);
         CHECK(store_game(&g)&&resume_game(&g)&&d.inside.y<0);
@@ -147,7 +203,7 @@ static bool town_test(Game *game,SDL_Renderer *r,const char *data,int (*cap)(SDL
             Parcel b=parcel(n,i);
             CHECK(town_ground(n,b.x,b.y+60)&&!town_ground(n,b.x,b.y-10));
             arrive(&g,n,b.x,b.y+60);d.inside.dir=UP;
-            if(b.kind==5&&n==5){SHOT("park-jam");}
+            if(b.kind==5&&n==5){g.notice=0;SHOT("park-jam");}
             int samples=g.p.bag[2];TAP(PLAY);
             int want[]={COUNTER,CONVERSE,MARKET,CHANGE,SHOP,CONVERSE};
             CHECK(g.page==want[b.kind]);TAP(RUN);
@@ -166,6 +222,7 @@ static bool town_test(Game *game,SDL_Renderer *r,const char *data,int (*cap)(SDL
         }else CHECK(d.room==STREET);
     }
     CHECK(g.p.listened==255);
+    puts("PASS town paths from west entrance to every door, stop, bridge and gate");
     puts("PASS 8 town loops north and south, 48 destinations, live map, express exits and reload");
     return true;
 }

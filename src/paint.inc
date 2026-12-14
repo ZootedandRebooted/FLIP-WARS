@@ -61,7 +61,9 @@ static SDL_Texture *tiles(SDL_Renderer *r,const char *file,int w,int h){
     }
     return t;
 }
+#include "streets.inc"
 bool game_art(SDL_Renderer *r){
+    if(!street_tiles(r))return false;
     showroom=asset(r,"content/shop.png",1448,1086,NULL);
     objects=tiles(r,"content/objects.png",1247,1261);
     facades=tiles(r,"content/cities.png",1448,1086);
@@ -96,7 +98,7 @@ bool game_art(SDL_Renderer *r){
     font_atlas=finish(r);return font_atlas!=NULL;
 }
 void game_free(void){
-    SDL_Texture *extra[]={objects,facades,showroom,squares,floor_art,show1,show2,rider,stage,performer,cast,party,private_perf,private_walk,fade,bob};
+    SDL_Texture *extra[]={surfaces,masonry,objects,facades,showroom,squares,floor_art,show1,show2,rider,stage,performer,cast,party,private_perf,private_walk,fade,bob};
     for(size_t i=0;i<sizeof extra/sizeof *extra;i++)SDL_DestroyTexture(extra[i]);
     release_looks();
     SDL_DestroyTexture(flex);SDL_DestroyTexture(apartment);SDL_DestroyTexture(records);SDL_DestroyTexture(font_atlas);
@@ -278,9 +280,19 @@ static void field(Game *g){
         print_at(80,400,3,PAPER,"XP %d     CASH %d",p->xp,p->cash);
     }
     if(g->menu.active)return;
-    card(17,15,379,84);
-    print_at(38,35,3,PAPER,"%s",*p->name?p->name:d->room==HOME?"HOME":"CROSSROADS");
-    print_at(39,68,2,MINT,"LV %d   STAMINA %d",p->level,p->hp);
+    bool outside=!d->room||d->room==PLAZA||d->room>=WEST_MARKET;
+    if(outside){
+        if(g->page!=EXPLORE)return;
+        const char *name=*p->name?p->name:"CROSSROADS";
+        int w=SDL_max(220,12*(int)strlen(name)+108);
+        fill(16,16,w,58,INK,228);box(16,16,4,58,GOLD);
+        print_at(30,27,2,PAPER,"%s",name);print_at(16+w-76,27,2,GOLD,"LV %d",p->level);
+        print_at(30,50,2,MINT,"STAMINA %d",p->hp);
+    }else{
+        card(17,15,379,84);
+        print_at(38,35,3,PAPER,"%s",*p->name?p->name:"HOME");
+        print_at(39,68,2,MINT,"LV %d   STAMINA %d",p->level,p->hp);
+    }
     if(g->page!=EXPLORE)return;
     const char *msg=NULL;
     int door=entrance(g);
@@ -297,17 +309,8 @@ static void field(Game *g){
     if(d->room>=PLAZA)msg=tour_prompt(g);
     else if(p->bike&&!d->room&&(!msg||door==WAX)){
         if(p->medals==8&&(p->flags&(REACHED<<8))&&g->a->dir==LEFT&&g->a->x>=476&&g->a->x<610&&g->a->y>=875)msg="A  THE STOOP / FINALS";
-        else if(g->a->y<=537)msg=door==WAX?"A  RECORDS   /   UP  UPTOWN   /   RIGHT  RAIL YARD":"< WEST MARKET   /   UP  UPTOWN   /   RAIL YARD >";
-        else if(g->a->x<540&&g->a->y<=697&&!door)msg="< WEST MARKET";
-        else if(!msg)msg=p->medals==8?(p->flags&(REACHED<<8)?"FINALS / WEST STEPS":"MAP / MIDNIGHT LINK"):"NORTH THEN EAST / ROUTE 01";
-    }
-    if(!d->room&&p->won&&!roaming()){
-        int left=vx(g->a,735),right=vx(g->a,1040);
-        if(left<1024&&right>0){
-            int y=vy(g->a,565);
-            for(int j=left;j<right;j+=41){box(j,y,18,3,GOLD);box(j,vy(g->a,604),18,3,GOLD);}
-            fill(left+44,y-36,181,30,INK,224);print_at(left+54,y-28,2,GOLD,"DRILL CYPHER");
-        }
+        else if(door==WAX)msg="A  RECORDS";
+        else if(!msg&&p->medals==8)msg=p->flags&(REACHED<<8)?"FINALS / WEST STEPS":"MAP / MIDNIGHT LINK";
     }
     if(msg&&!g->notice){int y=(!d->room&&g->a->y>777)||(d->room&&d->room!=PLAZA&&d->room!=PASSAGE&&d->inside.y>=686)?115:695;
         int w=(int)strlen(msg)*12+40;fill(512-w/2,y,w,42,INK,240);print_at(532-w/2,y+13,2,GOLD,"%s",msg);}

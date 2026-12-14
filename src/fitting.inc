@@ -21,14 +21,19 @@ static const char *part(const Career *p,int j){
         return "OFF";
     }
     if(j==TONE)return ((const char *[]){"","DEEP","WARM","LIGHT"})[v];
-    return ((const char *[]){"","BLUE","RED","GOLD"})[v];
+    if(j==CANS)return ((const char *[]){"","STUDIO MONITOR","NAVY CLOSED-BACK","BONE WIRELESS"})[v];
+    if(j==CAP)return ((const char *[]){"","NAVY TWILL","CLARET TWILL","OLIVE TWILL"})[v];
+    if(j==JACKET)return ((const char *[]){"","NAVY","OXBLOOD","OLIVE"})[v];
+    if(j==PANTS)return ((const char *[]){"","RAW INDIGO","CHARCOAL","KHAKI"})[v];
+    if(j==SHOES)return ((const char *[]){"","SLATE","BURGUNDY","CREAM"})[v];
+    return ((const char *[]){"","SLATE","WINE","OAT"})[v];
 }
 static Color sample_color(const Career *p,int j){
     int v=p->outfit[j],n=model_id(p);
     if(j==TONE)return v?complexion[v]:normal_skin[n];
     if(j==BEARD||j==HAIR)return j==BEARD&&!v?0:((Color[]){0x613e36,0x543340,0xe77633,0x363447,0x473736})[n];
     if(j==CHAIN)return ((Color[]){n==4?GOLD:0,0xcad5ee,GOLD,0x89ffff})[v];
-    if(v)return fabric[v];
+    if(v)return garment(j,v);
     if(j==JACKET)return uniform[n];
     if(j==PANTS)return denim[n];
     if(j==SHOES)return soles[n];
@@ -112,7 +117,7 @@ static void fitting_view(Game *g){
     box(72,619,876,3,0x564660);
     int count=fitting_options(p,g->row);
     const char *hint=count==1?"BUY A BACKPACK AT THREAD HOUSE OR THE BODEGA":
-        count==2?"BUY THREADS AT THE BODEGA FOR RED AND GOLD":rival?"PICK YOUR RIVAL":
+        count==2?"BUY THREADS AT THE BODEGA FOR MORE OPTIONS":rival?"PICK YOUR RIVAL":
         g->row==HAIR?"LEFT / RIGHT  SWITCH CHARACTER":
         "LEFT / RIGHT  CHANGE";
     print_at(77,642,2,MINT,"%s",g->notice?g->toast:hint);

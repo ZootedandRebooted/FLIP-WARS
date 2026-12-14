@@ -22,10 +22,18 @@ with tempfile.TemporaryDirectory(dir=build) as scratch:
             assert re.search(r'music story_nonzero=[1-9]\d* battle_nonzero=[1-9]\d*',r.stdout)
             assert re.search(r'title_frames=1920000 title_nonzero=[1-9]\d*',r.stdout)
             assert 'PASS wardrobe / 4 playable looks' in r.stdout
+            assert 'PASS polished wardrobe' in r.stdout
+            for view in range(4):
+                frames=[(root/'qa'/f'polish-fit-{variant}-{view}.bmp').read_bytes() for variant in (1,2,3)]
+                assert len(set(frames))==3
             assert 'PASS online saved look, both seats, all six plaza positions' in r.stdout
             assert 'PASS eight leader badges' in r.stdout
             assert 'PASS home studio, loop edit' in r.stdout
+            assert 'PASS marked Crossroads exits on foot and bike' in r.stdout
+            assert (root/'qa/crossroads-signs.bmp').is_file()
             assert 'PASS 8 town loops' in r.stdout
+            assert 'PASS town paths from west entrance' in r.stdout
+            assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['harbor','arcade','prism-hill','crown-ave','grand-ave'])
             assert 'PASS B-side sets' in r.stdout
             assert 'PASS eight Lost Lines' in r.stdout
             assert all((root/'qa'/(n+'.bmp')).is_file() for n in ['home-studio','sharing','battle-practice','beat-maker','mix-desk','compare','town-map','album'])

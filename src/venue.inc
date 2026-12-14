@@ -71,8 +71,7 @@ static void tour_ui(Game *g){
             print_at(429,y+11,2,i<=p->medals?GOLD:MINT,"%s",!i?"":i<=p->medals?"WIN":i>p->medals+1?"-":">");
         }
         if(!g->row){
-            blit(rr,radar,615,180,199,199);
-            marker(rr,635+(g->a->x-112)*150/1210,200+(g->a->y-448)*146/480,g->a->dir);
+            home_plan(rr,g->a,624,206,2);
             para(517,423,2,34,PAPER,"West Market to the left. Uptown under the train. Rail Yard to the right. Home by the west steps.");
         }else{
             Venue *v=venues+g->row-1;

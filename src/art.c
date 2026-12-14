@@ -11,7 +11,7 @@
 #endif
 
 static SDL_Texture *street,*producer,*status,*radar,*shade,*menu_panel;
-static SDL_Texture *fleet,*locals,*turns,*depth,*rooms,*glow;
+static SDL_Texture *fleet,*locals,*turns,*depth,*rooms,*glow,*waste_can[2];
 static void *images;
 typedef SDL_Surface *(*Loader)(const char *);
 static Loader read_image;
@@ -100,22 +100,57 @@ static void panel(int x,int y,int width,int height,Color c){
     rect(x+6,y,width-12,height,c);rect(x,y+6,width,height-12,c);
     rect(x+3,y+3,width-6,height-6,c);
 }
+// Match the playable street, including the narrow entrance under the tracks.
+// A cell is one pixel across and two tall before the map is scaled.
 static SDL_Texture *make_radar(SDL_Renderer *r){
-    if(!begin(112,112))return NULL;
-    panel(0,0,112,112,INK);panel(2,2,108,108,PAPER);
-    panel(5,5,102,102,0x263744);
-    for(int i=0;i<4;i++)for(int j=0;j<4;j++)
-        rect(8+i*25,8+j*25,19,19,((i+2*j)%3)?0x354451:0x28383d);
-    for(int i=0;i<3;i++){
-        rect(26+25*i,6,7,100,0x999b8e);rect(6,26+25*i,100,7,0x999b8e);
+    Map m;
+    if(!read_map(&m,"content/street.map")||!begin(92,68))return NULL;
+    rect(0,0,92,68,INK);rect(2,2,88,64,0x314454);
+    for(int j=28;j<ROWS;j++)for(int i=7;i<87;i++){
+        if(m.grid[j][i]=='.')rect(i-1,4+(j-28)*2,1,2,0xa99c98);
     }
-    rect(6,53,100,10,0xbdb69a);rect(55,6,9,100,0xbdb69a);
-    for(int i=7;i<=102;i+=8){
-        rect(i,57,5,2,0xffdf4e);rect(59,i,2,5,0xffdf4e);
+    for(int i=735/TILE;i<=1040/TILE;i+=2)rect(i-1,4+(583/TILE-28)*2,1,2,0xd8a759);
+    rect(16,56,4,4,0xd9c7a8);rect(23,16,4,4,0xd9c7a8);
+    rect(64,54,4,4,0xd9c7a8);
+    SDL_Texture *t=finish(r);
+    if(t)SDL_SetTextureScaleMode(t,SDL_ScaleModeNearest);
+    return t;
+}
+// Paint one reusable atlas-free curb prop per finish. Depth-sorted on the
+// street, so legs, cars and railings pass in front at the correct height.
+static void can_oval(int cx,int cy,int rx,int ry,Color c){
+    for(int y=-ry;y<=ry;y++){
+        int w=(int)(rx*sqrt(1.0-(double)(y*y)/(ry*ry)));
+        rect(cx-w,cy+y,2*w+1,1,c);
     }
-    rect(25,40,8,8,PAPER);rect(26,41,6,6,0xe66843);
-    rect(73,67,8,8,PAPER);rect(74,68,6,6,0x4ac9ef);
-    return finish(r);
+}
+static SDL_Texture *make_waste_can(SDL_Renderer *r,bool metal){
+    if(!begin(64,96))return NULL;
+    Color outline=0x151a20,base=metal?0x3f474f:0x202b2b;
+    Color mid=metal?0x647079:0x354443,lit=metal?0x94a0a7:0x647573;
+    can_oval(32,89,28,6,0x29252f);
+    can_oval(32,83,28,10,outline);rect(3,19,58,65,outline);
+    for(int y=20;y<86;y++){
+        int inset=(y-20)/39;
+        for(int x=5+inset;x<59-inset;x++){
+            int rib=(x-5)%7,bend=(x*19+y*23+x*y)%119;
+            Color c=rib<2?base:rib==2?lit:mid;
+            if(x>46&&rib!=2)c=base;
+            if(y>77&&rib>2)c=base;
+            if(y>36&&y<76&&bend==0)c=0x876955;
+            rect(x,y,1,1,c);
+        }
+    }
+    can_oval(32,81,26,6,base);rect(8,82,46,3,outline);
+    can_oval(32,22,31,12,outline);can_oval(32,18,31,13,base);
+    can_oval(32,15,30,11,lit);can_oval(32,15,26,8,mid);
+    can_oval(32,14,20,5,outline);can_oval(32,13,17,3,0x282631);
+    rect(11,23,18,2,lit);rect(33,24,17,2,mid);
+    rect(15,32,15,3,0xaba494);rect(16,35,10,1,base);
+    rect(40,55,6,2,lit);rect(39,57,5,1,base);
+    SDL_Texture *t=finish(r);
+    if(t)SDL_SetTextureScaleMode(t,SDL_ScaleModeNearest);
+    return t;
 }
 bool open_art(SDL_Renderer *r){
 #ifdef HOST_PNG
@@ -129,6 +164,8 @@ bool open_art(SDL_Renderer *r){
 #endif
     street=asset(r,"content/street.png",ART_W,ART_H,NULL);
     if(!street)return false;
+    waste_can[0]=make_waste_can(r,false);waste_can[1]=make_waste_can(r,true);
+    if(!waste_can[0]||!waste_can[1])return false;
     producer=people_sheet(r,"content/producer.png",walks[1],3);
     if(!producer)return false;
     if(!begin(252,63))return false;
@@ -179,6 +216,43 @@ static void marker(SDL_Renderer *r,int x,int y,int dir){
         }
     }
 }
+// A small high-contrast compass tip keeps adjacent stops visible.
+static void compass(SDL_Renderer *r,int x,int y,int dir){
+    for(int j=-5;j<=4;j++){
+        int h=(j+6)/2;
+        for(int layer=0;layer<2;layer++){
+            if(layer&&(j< -2||j==4))continue;
+            if(layer)SDL_SetRenderDrawColor(r,240,46,47,255);
+            else SDL_SetRenderDrawColor(r,255,253,226,255);
+            int d=dir==UP||dir==LEFT?j:-j,w=h-layer;
+            if(dir==UP||dir==DOWN)SDL_RenderDrawLine(r,x-w,y+d,x+w,y+d);
+            else SDL_RenderDrawLine(r,x+d,y-w,x+d,y+w);
+        }
+    }
+}
+static Game *active;
+static void home_plan(SDL_Renderer *r,const Actor *a,int x,int y,int scale){
+    blit(r,radar,x,y,92*scale,68*scale);
+    if(active&&active->p.bike&&active->page!=LINK_ROOM){
+        const int exits[][3]={{1016,UPTOWN_Y,UP},{124,638,LEFT},{1284,650,RIGHT}};
+        SDL_SetRenderDrawColor(r,93,224,156,255);
+        for(int i=0;i<3;i++){
+            int mx=x+(exits[i][0]-16)*scale/TILE,my=y+(exits[i][1]-416)*scale*2/TILE;
+            int s=2*scale,dir=exits[i][2];
+            if(dir==UP){
+                SDL_RenderDrawLine(r,mx,my-s,mx-s,my);SDL_RenderDrawLine(r,mx,my-s,mx+s,my);
+                SDL_RenderDrawLine(r,mx,my-s,mx,my+s);
+            }else{
+                int dx=dir==LEFT?-s:s;
+                SDL_RenderDrawLine(r,mx+dx,my,mx,my-s);SDL_RenderDrawLine(r,mx+dx,my,mx,my+s);
+                SDL_RenderDrawLine(r,mx+dx,my,mx-dx,my);
+            }
+        }
+    }
+    int px=x+(a->x-16)*scale/TILE,py=y+(a->y-416)*scale*2/TILE;
+    if(scale==1)compass(r,px,py,a->dir);
+    else marker(r,px,py,a->dir);
+}
 static SDL_Texture *popup;
 static char last_message[80];
 static int vx(const Actor *a,int x){return (x-a->cx)*1024/W;}
@@ -187,7 +261,7 @@ static void lamp(SDL_Renderer *r,int x,int y,int rad,int alpha){
     SDL_SetTextureAlphaMod(glow,alpha);
     blit(r,glow,x-rad,y-rad,rad*2,rad*2);
 }
-static Game *active;
+
 static SDL_Renderer *rr;
 static SDL_Texture *squares,*floor_art,*show1,*show2;
 static void club_scene(Game *g);
@@ -369,15 +443,19 @@ static void friend_sprite(SDL_Renderer *r,const Actor *p,int slot,int x,int feet
     blit(r,shade,x-h/4,feet-7,h/2,12);
     guest_actor(r,slot,x,feet,h,p->dir,(int[]){0,1,0,2}[p->walk/20]);
 }
+static void route_wayfinding(const Actor *a,bool posts);
 static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool weather){
     SDL_Rect region={a->cx,a->cy,W,H};
     SDL_RenderCopy(r,street,&region,NULL);
+    if(active)route_wayfinding(a,false);
     transit(r,a,d);signals(r,a,d);
     // A parked car occupies the curb by the tree, clear of both travel lanes.
     SDL_Rect bay={vx(a,1157),vy(a,429),45,42};
     SDL_RenderCopy(r,depth,&motors[REAR],&bay);
     // Shadows and sprites share the foot-position sort order.
-    struct Layer {int y,kind,id;} layers[LOCALS+CARS+6+CROWD];int total=0;
+    static const int cans[][5]={{719,566,43,65,1},{1359,562,46,67,0},{563,875,59,98,0},{1107,904,64,116,1}};
+    struct Layer {int y,kind,id;} layers[LOCALS+CARS+10+CROWD];int total=0;
+    for(int i=0;i<4;i++)layers[total++]=(struct Layer){cans[i][1],6,i};
     layers[total++]=(struct Layer){a->y,0,0};
     if(roaming()&&active->link.hub.plaza){
         for(int i=0;i<CROWD;i++){
@@ -399,6 +477,12 @@ static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool w
     for(int i=0;i<total;i++){
         int n=layers[i].id;
         switch(layers[i].kind){
+        case 6:{
+            const int *q=cans[n];
+            int x=vx(a,q[0]-q[2]/2),y=vy(a,q[1]-q[3]);
+            blit(r,waste_can[q[4]],x,y,vx(a,q[0]+q[2]/2)-x,vy(a,q[1])-y);
+            break;
+        }
         case 5:{
             Actor *peer=active->link.hub.plaza?&active->link.hub.visitors[n].actor:&active->link.peer;
             friend_sprite(r,peer,n,vx(a,peer->x),vy(a,peer->y),55+(peer->y-448)*57/392);
@@ -433,6 +517,7 @@ static void street_scene(SDL_Renderer *r,const Actor *a,const District *d,bool w
         }
     }
     SDL_SetRenderDrawBlendMode(r,SDL_BLENDMODE_BLEND);
+    if(active)route_wayfinding(a,true);
     if(d->night&&(!active||!(active->p.flags&1))){
         SDL_SetRenderDrawColor(r,8,12,55,d->night*11/10);SDL_RenderFillRect(r,NULL);
     }
@@ -549,10 +634,8 @@ int draw_scene(SDL_Renderer *r,const Actor *a,const Hud *ui,const District *d){
         if(d->room==STUDIO)lamp(r,516,128,70,80+abs((int)(d->tick%80)-40));
     }
     if(!active&&blit(r,status,13,13,252,63))return -1;
-    if(!d->room&&!ui->menu.active){
-        if(blit(r,radar,899,12,112,112))return -1;
-        marker(r,908+(a->x-112)*91/1210,23+(a->y-448)*86/480,a->dir);
-    }
+    if(!d->room&&!ui->menu.active&&(!active||active->page==EXPLORE))
+        home_plan(r,a,916,16,1);
     if(ui->music){
         SDL_SetRenderDrawColor(r,255,210,108,255);
         for(int j=0;j<5;j++){
@@ -589,8 +672,7 @@ int draw_scene(SDL_Renderer *r,const Actor *a,const Hud *ui,const District *d){
         SDL_SetRenderDrawColor(r,9,7,26,85);SDL_RenderFillRect(r,NULL);
         if(!menu_panel||blit(r,menu_panel,47,91,940,576))return -1;
         if(m->detail&&m->row==MAP){
-            blit(r,radar,469,303,132,132);
-            marker(r,480+(a->x-112)*108/1210,314+(a->y-448)*103/480,a->dir);
+            home_plan(r,a,489,330,1);
         }
     }
     if(ui->exit_progress>25&&ui->exit_progress<90){
@@ -602,7 +684,7 @@ int draw_scene(SDL_Renderer *r,const Actor *a,const Hud *ui,const District *d){
 #include "paint.inc"
 void close_art(void){
     game_free();
-    SDL_Texture *textures[]={street,producer,status,radar,shade,menu_panel,popup,fleet,locals,turns,depth,rooms,glow};
+    SDL_Texture *textures[]={street,producer,status,radar,shade,menu_panel,popup,fleet,locals,turns,depth,rooms,glow,waste_can[0],waste_can[1]};
     for(size_t i=0;i<sizeof textures/sizeof *textures;i++)if(textures[i])SDL_DestroyTexture(textures[i]);
     if(images)SDL_UnloadObject(images);
 }

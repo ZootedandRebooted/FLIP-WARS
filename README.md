@@ -1,6 +1,6 @@
 # FLIP WARS
 
-**The Sound Factory NJ** · TrimUI Brick Pro · 0.9.0-lines · GPL-3.0-only
+**The Sound Factory NJ** · TrimUI Brick Pro · 0.9.1-streets · GPL-3.0-only
 
 Somebody cut the power at the block party. The next morning Glasshouse released a record made from the show. Nobody on the block got paid. Pick a sampler, find the eight producers who can prove it, and bring the master tape back to the porch for a live broadcast.
 
@@ -43,7 +43,7 @@ Once you have a machine, face the table in your apartment and press **A**. Left 
 
 ### Lost Lines
 
-Ride around the north and south sides of each town. **Start → Map → Y** shows the selected town’s street plan. Six local stops include shops, a listening bar and a park jam. The expanded streets and routes are in Story Mode. Online walks use the original city boundaries.
+The red and white pointer faces the way you do. Follow the gold club, pale bridge decks and teal stops on the corner map. Blue dots on a Lost Line are samples, pink marks the mix desk and green marks finished sets. Ride around the north and south sides of each town. **Start → Map → Y** shows the selected town’s street plan. Six local stops include shops, a listening bar and a park jam. Rail Yard, Lantern Row, Salt Quay, Court Park and Neon Ward have narrow pedestrian bridges you can ride across. Before rolling back to 0.9.0, save on land so the older game recognizes your position. The expanded streets and routes are in Story Mode. Online walks use the original city boundaries.
 
 On each of eight crossings, face the blue crates to collect both samples. Use the pink desk to replay the pattern with the D-pad. Watch for a backward cue. Beat both producers to open the exit. Left or Right in the Map switches to the album for revisits and optional B-side sets. After the broadcast, revisit the clubs for eight encores, then take the last set on the Stoop.
 
@@ -65,7 +65,7 @@ Face a neighbor and press **A** when you see **Talk**. Listen for local tips and
 
 Press A once to finish a line and again to advance. Holding it leaves the text on screen. Pick **Battle** or **Not Now** at an offer. Producers remember a pass or a loss. Street Set winners can return for practice with no further prize. Club opponents stay cleared.
 
-Yellow dashes mark cypher lanes. Walk or ride through for surprise battles. The sidewalk alongside stays safe. Look for boom bap in West Market, drill under the train and Jersey club by the parties. Use **Run** to leave a random battle. You get ten clear steps after the encounter.
+Amber road markings indicate where chance battles can happen. Green signs show directions. At Crossroads, follow the center road north for Uptown, the west sidewalk for West Market, or the east curb lane for Rail Yard. The curb by the tracks stays in Crossroads. Walk or ride through for surprise battles. The sidewalk alongside stays safe. Look for boom bap in West Market, drill under the train and Jersey club by the parties. Use **Run** to leave a random battle. You get ten clear steps after the encounter.
 
 **Stamina** powers a set. **XP** raises your level. A real loss costs half your cash, rounded down, and restores full stamina at your last check-in. Until you check in, you return to the apartment. Your first studio lesson and practice rematches cost nothing to lose. You keep XP, reputation, badges, tracks and gear. Go back to Miss Vee for the first rival retry or use the map to revisit a club.
 
@@ -120,7 +120,7 @@ Walk up to the counter and press **A**. Change the selection to hear what the wo
 | Thread House | Sol has new colors for your outfit and backpack. |
 | Barbershop | Dre lets you preview your new look. Changes apply as you browse. |
 
-Multiplayer uses your last saved look. The sampler screen shows a preview before you connect. With both players on 0.9.0-lines, your built-in character and outfit appear on both screens in battles, city walks and the plaza. Private art stays on your handheld.
+Multiplayer uses your last saved look. The sampler screen shows a preview before you connect. With both players on 0.9.1-streets, your built-in character and outfit appear on both screens in battles, city walks and the plaza. Private art stays on your handheld.
 
 **Start → Producer** shows your level, reputation and equipment. A opens the wardrobe. Visit the right side of Rail Yard to buy a second machine or switch among machines you own. Machine upgrades and learned tracks follow you. Lantern Row has a barber on the left and Thread House on the right. After eight badges, return to The Stoop for four championship sets. After the broadcast, look for a secret encounter in Salt Quay.
 
@@ -156,7 +156,7 @@ Defeat each club leader for a unique badge. The award appears after the battle r
 The handheld build runs on a Knulli TrimUI Brick Pro. For the first move from Ports, exit EmulationStation or use the card on a computer so the game list is saved. Exit FLIP WARS before updating. Unzip the trusted package on a Mac or Linux machine with Python 3.10+ and keep the original ZIP. The included installer reads pending FLIP WARS play statistics when moving from Ports. From the extracted folder, supply the path to the card's mounted userdata volume and the original ZIP. The volume must already contain `roms/ports`.
 
 ```sh
-python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.9.0-lines.zip
+python3 install.py /path/to/userdata --package /path/to/FLIP-WARS-0.9.1-streets.zip
 ```
 
 The same command on the handheld uses `/userdata` as the destination. Refresh the game list or restart EmulationStation after installation to load the artwork. Select the **FLIP WARS** sampler badge on the main wheel. Press **A** to enter the game page and **A** again to open the title menu. Press **B** on the game page to return to the wheel. The installer moves the game out of Ports and copies its play history. It adds a silent 14-second preview to the game list and to Hypermax-Plus-PixN when installed. Other themes control how they display video. The installer preserves earlier versions and switches the active build after verifying file hashes. To return to the previous installed version, run the following on the same mounted volume.

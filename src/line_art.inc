@@ -7,17 +7,26 @@ static Color node_ink(const Career *p,int n,char c){
     return c=='M'?pink_mix:c=='P'?LILAC:c=='A'||c=='B'?blue_cut:GOLD;
 }
 static void line_plan(Game *g,int n,int x,int y,int scale){
-    box(x-8,y-8,15*scale+16,7*scale+16,0x100f21);
+    bool mini=scale<20;
+    int pad=mini?5:8;
+    fill(x-pad,y-pad,LINE_W*scale+2*pad,LINE_H*scale+2*pad,0x100f21,mini?222:255);
     for(int i=0;i<15;i++)for(int j=0;j<7;j++){
         char c=line_cell(n,i,j);
         if(c=='#')continue;
         Color ink=node_ink(&g->p,n,c);
         int px=x+i*scale,py=y+j*scale;
-        box(px+1,py+1,scale-2,scale-2,ink);
+        if(mini){
+            box(px,py,scale,scale,0x827991);
+            if(c!='.')box(px+1,py+1,scale-2,scale-2,ink);
+        }else box(px+1,py+1,scale-2,scale-2,ink);
         if(c!='.'&&scale>20)print_at(px+(scale-10)/2,py+(scale-14)/2,2,INK,"%c",c);
     }
     if(g->d->room==PASSAGE&&g->p.station==n){
         Actor *a=&g->d->inside;
+        if(mini){
+            compass(rr,x+a->x*scale/CELL_W,y+a->y*scale/CELL_H,a->dir);
+            return;
+        }
         int px=x+a->x/CELL_W*scale,py=y+a->y/CELL_H*scale;
         for(int i=0;i<2;i++){
             box(px-1,py-1+i*(scale-1),scale+2,3,PAPER);
@@ -53,73 +62,32 @@ static void line_map(Game *g){
         venues[n].boss,p->contests[24+n]==BEATEN?"RECORDED":encore_count(p)<8?"RETURN TO CLUB":"VISIT THE STOOP");
     print_at(68,674,2,MINT,"LEFT / RIGHT  CITIES     A  TRAVEL TO LINE START     B  CLOSE");
 }
+#include "corridors.inc"
 static void line_scene(Game *g){
     Career *p=&g->p;int n=p->station;
     Actor *a=&g->d->inside;
     int ox=512-a->x,oy=433-a->y;
     Color light=lights[n];
-    // Moving canal reflections, train tracks, bleachers and gardens occupy
-    // different districts. The walkable stone edge follows the actual grid.
-    box(0,0,1024,768,((Color[]){0x263550,0x20192e,0x35233a,0x22153b,0x123c56,0x442234,0x34202a,0x191737})[n]);
-    for(int i=-1;i<=15;i++)for(int j=-2;j<=8;j++){
+    line_backdrop(g,n,ox,oy);
+    for(int i=0;i<LINE_W;i++)for(int j=0;j<LINE_H;j++){
         int x=ox+CELL_W*i,y=oy+CELL_H*j;
-        if(x< -290||x>1070||y< -245||y>935)continue;
-        int seed=(i+4)*19+(j+5)*37+n;
-        char node=line_cell(n,i,j);
-        if(node=='#'){
-            if(n==0||n==4){
-                for(int z=0;z<12;z++){
-                    int u=x+((g->tick/3+seed*53+z*73)%194);
-                    fill(u,y+z*16,23+(z%3)*8,3,z%3?light:0x6591d4,67);
-                    fill(u+9,y+z*16+5,23,2,0x8fa5b1,45);
-                }
-            }else if(n==1||n==6){
-                for(int z=0;z<6;z++)box(x+z*40,y+44,16,103,0x543740);
-                for(int z=0;z<2;z++){
-                    box(x,y+63+z*64,CELL_W,12,0x0f0d18);
-                    box(x,y+65+z*64,CELL_W,4,0x83778a);
-                }
-                if(j==1||j==5){
-                    SDL_RenderSetClipRect(rr,&(SDL_Rect){x,y,CELL_W,CELL_H});
-                    int train=ox+(g->tick*(j==5?3:-3))%880;
-                    int a0=train+(x-train)/880*880;
-                    for(int t=-1;t<=1;t++)SDL_RenderCopy(rr,fleet,motors+TRAIN,&(SDL_Rect){a0+880*t,y+12,690,141});
-                    SDL_RenderSetClipRect(rr,NULL);
-                }
-            }else if(n==5){
-                for(int z=0;z<3;z++){
-                    box(x,y+62*z,CELL_W,47,0x773a38);box(x,y+62*z,CELL_W,6,0xd18757);
-                    if(z>0)standing(party,dancers[(seed+z)%12],x+z*78,y+62*z+35,80,z==2);
-                }
-            }else{
-                box(x,y,CELL_W,CELL_H,0x192c32);
-                for(int k=0;k<5;k++)box(x+23+k*39,y+34+seed*k%116,6,4,0x6c8a54);
-                for(int z=0;z<3;z++)prop((seed+z)%4,x+40+z*80,y+117+z%2*52,135+seed%35);
-                if(seed%3==1){prop(4,x+115,y+148,141);lamp(rr,x+115,y+43,53,126);}
-                fill(x,y,CELL_W,CELL_H,INK,n==2?50:115);
-            }
-            continue;
-        }
-        pavement(x,y,CELL_W,CELL_H,n%4);
-        fill(x,y,CELL_W,CELL_H,INK,45);
-        if(line_cell(n,i,j-1)=='#'){
-            edge_stones(x,y,CELL_W);
-            box(x,y+4,CELL_W,3,light);
-            if(i%3==0){
-                prop(4,x+26,y+20,149);lamp(rr,x+26,y-92,50,150);
-            }else if((n==4||n==0)&&node=='.'){
-                for(int k=0;k<4;k++)box(x+60*k,y-6,8,17,0x6c5563);
-                box(x,y-4,CELL_W,4,0xc19d65);
-            }
-        }
+        if(x< -245||x>1024||y< -205||y>915||line_cell(n,i,j)=='#')continue;
+        if(n==7||n==3)pavement(x,y,CELL_W,CELL_H,3);
+        else surface_run((int[]){PAVERS,PAVERS,BOARDWALK,0,BOARDWALK,BLACKTOP,METAL,0}[n],x,y,CELL_W,CELL_H);
+        fill(x,y,CELL_W,CELL_H,INK,36);
+        if(line_cell(n,i,j-1)=='#')pier_edge(x,y,n,i,light);
         if(line_cell(n,i,j+1)=='#')edge_stones(x,y+175,CELL_W);
         for(int z=0;z<2;z++)if(line_cell(n,i+2*z-1,j)=='#'&&!(j==3&&(i==0||i==14))){
             box(x+z*232,y,8,CELL_H,0x272034);box(x+z*232+2,y,3,CELL_H,light);
         }
-        if(j==3)for(int z=0;z<5;z++)box(x+6+48*z,y+139,24,4,light);
+        if(j==3){
+            for(int z=0;z<5;z++)box(x+6+48*z,y+139,24,4,light);
+            if(line_cell(n,i,j+1)!='#'||line_cell(n,i,j-1)!='#')
+                for(int z=0;z<7;z++)box(x+198+(z<4?z:6-z)*4,y+123+z*5,7,5,PAPER);
+        }
         if(j==3&&(i==0||i==14)){
             char label[32];snprintf(label,sizeof label,i?"%s >":"< %s",venues[n+(i==14)].area);
-            plaque(x+120,y+67,label,i&&!lit(p,n,'F')?HOT:GOLD);
+            waypost(x+120,y+113,label,i&&!lit(p,n,'F'));
         }
     }
     for(int j=0;j<7;j++)for(int i=0;i<15;i++){
@@ -130,20 +98,24 @@ static void line_scene(Game *g){
         blit(rr,shade,x-48,y-7,96,14);
         if(c=='M'||c=='A'||c=='B'){
             prop(c=='M'?13:11,x,y,98);
-            plaque(x,y-99,c=='M'?"MIX":c=='A'?"CUT A":"CUT B",color);
+            building_label(x,y-105,c=='M'?"MIX":c=='A'?"CUT A":"CUT B",0x25334a,color);
+            box(x-3,y-76,6,12,0x53626d);
         }else{
             int shift=c=='S'&&g->page==MEET&&g->approach&&g->clock<24?2*(24-g->clock):0;
             standing(cast,artists[line_face(p,n,c)],x+shift,y,110+abs(g->tick%40-20)/7,0);
-            plaque(x,y-115,c=='P'?"B-SIDE":c=='S'?"OPENER":"CLOSER",color);
+            building_label(x+82,y-91,c=='P'?"B-SIDE":c=='S'?"OPENER":"CLOSER",0x25334a,color);
         }
     }
     if(p->riding)ride(rr,512,433,127,a->dir,g->spin);
     else indoor_actor(rr,a,512,433,110);
-    fill(17,105,379,40,INK,232);print_at(34,118,2,light,"L%02d  %s",n+1,passages[n].name);
-    line_plan(g,n,751,30,16);
-    fill(743,148,256,57,INK,223);
-    print_at(757,157,2,blue_cut,"BLUE  SAMPLES %d/2",!!(p->cuts[n]&1)+!!(p->cuts[n]&2));
-    print_at(757,181,2,pink_mix,"PINK  MIX %s",lit(p,n,'M')?"DONE":"DESK");
+    if(g->page==EXPLORE&&!g->menu.active){
+        line_plan(g,n,883,21,8);
+        int w=12*(int)strlen(passages[n].name)+118;
+        fill(16,76,w,32,INK,220);
+        print_at(29,85,2,light,"%s",passages[n].name);
+        print_at(w-59,85,2,blue_cut,"%d/2",!!(p->cuts[n]&1)+!!(p->cuts[n]&2));
+        print_at(w-7,85,2,lit(p,n,'M')?MINT:pink_mix,"M");
+    }
 }
 static void splice_view(Game *g){
     int n=g->p.station;const Passage *p=passages+n;

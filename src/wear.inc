@@ -20,7 +20,7 @@ static Color darken(Color c){return (c&0xfefefe)>>1;}
 // ramp as the clothing. Art stays anchored to the ears and jaw as feet move.
 static Color glint(Color c){return ((c&0xfefefe)>>1)+0x7e7e7e;}
 static void cap_art(Fit f,int row,int n,int cap){
-    Color c=fabric[cap],s=darken(c),d=darken(s),h=glint(c);
+    Color c=garment(CAP,cap),s=darken(c),d=darken(s),h=glint(c);
     int w=(int[]){24,26,24,26,26}[n];
     bool side=row==1;
     // Rounded panels, seam, button and a stitched brim.
@@ -60,43 +60,47 @@ static void cap_art(Fit f,int row,int n,int cap){
     stitch(f,logo+3,7,side?4:6,3,PAPER);stitch(f,logo+3,12,side?2:4,2,PAPER);
 }
 static void phones(Fit f,int n,bool side,int cap,int cans,int ear,int width){
-    Color c=fabric[cans],s=darken(c),hi=glint(c);
-    int edge=width+(cap?4:2);
-    int top=cap?-4:0;
+    Color shell=garment(CANS,cans),pad=cans==3?0x766455:0x2f2d36;
+    Color metal=cans==1?0xa0a3a1:cans==2?0x9aa9b9:0xd7cbb1;
+    int edge=width+(cap?4:2),top=cap?-5:0;
+    int band=cans==3?4:5, tall=cans==1?11:cans==2?12:10;
+    // Low-profile headband follows the cap and crown instead of drawing a floating streak.
     if(side){
-        for(int i=0;i<9;i++){
-            int x=-9+(i*i)/10,y=top+4*i;
-            stitch(f,x,y,7,6,INK);stitch(f,x+2,y,3,4,s);stitch(f,x+3,y,2,4,c);
+        for(int j=0;j<8;j++){
+            int x=-11+(j*j)/8,y=top+4*j;
+            patch(f,x,y,band+3,6,2,INK);
+            stitch(f,x+1,y+1,band,4,j<3?shell:metal);
         }
     }else if(n!=0||cap){
-        stitch(f,-edge+12,top,2*edge-24,5,INK);
-        stitch(f,-edge+12,top+1,2*edge-24,2,c);
-        for(int j=-1;j<=1;j+=2){
-            for(int i=0;i<8;i++){
-                int x=j*(edge-12+((int[]){0,4,7,9,11,12,12,12})[i]);
-                int y=top+((int[]){0,1,3,6,9,13,18,23})[i];
-                stitch(f,x-3,y,7,7,INK);stitch(f,x-1,y+1,3,5,c);
-                stitch(f,x,y+1,1,3,hi);
-            }
+        patch(f,-edge+10,top,2*edge-20,band+2,2,INK);
+        stitch(f,-edge+11,top+1,2*edge-22,2,shell);
+        for(int sign=-1;sign<=1;sign+=2)for(int j=0;j<8;j++){
+            int x=sign*(edge-11+((int[]){0,3,6,8,10,11,11,11})[j]);
+            int y=top+((int[]){0,1,3,6,10,14,19,24})[j];
+            patch(f,x-3,y,7,7,2,INK);
+            stitch(f,x-1,y+1,3,5,j>=5?metal:shell);
         }
     }
     for(int i=0;i<(side?1:2);i++){
-        int x=side?-1:i?width+1:-width-1;
-        int hanger=side?x:i?edge:-edge;
-        stitch(f,hanger-3,ear-15,6,9,INK);
-        stitch(f,hanger-1,ear-14,2,7,0xb0b7d5);
-        int w=side?9:6;
-        for(int j=-10;j<=10;j++){
-            int r=w-(abs(j)>9?5:abs(j)>8?3:abs(j)>6?2:abs(j)>4?1:0);
+        int x=side?-5:i?width+1:-width-1;
+        stitch(f,x-2,ear-tall-6,5,8,INK);stitch(f,x-1,ear-tall-5,2,6,metal);
+        int w=side?(cans==3?8:9):5;
+        for(int j=-tall;j<=tall;j++){
+            int d=abs(j),r=w-(d>=tall?3:d>=tall-2?2:d>=tall-4?1:0);
             stitch(f,x-r,ear+j,2*r+1,1,INK);
-            if(abs(j)<9)stitch(f,x-r+2,ear+j,2*r-3,1,j<2?0x494055:0x30253b);
-            if(abs(j)<8)stitch(f,x-r+3,ear+j,2*r-5,1,j<-5?hi:j>3?s:c);
+            if(d<tall){stitch(f,x-r+1,ear+j,2*r-1,1,pad);}
+            if(d<tall-1)stitch(f,x-r+2,ear+j,2*r-3,1,j<-5?metal:j>3?darken(shell):shell);
         }
         if(side){
-            patch(f,x-5,ear-5,11,11,3,INK);
-            for(int j=-1;j<2;j++)stitch(f,x-1+j*2,ear-3+abs(j)*2,1,7-abs(j)*4,PAPER);
-        }else{
-            stitch(f,x-1,ear-5,2,8,INK);stitch(f,x-1,ear-5,1,4,hi);
+            stitch(f,x-5,ear-6,2,10,metal);
+            if(cans==1){ // Studio monitor: vent holes and a short cable below the cup.
+                for(int j=0;j<3;j++)stitch(f,x-1+j*2,ear+1,1,3,INK);
+                stitch(f,x-4,ear+tall-1,2,9,INK);
+            }else if(cans==2){ // Closed back: a narrow brushed-metal edge.
+                stitch(f,x+4,ear-5,1,9,metal);stitch(f,x+1,ear+4,3,1,metal);
+            }else{ // Wireless: recessed seam and small status light.
+                stitch(f,x+3,ear-4,1,7,pad);stitch(f,x,ear+5,2,1,0x79a489);
+            }
         }
     }
 }
@@ -170,7 +174,7 @@ static void chain(Fit f,int value,bool side){
     }
 }
 static void pack_art(Fit f,int value,int w,int h){
-    Color c=fabric[value],d=darken(c);
+    Color c=garment(PACK_COLOR,value),d=darken(c);
     patch(f,-w/2,0,w,h,5,INK);patch(f,-w/2+2,2,w-4,h-4,4,d);
     patch(f,-w/2+3,4,w-6,h/2,3,c);
     stitch(f,-w/2+4,h/2-2,w-8,3,INK);
@@ -185,7 +189,7 @@ static void costume(const Career *p,int x,int feet,int h,int dir,int pose){
     Fit f={x,feet-h,h,dir==LEFT};
     int offset=side?head_shift(n,pose):0;
     if(v[HOOD]){
-        Color c=fabric[v[HOOD]];
+        Color c=garment(HOOD,v[HOOD]);
         if(!row){
             patch(f,-20,52,40,14,4,INK);patch(f,-18,54,36,10,4,c);
             stitch(f,-13,56,26,4,darken(c));stitch(f,-6,61,12,3,c);
@@ -219,7 +223,7 @@ static void stage_player(int x,int y,int size,bool hit){
     else if(n==0){head.h=size*295/240;}
     if(v[HOOD]){
         Fit hood=shift_fit(head,-12,53);
-        patch(hood,-11,0,27,12,4,INK);patch(hood,-9,2,23,8,3,fabric[v[HOOD]]);
+        patch(hood,-11,0,27,12,4,INK);patch(hood,-9,2,23,8,3,garment(HOOD,v[HOOD]));
     }
     if(v[PACK_COLOR]&&(n==0||n==4)){
         Fit bag=shift_fit(head,-29,62);
