@@ -48,6 +48,7 @@ void page(Game *g,int id){
         g->view_pose=0;
     }
     g->page=id;g->sub=g->row=g->clock=g->notice=0;
+    g->lab_cue_kind=0;
 }
 void say(Game *g,int line,int next){page(g,WORDS);g->line=line;g->next=next;}
 static unsigned check(const Career *p,size_t bytes){

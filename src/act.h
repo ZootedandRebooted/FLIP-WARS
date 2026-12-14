@@ -94,6 +94,9 @@ typedef struct Game {
     Beat draft;
     int bank,column,drill;
     bool audition,unpacked;
+    // Render-only transient state; never serialized in Career.
+    unsigned char lab_wave[48];
+    int lab_cue_tick,lab_cue_step,lab_cue_lane,lab_cue_kind;
     int pad_step,pad_flash,pad_delay;
     int quantity,contact,approach,rare,flip,zone;
     bool unsaved,practice;

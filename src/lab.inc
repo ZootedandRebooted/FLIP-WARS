@@ -31,6 +31,25 @@ void lesson_text(Game *g,const char **prompt,int choices[4],int *answer){
     *prompt=drills[i].cue;*answer=(i*7+2)%4;
     for(int j=0;j<4;j++)choices[(j+*answer)%4]=drills[i].track[j];
 }
+// Copy a fixed-size envelope from the existing audition buffer. Only called
+// on input, never on the audio callback, and never allocates or changes audio.
+static void practice_cue(Game *g,int kind,int lane,int step,bool capture){
+    if(g->d->room!=HOME)return;
+    g->lab_cue_kind=kind; g->lab_cue_tick=g->tick;
+    g->lab_cue_lane=lane;g->lab_cue_step=step;
+    memset(g->lab_wave,0,sizeof g->lab_wave);
+    Sound *s=g->audio;if(!capture||!s||!s->device)return;
+    SDL_LockAudioDevice(s->device);
+    if(s->phrase&&s->length>0)for(int i=0;i<48;i++){
+        int peak=0;
+        for(int j=0;j<6;j++){
+            int k=(int)((int64_t)(i*6+j)*s->length/288);
+            int a=abs((int)s->phrase[k]);if(a>peak)peak=a;
+        }
+        g->lab_wave[i]=(unsigned char)SDL_min(255,peak/54);
+    }
+    SDL_UnlockAudioDevice(s->device);
+}
 static void practice_track(Game *g,unsigned k){
     Career *p=&g->p;
     if(k&RUN){page(g,LAB);g->row=1;return;}
@@ -39,8 +58,8 @@ static void practice_track(Game *g,unsigned k){
     const char *cue;int choices[4],answer;lesson_text(g,&cue,choices,&answer);
     if(!(k&(LOAD|PLAY)))return;
     phrase(g->audio,phrases[tracks[choices[g->row]].clip],false);
-    if(!(k&PLAY))return;
-    if(g->row!=answer){tell(g,"TRY ANOTHER TRACK / NO XP LOST");return;}
+    if(!(k&PLAY)){practice_cue(g,1,g->row,0,true);return;}
+    if(g->row!=answer){practice_cue(g,1,g->row,0,true);tell(g,"TRY ANOTHER TRACK / NO XP LOST");return;}
     unsigned flag=1u<<g->drill;
     bool fresh=!(p->lessons&flag);
     int level=p->level;
@@ -59,6 +78,7 @@ static void practice_track(Game *g,unsigned k){
     }
     g->drill=(g->drill+1)%12;g->row=0;
     if(p->pending)learn_next(g);
+    if(g->page==LESSON)practice_cue(g,1,answer,0,true);
     tell(g,!fresh||level==100?"CLEAN TAKE / PRACTICE":level==p->level?"CLEAN TAKE / PLUS 25 XP":"PLUS 25 XP / LEVEL UP / STAMINA FULL");
 }
 static void edit_beat(Game *g,unsigned k){
@@ -84,7 +104,9 @@ static void edit_beat(Game *g,unsigned k){
         if(k&PLAY){
             unsigned bit=1u<<g->column;
             draft->row[g->row]^=bit;changed=true;
-            if(!g->audition&&(draft->row[g->row]&bit))hit_pad(g->audio,g->row,draft->bpm);
+            bool cue=!g->audition&&(draft->row[g->row]&bit);
+            if(cue)hit_pad(g->audio,g->row,draft->bpm);
+            practice_cue(g,2,g->row,g->column,cue);
         }
     }
     if(k&LOAD){
@@ -113,10 +135,14 @@ bool lab_input(Game *g,unsigned k){
     }
     if(k&RUN){page(g,EXPLORE);return true;}
     if(k&15)g->notice=0;
+    if(k&(LEFT|RIGHT))g->lab_cue_kind=0;
     g->bank=step_index(g->bank,4,k&(LEFT|RIGHT));
     g->row=step_index(g->row,5,k&(UP|DOWN));
     Beat *b=p->songs+g->bank;
-    if(k&LOAD){if(b->bpm)play_cut(g->audio,b,NULL,0);else tell(g,"EMPTY SLOT");}
+    if(k&LOAD){
+        if(b->bpm){play_cut(g->audio,b,NULL,0);practice_cue(g,1,0,0,true);}
+        else tell(g,"EMPTY SLOT");
+    }
     if(k&PLAY)switch(g->row){
     case 0:
         g->draft=*b;

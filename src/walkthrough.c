@@ -227,7 +227,11 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
         TAP(PLAY);CHECK(g.page==LAB&&g.unpacked&&g.p.bag[2]==1);SHOT("home-studio");
         TAP(RUN);CHECK(g.page==EXPLORE&&g.unpacked);SHOT("table");
         TAP(PLAY);TAP(PLAY);CHECK(g.page==SEQUENCE);
-        TAP(EXIT);CHECK(g.page==SEQUENCE);TAP(PLAY);TAP(LOAD);
+        TAP(EXIT);CHECK(g.page==SEQUENCE);TAP(PLAY);
+        CHECK(g.lab_cue_kind==2&&g.lab_cue_step==0&&g.lab_cue_lane==0);
+        if(g.audio&&g.audio->device){CHECK(g.lab_wave[0]||g.lab_wave[1]||g.lab_wave[2]);}
+        SHOT("practice-input-flash");
+        TAP(LOAD);
         if(g.audio&&g.audio->device)CHECK(g.audition&&g.audio->bed[2].frames>0);
         int pattern[]={0x4141,0x1010,0x5555,0x0101,0x0040,0x0400,0x8010,0x2000};
         for(int row=0;row<8;row++){
@@ -238,6 +242,12 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
             TAP(DOWN);
         }
         TAP(RIGHT);g.notice=0;SHOT("beat-maker");
+        if(getenv("FLIPWARS_PRACTICE_PREVIEW")){
+            for(int i=0;i<24;i++){
+                char name[48];snprintf(name,sizeof name,"practice-seq-%03d.bmp",i);
+                game_draw(r,&g);CHECK(cap(r,data,name));SDL_Delay(65);TAP(0);
+            }
+        }
         if(g.audio&&g.audio->device){
             SDL_Delay(115);
             SDL_LockAudioDevice(g.audio->device);
@@ -247,13 +257,24 @@ bool campaign_test(SDL_Renderer *r,Sound *s,const Map *m,const char *data,int (*
         }
         TAP(EXIT);
         CHECK(g.page==LAB&&g.p.songs[0].bpm==90&&g.p.songs[0].row[0]==pattern[0]&&!g.p.share);
+        if(getenv("FLIPWARS_PRACTICE_PREVIEW")){
+            TAP(LOAD);
+            CHECK(g.lab_cue_kind==1);
+            for(int i=0;i<24;i++){
+                char name[48];snprintf(name,sizeof name,"practice-deck-%03d.bmp",i);
+                game_draw(r,&g);CHECK(cap(r,data,name));SDL_Delay(65);TAP(0);
+            }
+        }
         TAP(DOWN);TAP(DOWN);TAP(PLAY);TAP(DOWN);SHOT("sharing");TAP(PLAY);
         CHECK(g.p.single==1&&g.p.share&&resume_game(&g)&&g.p.share);
         d.inside.dir=UP;TAP(PLAY);TAP(PLAY);TAP(PLAY);TAP(RUN);
         CHECK(g.p.share&&g.p.songs[0].row[0]==pattern[0]);TAP(PLAY);TAP(PLAY);TAP(EXIT);
         CHECK(!g.p.share&&g.p.single==1);
         TAP(DOWN);TAP(PLAY);CHECK(g.page==LESSON);SHOT("battle-practice");
-        int xp=g.p.xp,lv=g.p.level;TAP(PLAY);CHECK(g.p.xp==xp&&!g.p.lessons);
+        int xp=g.p.xp,lv=g.p.level;
+        TAP(LOAD);CHECK(g.lab_cue_kind==1&&g.p.xp==xp&&!g.p.lessons);
+        SHOT("practice-waveform");
+        TAP(PLAY);CHECK(g.p.xp==xp&&!g.p.lessons);
         for(int i=0;i<4;i++){
             int choices[4],key;const char *prompt;lesson_text(&g,&prompt,choices,&key);
             for(int j=0;j<key;j++){TAP(DOWN);}

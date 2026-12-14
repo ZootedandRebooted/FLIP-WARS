@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include "practice_view.inc"
 static void lab_view(Game *g){
     Career *p=&g->p;Beat *beat=p->songs+g->bank;
     if(g->page==LAB){
+        if(g->d->room==HOME&&g->lab_cue_kind==1&&beat->bpm)practice_deck(g,beat);
         card(531,59,465,553);
         print_at(565,92,4,GOLD,"HOME STUDIO");
         print_at(567,142,2,MINT,"%s",rigs[p->machine].name);
@@ -45,6 +47,7 @@ static void lab_view(Game *g){
             print_at(467,y+16,2,on?INK:LILAC,"PWR %d   ACC %d%%   PRIORITY %d",t->power,t->accuracy,t->priority);
             print_at(467,y+49,2,on?INK:MINT,"%s",effect_line(t,buf));
         }
+        if(g->d->room==HOME&&g->lab_cue_kind==1)practice_phrase_strip(g);
         print_at(76,678,2,MINT,"L/R  LESSON     Y  LISTEN     A  PLAY TRACK     B  BACK");
         return;
     }
@@ -71,5 +74,6 @@ static void lab_view(Game *g){
     if(g->row==8)box(68,598,343,44,GOLD);
     print_at(75,610,3,g->row==8?INK:MINT,"TEMPO < %3d BPM >",b->bpm);
     print_at(474,615,2,LILAC,"D-PAD  MOVE     A  ADD OR REMOVE");
+    if(g->d->room==HOME)practice_steps(g,b,cursor);
     print_at(74,680,2,PAPER,"Y  %s       START  SAVE AND EXIT       B  DISCARD",g->audition?"STOP":"LOOP");
 }
